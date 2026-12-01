@@ -2,14 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, LogIn, ShoppingBag } from "lucide-react";
+import { Check, Play, Unlock } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLoginHref } from "@/components/auth/useLoginHref";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/format";
 import { useCart } from "./CartProvider";
 
-/** Adds a test series or package to the cart, then offers to open the cart. */
+/**
+ * Paid test series button.
+ * - Not bought: "Unlock Now" adds it to the cart (visitors log in first).
+ * - Bought (on its own or inside a package): "Attempt Now".
+ */
 export function AddToCartButton({
   slug,
   variant = "primary",
@@ -28,6 +32,33 @@ export function AddToCartButton({
   const [message, setMessage] = useState<string | null>(null);
   const parent = cart.coveredBy(slug);
   const inCart = cart.has(slug);
+
+  // Bought already, on its own or inside a package: the student can attempt it.
+  const product = cart.catalogue.find((p) => p.slug === slug);
+  const bought = user?.purchases ?? [];
+  const owned =
+    bought.includes(slug) ||
+    (!!product &&
+      cart.catalogue.some((p) => bought.includes(p.slug) && product.covers.every((c) => p.covers.includes(c))));
+
+  if (owned) {
+    return (
+      <div className={cn("w-full", className)}>
+        <Button
+          variant={variant === "white" ? "white" : "navy"}
+          size={size}
+          className="w-full"
+          onClick={() => setMessage("Your tests open at launch.")}
+        >
+          <Play className="size-4" aria-hidden />
+          Attempt Now
+        </Button>
+        <p className={cn("mt-2 text-center text-sm empty:hidden", variant === "white" ? "text-white/85" : "text-ink-muted")} aria-live="polite">
+          {message}
+        </p>
+      </div>
+    );
+  }
 
   if (inCart || parent) {
     return (
@@ -54,8 +85,8 @@ export function AddToCartButton({
           if (result.added) cart.open();
         }}
       >
-        {user ? <ShoppingBag className="size-4" aria-hidden /> : <LogIn className="size-4" aria-hidden />}
-        {user ? "Add to cart" : "Log in to buy"}
+        <Unlock className="size-4" aria-hidden />
+        Unlock Now
       </Button>
       <p className="sr-only" aria-live="polite">
         {message}

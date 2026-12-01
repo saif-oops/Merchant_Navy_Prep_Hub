@@ -208,6 +208,56 @@
     color: transparent;
     -webkit-text-stroke: 1.5px rgb(1 114 195 / 0.25);
   }
+
+  /*
+   * Glass sheen for the footer wordmark: letters filled with a soft,
+   * see-through gradient in the logo blues, and a bright glare band that
+   * sweeps across all the letters from left to right.
+   */
+  .text-sheen {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(1 114 195 / 0.3);
+    background-image:
+      /* moving glare band: soft blue falloff, white core (one band per 200% tile) */
+      linear-gradient(
+        100deg,
+        transparent 30%,
+        rgb(114 166 203 / 0.2) 36%,
+        rgb(114 166 203 / 0.5) 41%,
+        rgb(43 147 222 / 0.85) 46%,
+        rgb(255 255 255 / 0.95) 50%,
+        rgb(43 147 222 / 0.85) 54%,
+        rgb(114 166 203 / 0.5) 59%,
+        rgb(114 166 203 / 0.2) 64%,
+        transparent 70%
+      ),
+      /* still glass fill: deep steel on the left fading to sky on the right */
+      linear-gradient(
+        90deg,
+        rgb(22 79 136 / 0.32) 0%,
+        rgb(1 114 195 / 0.36) 40%,
+        rgb(114 166 203 / 0.26) 100%
+      );
+    background-size:
+      200% 100%,
+      100% 100%;
+    background-repeat: repeat-x, no-repeat;
+    background-position:
+      0% 0,
+      0 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: sheen-sweep 8s linear infinite;
+    will-change: background-position;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .text-sheen {
+      animation: none;
+      background-position:
+        50% 0,
+        0 0;
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -308,5 +358,23 @@
   }
   .video-track {
     animation: none;
+  }
+}
+
+/*
+ * Glare band for .text-sheen. The band repeats every 200% of the width, so
+ * moving one full tile (0% to -200%) loops with no jump: a steady, even
+ * glide from left to right that never resets visibly.
+ */
+@keyframes sheen-sweep {
+  from {
+    background-position:
+      0% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -200% 0,
+      0 0;
   }
 }

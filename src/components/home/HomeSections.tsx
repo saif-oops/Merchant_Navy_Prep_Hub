@@ -5,7 +5,8 @@ import { BundleCard, IconTile } from "@/components/cards/cards";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container, Framed, LogoPlate, SectionIntro, panel } from "@/components/ui/primitives";
 import { cn, formatInr } from "@/lib/format";
-import type { Course, FreeTestView, PlannedBook, ProductView } from "@/lib/types";
+import type { Course, FreeTestView, PlannedBook, ProductView, Update } from "@/lib/types";
+import { UpdatesTicker } from "./UpdatesTicker";
 import { Book3D } from "@/components/books/Book3D";
 
 /* ------------------------------------------------------------------ */
@@ -47,19 +48,20 @@ export function Hero({
               Books · coming soon
             </ButtonLink>
           </div>
-          <Link
-            href="/mock-tests"
-            className="animate-rise group mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand hover:text-steel"
-          >
-            Or start with a free mock test
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
-          </Link>
         </div>
 
         <HeroScene complete={complete} firstFreeTest={firstFreeTest} packageCount={packageCount} firstBook={firstBook} />
       </Container>
     </section>
   );
+}
+
+/** Price shown on the hero price card (set by the owner). */
+const HERO_PRICE_INR = 444;
+
+/** Very small raised asterisk placed after the last character. */
+function Star() {
+  return <sup className="ml-[0.05em] align-super text-[0.45em] font-semibold">*</sup>;
 }
 
 /**
@@ -177,8 +179,15 @@ function HeroScene({
       <div className="animate-float absolute right-[1%] bottom-[12%] w-[42%] [animation-delay:-1s] sm:bottom-[22%] sm:w-[38%]">
         <div className="gloss-brand rounded-[1.2em] p-[1.1em] text-white" style={{ transform: "rotateY(-20deg) rotateX(10deg) translateZ(60px)" }}>
           <p className="text-[0.85em] font-semibold text-white/85">{complete.testsCount} mock tests</p>
-          <p className="mt-[0.2em] font-display text-[1.9em] leading-none font-bold">{formatInr(complete.priceInr)}</p>
-          <p className="mt-[0.3em] text-[0.85em] text-white/85">Complete package</p>
+          {/* Display price set by the owner for the hero; the asterisks point to conditions */}
+          <p className="mt-[0.2em] font-display text-[1.9em] leading-none font-bold">
+            {formatInr(HERO_PRICE_INR)}
+            <Star />
+          </p>
+          <p className="mt-[0.3em] text-[0.85em] text-white/85">
+            Complete package
+            <Star />
+          </p>
         </div>
       </div>
     </div>
@@ -190,21 +199,14 @@ function HeroScene({
 /* ------------------------------------------------------------------ */
 
 /** Bento grid of facts taken from the catalogue, not invented numbers. */
-export function Bento({ packageCount, examsCovered }: { packageCount: number; examsCovered: number }) {
+export function Bento({ updates, examsCovered }: { updates: Pick<Update, "slug" | "title" | "category">[]; examsCovered: number }) {
   const tile = cn(panel, "lift p-6");
   return (
     <section aria-label="At a glance" className="py-14 sm:py-20">
       <Container>
         <div className="grid gap-4 md:grid-cols-4">
-          <div className={cn(tile, "flex flex-col justify-between gap-8")}>
-            <IconTile icon={<Layers className="size-5" />} />
-            <div>
-              <p className="bg-gradient-to-b from-brand to-navy bg-clip-text font-display text-6xl font-semibold text-transparent">
-                {packageCount}
-              </p>
-              <p className="mt-1 text-sm text-ink-muted">Study material packages for IMU-CET and sponsorship tests</p>
-            </div>
-          </div>
+          {/* Latest updates, one at a time */}
+          <UpdatesTicker updates={updates} className={tile} />
           <div className={cn(tile, "flex flex-col justify-between gap-8")}>
             <IconTile icon={<BookOpen className="size-5" />} />
             <div>

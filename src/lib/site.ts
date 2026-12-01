@@ -35,12 +35,21 @@ export interface NavItem {
   label: string;
   href: string;
   note?: string;
+  /** Short line shown under the label in the dropdown. */
+  description?: string;
+  /** Pages grouped under this item: a dropdown on desktop, indented in the phone menu. */
+  children?: NavItem[];
 }
 
 export const mainNav: NavItem[] = [
-  { label: "Study Material", href: "/study-material" },
-  { label: "Test Series", href: "/test-series" },
-  { label: "Mock Tests", href: "/mock-tests" },
+  {
+    label: "Study Material",
+    href: "/study-material",
+    children: [
+      { label: "Test Series", href: "/test-series", description: "Paid mock test series and packages" },
+      { label: "Free Mock Tests", href: "/mock-tests", description: "Three free tests with registration" },
+    ],
+  },
   { label: "Books", href: "/books", note: "Soon" },
   { label: "Updates", href: "/updates" },
   { label: "Guidance", href: "/guidance" },
@@ -48,9 +57,9 @@ export const mainNav: NavItem[] = [
 
 export const footerNav: { title: string; links: NavItem[] }[] = [
   {
-    title: "Prepare",
+    title: "Study material",
     links: [
-      { label: "Study material", href: "/study-material" },
+      { label: "All study material", href: "/study-material" },
       { label: "Test series", href: "/test-series" },
       { label: "Free mock tests", href: "/mock-tests" },
       { label: "Books", href: "/books" },

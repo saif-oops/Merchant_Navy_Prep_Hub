@@ -39,7 +39,10 @@ export default async function HomePage() {
   return (
     <>
       <Hero complete={complete} firstFreeTest={freeTests[0]} packageCount={products.length} firstBook={books[0]} />
-      <Bento packageCount={products.length} examsCovered={brands.length} />
+      <Bento
+        updates={updates.map(({ slug, title, category }) => ({ slug, title, category }))}
+        examsCovered={brands.length}
+      />
       <ExamMarquee brands={brands} />
 
       <Packages bundles={bundles} singles={singles} />

@@ -21,6 +21,11 @@ export interface StudentProfile {
   phone: string;
   email: string;
   course: CourseValue;
+  /**
+   * Slugs of test series and packages this student has bought. Filled by the
+   * backend after payment; a package unlocks every series it contains.
+   */
+  purchases?: string[];
 }
 
 export type OtpPurpose = "register" | "login";

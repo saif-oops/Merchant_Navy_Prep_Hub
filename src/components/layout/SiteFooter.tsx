@@ -92,7 +92,7 @@ export function SiteFooter() {
       </Container>
 
       <p
-        className="text-outline pointer-events-none -mb-[0.18em] text-center font-display text-[13vw] leading-none font-bold tracking-tight whitespace-nowrap select-none"
+        className="text-sheen pointer-events-none -mb-[0.18em] text-center font-display text-[13vw] leading-none font-bold tracking-tight whitespace-nowrap select-none"
         aria-hidden
       >
         PREP HUB
