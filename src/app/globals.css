@@ -1,0 +1,312 @@
+@import "tailwindcss";
+
+/*
+ * Light theme. Colour comes only from the Merchant Navy Prep Hub logo:
+ *   navy  #021E4E  (ship hull, wordmark)
+ *   steel #164F88  (wave shading)
+ *   brand #0172C3  ("PREP HUB", bright waves)
+ *   sky   #72A6CB  (light wave)
+ *   ice   #EFF4F8  (badge background)
+ * plus white. "deep" is a darker shade of the logo navy for inverse panels,
+ * and "ink-muted" is a mix of navy and sky for secondary text.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-thumb: var(--font-anton), "Arial Narrow", Impact, sans-serif;
+
+  --color-surface: #ffffff;
+  --color-surface-2: #eff4f8;
+  --color-ink: #021e4e;
+  --color-ink-muted: #46648a;
+  --color-line: rgb(22 79 136 / 0.14);
+  --color-line-strong: rgb(22 79 136 / 0.28);
+
+  --color-navy: #021e4e;
+  --color-deep: #01143a;
+  --color-steel: #164f88;
+  --color-brand: #0172c3;
+  --color-brand-bright: #2b93de;
+  --color-sky: #72a6cb;
+  --color-ice: #eff4f8;
+
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 10s ease-in-out infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0.001;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* Soft sea-mist background made of the logo blues. */
+  .bg-mesh {
+    background:
+      radial-gradient(40% 50% at 85% 20%, rgb(114 166 203 / 0.45), transparent 70%),
+      radial-gradient(35% 45% at 10% 10%, rgb(1 114 195 / 0.18), transparent 70%),
+      radial-gradient(50% 50% at 50% 100%, rgb(114 166 203 / 0.25), transparent 70%),
+      linear-gradient(180deg, #eff4f8 0%, #ffffff 100%);
+  }
+
+  /* Fine chart-grid lines, fading out from the centre. */
+  .bg-chart-grid {
+    background-image:
+      linear-gradient(to right, rgb(22 79 136 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(22 79 136 / 0.07) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 75%);
+  }
+
+  /* Frosted glass with a bright top edge. */
+  .glass {
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.55));
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid rgb(255 255 255 / 0.9);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      0 1px 2px rgb(2 30 78 / 0.06),
+      0 24px 48px -24px rgb(2 30 78 / 0.35);
+  }
+
+  /* Glossy blue surface: logo brand blue to steel with a light top highlight. */
+  .gloss-brand {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.28) 0%, rgb(255 255 255 / 0) 45%),
+      linear-gradient(135deg, #2b93de 0%, #0172c3 45%, #164f88 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      inset 0 -2px 6px rgb(2 30 78 / 0.25),
+      0 18px 40px -16px rgb(1 114 195 / 0.65);
+  }
+
+  /* Glossy navy surface for inverse panels. */
+  .gloss-navy {
+    background:
+      radial-gradient(60% 80% at 80% 0%, rgb(1 114 195 / 0.45), transparent 70%),
+      linear-gradient(180deg, rgb(255 255 255 / 0.08) 0%, transparent 30%),
+      linear-gradient(160deg, #164f88 0%, #021e4e 55%, #01143a 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  }
+
+  /* A water-glass sphere in logo blues. */
+  .orb {
+    background:
+      radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.95) 0 6%, rgb(255 255 255 / 0) 22%),
+      radial-gradient(circle at 70% 80%, rgb(114 166 203 / 0.9), transparent 55%),
+      radial-gradient(circle at 40% 40%, #2b93de 0%, #0172c3 40%, #164f88 70%, #021e4e 100%);
+    box-shadow:
+      inset -18px -24px 60px rgb(2 30 78 / 0.55),
+      inset 12px 12px 40px rgb(255 255 255 / 0.25),
+      0 40px 80px -30px rgb(2 30 78 / 0.55);
+  }
+
+  /* Diagonal shine across glossy cards. */
+  .sheen {
+    position: relative;
+    overflow: hidden;
+  }
+  .sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 45%, transparent 60%);
+    transform: translateX(-120%);
+    transition: transform 0.9s ease;
+    pointer-events: none;
+  }
+  .sheen:hover::after {
+    transform: translateX(120%);
+  }
+
+  /* Raised glossy icon tile. */
+  .icon-3d {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.35) 0%, rgb(255 255 255 / 0) 50%),
+      linear-gradient(145deg, #2b93de, #0172c3 55%, #164f88);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.6),
+      inset 0 -3px 6px rgb(2 30 78 / 0.3),
+      0 10px 20px -8px rgb(1 114 195 / 0.6);
+    color: #fff;
+  }
+
+  /* 3D lift on hover for cards. */
+  .lift {
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.35s ease;
+  }
+  .lift:hover {
+    transform: perspective(900px) rotateX(4deg) translateY(-6px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      0 36px 60px -28px rgb(2 30 78 / 0.45);
+  }
+
+  /* Outlined display text for the footer wordmark. */
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(1 114 195 / 0.25);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Video row: endless right-to-left loop, pause + focus on hover        */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .video-track {
+    animation: marquee 70s linear infinite;
+  }
+  .video-track:hover,
+  .video-track:focus-within {
+    animation-play-state: paused;
+  }
+
+  .video-card {
+    transition:
+      filter 0.45s ease,
+      opacity 0.45s ease,
+      transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  /* While one card is hovered, the others blur and dim. */
+  .video-track:has(.video-card:hover) .video-card:not(:hover) {
+    filter: blur(6px) brightness(0.7);
+    transform: scale(0.97);
+  }
+  .video-track .video-card:hover {
+    transform: translateY(-4px);
+  }
+
+  /* Dark glass card with a glossy rim that catches light at the corners. */
+  .glass-card {
+    position: relative;
+    isolation: isolate;
+    background:
+      /* light glossy sheen across the top-left */
+      linear-gradient(160deg, rgb(255 255 255 / 0.09) 0%, rgb(255 255 255 / 0.02) 25%, rgb(255 255 255 / 0) 40%),
+      radial-gradient(60% 60% at 50% 100%, rgb(1 114 195 / 0.1), transparent 70%),
+      linear-gradient(180deg, #06183d 0%, #031130 55%, #020c24 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 1px 0 0 rgb(255 255 255 / 0.08),
+      inset -1px 0 0 rgb(114 166 203 / 0.08),
+      inset 0 -1px 0 rgb(114 166 203 / 0.22),
+      0 24px 50px -24px rgb(0 0 0 / 0.7);
+  }
+  /* Gradient rim: bright glass at the top-left and bottom-right corners, fading along the sides. */
+  .glass-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0.95) 0%,
+      rgb(255 255 255 / 0.35) 10%,
+      rgb(114 166 203 / 0.15) 30%,
+      rgb(114 166 203 / 0.08) 50%,
+      rgb(114 166 203 / 0.2) 72%,
+      rgb(114 166 203 / 0.6) 90%,
+      rgb(255 255 255 / 0.85) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  /* Corner glints that make the glass edge readable. */
+  .glass-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background:
+      radial-gradient(150px 100px at 0% 0%, rgb(255 255 255 / 0.16), transparent 70%),
+      radial-gradient(170px 110px at 100% 100%, rgb(114 166 203 / 0.2), transparent 70%);
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .lift:hover {
+    transform: none;
+  }
+  .video-track {
+    animation: none;
+  }
+}

@@ -1,0 +1,74 @@
+# Merchant Navy Prep Hub — website
+
+Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · Tailwind CSS 4.
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build (also type-checks)
+npm run lint
+```
+
+## Design
+
+- **Light theme; colour comes only from the logo:** navy `#021E4E`, steel `#164F88`, brand blue `#0172C3`, sky `#72A6CB`, ice `#EFF4F8` and white (plus `deep`, a darker shade of the logo navy, for inverse panels). Tokens live in `src/app/globals.css`.
+- **3D and glossy styling:** glass cards (`.glass`), glossy blue and navy surfaces (`.gloss-brand`, `.gloss-navy`), a water-glass sphere (`.orb`), raised icon tiles (`.icon-3d`), hover shine (`.sheen`) and 3D hover lift (`.lift`). The homepage hero shows the logo badge as a tilted coin on the sphere with floating cards. All motion stops when the visitor prefers reduced motion.
+- **Layout ideas from sheryians.com:** framed key word in the headline, floating pill navigation, bento grid, scrolling marquee, package cards that stack as you scroll, large outlined footer wordmark. No colours, text or images were taken from that site.
+- **Icons:** Lucide only (`lucide-react`), see lucide.dev.
+- **Exam and company logos** (IMU-CET, Anglo-Eastern, Synergy, Great Eastern, MSC, Fleet, TORM) are in `public/images/companies/`, supplied by the owner. They keep their own colours, sit on white `LogoPlate` tiles, and are set in `src/lib/sample-data.ts`. They are third-party trademarks: get permission before public launch.
+- Type: Space Grotesk (headings) and Inter (body).
+
+## Status
+
+This is a **preview**. No sign-in, payments or tests work yet, and the buttons say so. The backend comes after the frontend.
+
+## How the code is organised
+
+| Path | Purpose |
+|---|---|
+| `src/lib/types.ts` | Data shapes shared with the future backend. |
+| `src/lib/data.ts` | The only place pages get data from. Reads sample data today. |
+| `src/lib/sample-data.ts` | Sample content. Prices and test counts are the owner's figures; unknown values are `null`. |
+| `src/lib/site.ts` | Site settings: preview/live mode, contact details, navigation. Empty values are hidden. |
+| `src/components/ui` | Buttons and shared building blocks. |
+| `src/components/layout` | Header and footer. |
+| `src/components/home` | Homepage sections. |
+| `src/components/cards` | Cards for tests, packages, updates and posts. |
+
+## Sections and cart
+
+- **Study Material** (`/study-material`): overview linking to the three areas below.
+- **Test Series** (`/test-series`, `/test-series/<slug>`): the 9 paid series and packages. Old `/study-material/<slug>` links redirect here.
+- **Mock Tests** (`/mock-tests`): the 3 free tests.
+- **Books** (`/books`): coming soon.
+
+The cart (`src/components/cart/`) stores items in the visitor's browser. Adding a package removes any single series it already contains, and single series already inside a package in the cart show "Included in …". Checkout stays disabled ("Checkout opens at launch") until payments are built in the backend phase.
+
+## Log in and register (`/login`)
+
+- **Register:** Name, Phone (+91, 10 digits), Email, Course (DNS / B.Sc. in Nautical Science / B.Tech in Marine Engineering) → OTP → done.
+- **Log in:** Phone → OTP → done. An unregistered number is sent to Register; an already-registered number is sent to Log in.
+- Visitors must log in to **start a test** or **buy** (Add to cart, checkout). After logging in they return to the page they came from (`?next=`).
+- The header shows the student's name with a menu (number, course, Log out).
+
+Page design: light background with blurred logo-blue blobs, a glass card of fixed height (the same for Log in and Register), and six staggered capsule photos in three columns, the middle one raised (`src/components/auth/CapsuleCollage.tsx`, images in `public/images/login/`). The six photos (two officers, two cadets, two students) were supplied by the owner. Their backgrounds were removed in Canva and each person sits on a solid logo colour (navy, steel, brand blue, bright blue or sky). Replace any of them by dropping a new transparent PNG/WebP into that folder.
+
+**Preview only:** `src/lib/auth.ts` → `authService` sends no SMS. The OTP is always `123456`, and accounts and the session live in the browser. In the backend phase, replace `requestOtp` / `verifyOtp` with calls to the real OTP provider and store the session in a secure http-only cookie. The screens do not need to change. Re-check all validation on the server.
+
+## Books (coming soon)
+
+Planned titles live in `plannedBooks` in `src/lib/sample-data.ts` (from the owner's original prototype; no prices). They are drawn as 3D covers by `src/components/books/Book3D.tsx` and shown on the homepage, the Books page and in the hero. When a book goes on sale, it will become a product with a price and an order button.
+
+## Videos ("Watch and learn" on the homepage)
+
+The five videos live in `videos` in `src/lib/sample-data.ts`. None are published yet, so each card says "Video coming soon".
+To publish one, set `status: "published"`, `youtubeUrl` and `duration` on it; the card then links to YouTube.
+To use your own thumbnail, put the image in `public/images/videos/` and point `thumbnail` at it (update `photoCredit` or remove the Unsplash credit line).
+Current thumbnails are free-licence Unsplash photos; the headline text is drawn over them by the site, not baked into the image.
+
+## Rules
+
+- Pages read data only through `src/lib/data.ts`.
+- No unverified dates, exam patterns, statistics or testimonials. Sample content is labelled.
+- Bundle savings are calculated from the real prices of the included series.
+- The site stays in preview mode (banner + `noindex`) until `NEXT_PUBLIC_SITE_MODE=live` is set.
