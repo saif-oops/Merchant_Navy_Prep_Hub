@@ -8,7 +8,7 @@ export type SiteMode = "preview" | "live";
 export const site = {
   name: "Merchant Navy Prep Hub",
   description:
-    "Study material and mock test series for IMU-CET and Merchant Navy sponsorship exams, preparation books coming soon, plus admission updates and career guidance for Indian aspirants.",
+    "Study material and mock test series for IMU-CET and Merchant Navy sponsorship exams, a printed IMU-CET book launching soon, plus admission updates and career guidance for Indian aspirants.",
   /**
    * "preview" shows a banner and asks search engines not to index the site.
    * Set NEXT_PUBLIC_SITE_MODE=live only once the backend is connected.

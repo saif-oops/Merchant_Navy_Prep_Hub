@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { BundleCard, FreeTestCard, SeriesCard } from "@/components/cards/cards";
+import { SeriesCarousel } from "@/components/cards/SeriesCarousel";
 import { Breadcrumb, Container, LogoPlate, Notice, PageHero, SectionIntro, panel } from "@/components/ui/primitives";
 import type { FreeTestView, ProductView } from "@/lib/types";
 
@@ -76,7 +77,8 @@ export function GuideTemplate({
               align="left"
               action={{ label: "All test series", href: "/test-series" }}
             />
-            {singles.length > 0 && (
+            {singles.length >= 3 && <SeriesCarousel products={singles} label="Mock test series" className="mb-10" />}
+            {singles.length > 0 && singles.length < 3 && (
               <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {singles.map((p) => (
                   <SeriesCard key={p.slug} product={p} />

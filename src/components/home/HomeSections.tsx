@@ -7,7 +7,8 @@ import { Container, Framed, LogoPlate, SectionIntro, panel } from "@/components/
 import { cn, formatInr } from "@/lib/format";
 import type { Course, FreeTestView, PlannedBook, ProductView, Update } from "@/lib/types";
 import { UpdatesTicker } from "./UpdatesTicker";
-import { Book3D } from "@/components/books/Book3D";
+import { BookCover } from "@/components/books/BookCover";
+import { SingleSeriesTiles } from "@/components/cards/SeriesCarousel";
 
 /* ------------------------------------------------------------------ */
 /* Hero                                                                */
@@ -37,7 +38,7 @@ export function Hero({
           </h1>
           <p className="animate-rise mx-auto mt-5 max-w-[34rem] text-[17px] leading-relaxed font-medium text-ink/80 sm:text-lg lg:mx-0">
             Test series, free mock tests and study material for IMU-CET and six sponsorship companies, with our printed
-            books coming soon.
+            IMU-CET book launching soon.
           </p>
           <div className="animate-rise mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
             <ButtonLink href="/study-material" size="lg">
@@ -45,7 +46,7 @@ export function Hero({
             </ButtonLink>
             <ButtonLink href="/books" variant="glass" size="lg">
               <BookOpen className="size-4 text-brand" aria-hidden />
-              Books · coming soon
+              Our book · launching soon
             </ButtonLink>
           </div>
         </div>
@@ -162,15 +163,15 @@ function HeroScene({
         </div>
       </div>
 
-      {/* Card: books coming soon, with a small 3D book */}
+      {/* Card: our book, launching soon */}
       <div className="animate-float absolute bottom-[1%] left-[2%] w-[50%] [animation-delay:-5s] sm:left-[14%] sm:w-[44%]">
         <div className="glass flex items-center gap-[0.9em] rounded-[1.2em] p-[0.9em]" style={{ transform: "rotateY(10deg) rotateX(8deg) translateZ(50px)" }}>
           <span className="w-[3em] shrink-0">
-            <Book3D book={firstBook} tilt={-18} className="w-full text-[4px] sm:text-[5px]" />
+            <BookCover book={firstBook} decorative sizes="60px" className="w-full" />
           </span>
           <div>
-            <p className="text-[0.85em] font-semibold text-brand">Books</p>
-            <p className="font-display text-[1.05em] font-semibold text-ink">Coming soon</p>
+            <p className="text-[0.85em] font-semibold text-brand">IMU-CET book</p>
+            <p className="font-display text-[1.05em] font-semibold text-ink">Launching soon</p>
           </div>
         </div>
       </div>
@@ -199,7 +200,7 @@ function HeroScene({
 /* ------------------------------------------------------------------ */
 
 /** Bento grid of facts taken from the catalogue, not invented numbers. */
-export function Bento({ updates, examsCovered }: { updates: Pick<Update, "slug" | "title" | "category">[]; examsCovered: number }) {
+export function Bento({ updates, book }: { updates: Pick<Update, "slug" | "title" | "category">[]; book: PlannedBook }) {
   const tile = cn(panel, "lift p-6");
   return (
     <section aria-label="At a glance" className="py-14 sm:py-20">
@@ -211,10 +212,10 @@ export function Bento({ updates, examsCovered }: { updates: Pick<Update, "slug" 
             <IconTile icon={<BookOpen className="size-5" />} />
             <div>
               <p className="bg-gradient-to-b from-brand to-navy bg-clip-text font-display text-4xl leading-tight font-semibold text-transparent">
-                Books soon
+                Book soon
               </p>
               <p className="mt-1 text-sm text-ink-muted">
-                Printed preparation books for everyone, covering {examsCovered} exams and more.
+                {book.title}, our printed IMU-CET book based on the latest exam pattern.
               </p>
             </div>
           </div>
@@ -359,32 +360,8 @@ export function Packages({ bundles, singles }: { bundles: ProductView[]; singles
           </div>
 
           <div className="mt-14">
-            <h3 className="font-display text-xl font-semibold text-white">Single series</h3>
-            <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {singles.map((p) => (
-                <li key={p.slug}>
-                  <Link
-                    href={`/test-series/${p.slug}`}
-                    className="group flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/10 px-5 py-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.15)] backdrop-blur transition-colors hover:bg-white/20"
-                  >
-                    <span className="flex items-center gap-3">
-                      {p.logos[0] && <LogoPlate src={p.logos[0].src} alt={p.logos[0].alt} size="xs" className="h-10 w-14" />}
-                      <span>
-                        <span className="block font-semibold text-white">{p.title.replace(" Mock Test Series", "")}</span>
-                        <span className="text-xs text-ice/70">{p.testsCount} tests</span>
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-                      {formatInr(p.priceInr)}
-                      <ArrowUpRight
-                        className="size-4 text-sky transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                        aria-hidden
-                      />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <h3 className="mb-6 font-display text-xl font-semibold text-white">Single series</h3>
+            <SingleSeriesTiles products={singles} />
           </div>
         </Container>
       </div>

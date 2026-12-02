@@ -147,10 +147,14 @@ export interface Video {
 export interface PlannedBook {
   slug: string;
   title: string;
-  /** Two lines printed on the cover. */
-  cover: { line: string; sub: string };
-  /** Cover colour from the logo palette. */
-  tone: "brand" | "navy" | "steel";
+  edition: string;
+  /** Exam the book prepares for. */
+  exam: string;
+  summary: string;
+  /** Key points shown next to the cover. */
+  highlights: string[];
+  /** Photo of the book (background removed), with its pixel size. */
+  cover: { src: string; width: number; height: number; alt: string };
 }
 
 /** What the cart needs to know about a product. */

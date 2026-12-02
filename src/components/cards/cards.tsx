@@ -82,9 +82,10 @@ function Stat({ icon, value, label, onBrand }: { icon: React.ReactNode; value: s
   );
 }
 
-export function SeriesCard({ product }: { product: ProductView }) {
+/** `bare` drops the card's own glass, for use on a carousel's glass slot. */
+export function SeriesCard({ product, bare }: { product: ProductView; bare?: boolean }) {
   return (
-    <article className={card}>
+    <article className={bare ? "group relative flex h-full flex-col justify-between p-7" : card}>
       <CornerArrow />
       <div>
         {product.logos[0] && <LogoPlate src={product.logos[0].src} alt={product.logos[0].alt} size="md" />}

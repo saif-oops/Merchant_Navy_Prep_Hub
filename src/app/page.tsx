@@ -41,14 +41,14 @@ export default async function HomePage() {
       <Hero complete={complete} firstFreeTest={freeTests[0]} packageCount={products.length} firstBook={books[0]} />
       <Bento
         updates={updates.map(({ slug, title, category }) => ({ slug, title, category }))}
-        examsCovered={brands.length}
+        book={books[0]}
       />
       <ExamMarquee brands={brands} />
 
       <Packages bundles={bundles} singles={singles} />
 
       <div className="pt-14 sm:pt-20">
-        <BooksShowcase books={books} />
+        <BooksShowcase book={books[0]} />
       </div>
 
       <section aria-labelledby="free-title" className="py-14 sm:py-20">

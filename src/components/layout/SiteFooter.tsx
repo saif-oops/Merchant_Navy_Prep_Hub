@@ -24,7 +24,7 @@ export function SiteFooter() {
           <div className="orb absolute -right-10 -bottom-20 size-56 rounded-full opacity-60" aria-hidden />
           <div className="relative">
             <p className="max-w-xl font-display text-2xl font-semibold text-white sm:text-3xl">
-              Prepare with our study material. Our books are coming soon.
+              Prepare with our study material. Our IMU-CET book is launching soon.
             </p>
           </div>
           <ButtonLink href="/study-material" variant="white" size="lg" className="relative">
@@ -38,7 +38,7 @@ export function SiteFooter() {
               <Logo height={52} />
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-muted">
-              Study material, books and guidance for India&apos;s Merchant Navy aspirants.
+              Study material, our IMU-CET book and guidance for India&apos;s Merchant Navy aspirants.
             </p>
             <div className="mt-4 text-sm text-ink-muted">
               {contact.length > 0 ? (

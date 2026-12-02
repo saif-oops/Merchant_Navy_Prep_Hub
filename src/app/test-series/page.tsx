@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BundleCard, SeriesCard } from "@/components/cards/cards";
+import { BundleCard } from "@/components/cards/cards";
+import { SeriesCarousel } from "@/components/cards/SeriesCarousel";
 import { Container, PageHero, SectionIntro } from "@/components/ui/primitives";
 import { getBundles, getFreeTests, getProducts, getSingleSeries } from "@/lib/data";
 import { formatInr } from "@/lib/format";
@@ -36,11 +37,7 @@ export default async function TestSeriesPage() {
 
         <section aria-labelledby="series-title">
           <SectionIntro id="series-title" title="Individual test series" align="left" />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {singles.map((product) => (
-              <SeriesCard key={product.slug} product={product} />
-            ))}
-          </div>
+          <SeriesCarousel products={singles} />
         </section>
 
         <section aria-labelledby="price-title">

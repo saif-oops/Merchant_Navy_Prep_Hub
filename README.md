@@ -40,7 +40,7 @@ This is a **preview**. No sign-in, payments or tests work yet, and the buttons s
 - **Study Material** (`/study-material`): overview linking to the three areas below.
 - **Test Series** (`/test-series`, `/test-series/<slug>`): the 9 paid series and packages. Old `/study-material/<slug>` links redirect here.
 - **Mock Tests** (`/mock-tests`): the 3 free tests.
-- **Books** (`/books`): coming soon.
+- **Books** (`/books`): our one printed book, *Gateway to IMUCET Exam* (Edition 1), launching soon.
 
 The cart (`src/components/cart/`) stores items in the visitor's browser. Adding a package removes any single series it already contains, and single series already inside a package in the cart show "Included in …". Checkout stays disabled ("Checkout opens at launch") until payments are built in the backend phase.
 
@@ -55,9 +55,9 @@ Page design: light background with blurred logo-blue blobs, a glass card of fixe
 
 **Preview only:** `src/lib/auth.ts` → `authService` sends no SMS. The OTP is always `123456`, and accounts and the session live in the browser. In the backend phase, replace `requestOtp` / `verifyOtp` with calls to the real OTP provider and store the session in a secure http-only cookie. The screens do not need to change. Re-check all validation on the server.
 
-## Books (coming soon)
+## Book (launching soon)
 
-Planned titles live in `plannedBooks` in `src/lib/sample-data.ts` (from the owner's original prototype; no prices). They are drawn as 3D covers by `src/components/books/Book3D.tsx` and shown on the homepage, the Books page and in the hero. When a book goes on sale, it will become a product with a price and an order button.
+There is one printed book, *Gateway to IMUCET Exam* (Edition 1), based on the latest IMU-CET exam pattern. Its details live in `plannedBooks` in `src/lib/sample-data.ts` (no price yet). The cover photo was supplied by the owner; its white background was removed and it is saved as `public/images/books/gateway-to-imucet-v2.webp`. `src/components/books/BookCover.tsx` shows it on the homepage, the Books page and in the hero. When the book goes on sale, it will become a product with a price and an order button.
 
 ## Videos ("Watch and learn" on the homepage)
 

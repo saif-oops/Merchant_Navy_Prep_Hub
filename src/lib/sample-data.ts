@@ -388,12 +388,26 @@ export const videos: Video[] = [
 ];
 
 /**
- * Printed books planned by the owner (titles from the original prototype).
- * Shown as "coming soon"; no prices until they go on sale.
+ * The one printed book (owner-supplied cover). Shown as "coming soon";
+ * no price until it goes on sale.
  */
 export const plannedBooks: PlannedBook[] = [
-  { slug: "imu-cet-preparation-book", title: "IMU-CET Preparation Book", cover: { line: "IMU-CET", sub: "Preparation" }, tone: "brand" },
-  { slug: "dns-sponsorship-guide", title: "DNS Sponsorship Guide", cover: { line: "DNS Sponsorship", sub: "Guide" }, tone: "navy" },
-  { slug: "nautical-science-notes", title: "Nautical Science Notes", cover: { line: "Nautical Science", sub: "Notes" }, tone: "steel" },
-  { slug: "marine-engineering-handbook", title: "Marine Engineering Handbook", cover: { line: "Marine Engineering", sub: "Handbook" }, tone: "navy" },
+  {
+    slug: "gateway-to-imucet-exam",
+    title: "Gateway to IMUCET Exam",
+    edition: "Edition 1",
+    exam: "IMU-CET",
+    summary: "Our printed IMU-CET preparation book, based on the latest IMU-CET exam pattern.",
+    highlights: [
+      "Based on the latest IMU-CET exam pattern",
+      "Designed by PGT teachers and verified by officers",
+      "Enough questions to clear the IMU-CET exam",
+    ],
+    cover: {
+      src: "/images/books/gateway-to-imucet-v2.webp",
+      width: 755,
+      height: 1016,
+      alt: "Cover of Gateway to IMUCET Exam, Edition 1, by Merchant Navy Prep Hub",
+    },
+  },
 ];

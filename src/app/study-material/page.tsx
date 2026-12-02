@@ -9,7 +9,7 @@ import { cn, formatInr } from "@/lib/format";
 export const metadata: Metadata = {
   title: "Study Material",
   description:
-    "Everything to prepare for IMU-CET and sponsorship selection: paid test series, free mock tests and printed books (coming soon).",
+    "Everything to prepare for IMU-CET and sponsorship selection: paid test series, free mock tests and our printed IMU-CET book (launching soon).",
 };
 
 /** Overview of all study material. Each area has its own page, so nothing is repeated here. */
@@ -37,9 +37,9 @@ export default async function StudyMaterialPage() {
     {
       href: "/books",
       icon: BookOpen,
-      title: "Books",
-      text: "Printed preparation books for IMU-CET and sponsorship, available here for everyone.",
-      meta: `${books.length} titles in preparation`,
+      title: "IMU-CET book",
+      text: `${books[0].title}: our printed IMU-CET book, based on the latest exam pattern.`,
+      meta: `${books[0].edition} · launching soon`,
       status: "Coming soon",
     },
   ];
