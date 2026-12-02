@@ -70,7 +70,7 @@ export function validateCourse(course: string): string | null {
 
 /** Only allow redirects to paths on this site. */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\") || /[\u0000-\u001f]/.test(next)) return "/";
   return next;
 }
 

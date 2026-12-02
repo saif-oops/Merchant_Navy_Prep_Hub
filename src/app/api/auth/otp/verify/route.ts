@@ -13,7 +13,7 @@ import { getDb, type StudentDoc } from "@/lib/server/db";
 import { getOtpProvider } from "@/lib/server/otp-provider";
 import { fail, readJson, str } from "@/lib/server/request";
 import { createSession, isAdminPhone, toProfile } from "@/lib/server/session";
-import { syncRegistration } from "@/lib/server/sheet-sync";
+import { queueRegistration, syncQueuedRegistrations } from "@/lib/server/sheet-sync";
 
 const MAX_ATTEMPTS = 5;
 const TOO_MANY = "Too many wrong attempts. Please request a new OTP.";
@@ -92,7 +92,8 @@ export async function POST(req: NextRequest) {
       throw err;
     }
     student = doc;
-    after(() => syncRegistration(doc));
+    await queueRegistration(doc);
+    after(syncQueuedRegistrations);
   } else {
     student = await students.findOneAndUpdate(
       { phone },

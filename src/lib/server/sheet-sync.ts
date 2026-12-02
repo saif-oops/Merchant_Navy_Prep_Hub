@@ -44,11 +44,14 @@ async function post(row: SheetRow): Promise<void> {
   });
   if (!res.ok) throw new Error(`Sheet webhook returned ${res.status}`);
   const text = await res.text();
+  let data: { ok?: boolean } | null = null;
   try {
-    if ((JSON.parse(text) as { ok?: boolean }).ok === false) throw new Error(`Sheet webhook refused: ${text.slice(0, 200)}`);
-  } catch (err) {
-    if (err instanceof SyntaxError) return;
-    throw err;
+    data = JSON.parse(text);
+  } catch {
+    // A wrong URL often returns an HTML page with status 200; treat that as a failure.
+  }
+  if (!data || typeof data !== "object" || data.ok === false) {
+    throw new Error(`Sheet webhook did not confirm: ${text.slice(0, 200)}`);
   }
 }
 
@@ -79,8 +82,8 @@ export async function flushSheetQueue(limit = 20): Promise<{ sent: number; remai
   return { sent, remaining: await sheetQueue.countDocuments() };
 }
 
-/** Copy a new registration to the Google Sheet. Never throws; failures are queued. */
-export async function syncRegistration(student: StudentDoc): Promise<void> {
+/** Queue a new registration before the response is sent, so the row survives a crash. Never throws. */
+export async function queueRegistration(student: StudentDoc): Promise<boolean> {
   const row: SheetRow = {
     registeredAt: indiaTime(student.createdAt),
     name: student.name,
@@ -89,24 +92,20 @@ export async function syncRegistration(student: StudentDoc): Promise<void> {
     course: courseLabel(student.course),
   };
   try {
+    const { sheetQueue } = await getDb();
+    await sheetQueue.insertOne({ row, attempts: 0, lastError: "", lockedUntil: new Date(0), createdAt: new Date() });
+    return true;
+  } catch (err) {
+    console.error("[sheet-sync] could not queue row", row, err);
+    return false;
+  }
+}
+
+/** Send queued rows (oldest first, including the newest registration). Never throws. */
+export async function syncQueuedRegistrations(): Promise<void> {
+  try {
     await flushSheetQueue();
   } catch (err) {
     console.error("[sheet-sync] queue flush failed", err);
-  }
-  try {
-    await post(row);
-  } catch (err) {
-    try {
-      const { sheetQueue } = await getDb();
-      await sheetQueue.insertOne({
-        row,
-        attempts: 1,
-        lastError: String(err).slice(0, 300),
-        lockedUntil: new Date(0),
-        createdAt: new Date(),
-      });
-    } catch (qErr) {
-      console.error("[sheet-sync] could not queue row", qErr);
-    }
   }
 }
