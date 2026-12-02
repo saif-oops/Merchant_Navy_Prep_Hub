@@ -10,17 +10,38 @@ const START_GRACE_MS = 2000;
 /** How long the screen stays blurred after PrintScreen. */
 const PRINT_SHIELD_MS = 1500;
 
+/** How long to wait for full screen before treating it as unavailable in this browser. */
+const FULL_SCREEN_TIMEOUT_MS = 1500;
+const FS_UNAVAILABLE_EVENT = "mnph:fullscreen-unavailable";
+/** Set when this browser claims full screen support but refuses it (some in-app and embedded browsers). */
+let fullScreenUnavailable = false;
+
+function markFullScreenUnavailable() {
+  if (fullScreenUnavailable) return;
+  fullScreenUnavailable = true;
+  window.dispatchEvent(new Event(FS_UNAVAILABLE_EVENT));
+}
+
 /** Full screen is required only where it works and the device is not a phone or tablet. */
 export function fullScreenRequired(): boolean {
-  if (typeof document === "undefined") return false;
+  if (typeof document === "undefined" || fullScreenUnavailable) return false;
   const coarse = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
   return Boolean(document.fullscreenEnabled) && !coarse;
 }
 
-/** Ask for full screen. Must be called directly inside a click handler. Never throws. */
+/**
+ * Ask for full screen. Must be called directly inside a click handler. Never throws.
+ * If the browser refuses or ignores the request, full screen stops being required for this visit,
+ * so the student is never locked out; the other checks and the watermark still apply.
+ */
 export function enterFullScreen(): void {
   if (!fullScreenRequired() || document.fullscreenElement) return;
-  document.documentElement.requestFullscreen?.().catch(() => {});
+  const request = document.documentElement.requestFullscreen?.();
+  if (!request) return markFullScreenUnavailable();
+  request.catch(() => markFullScreenUnavailable());
+  setTimeout(() => {
+    if (!document.fullscreenElement) markFullScreenUnavailable();
+  }, FULL_SCREEN_TIMEOUT_MS);
 }
 
 export function exitFullScreen(): void {
@@ -59,8 +80,17 @@ export interface AntiCheatState {
 export function useAntiCheat({ active, onViolation }: { active: boolean; onViolation: (type: ViolationType) => void }): AntiCheatState {
   const [away, setAway] = useState(false);
   const [shield, setShield] = useState(false);
-  const [requireFs] = useState(fullScreenRequired);
+  const [requireFs, setRequireFs] = useState(fullScreenRequired);
   const [needsFullScreen, setNeedsFullScreen] = useState(() => requireFs && !document.fullscreenElement);
+
+  useEffect(() => {
+    const unavailable = () => {
+      setRequireFs(false);
+      setNeedsFullScreen(false);
+    };
+    window.addEventListener(FS_UNAVAILABLE_EVENT, unavailable);
+    return () => window.removeEventListener(FS_UNAVAILABLE_EVENT, unavailable);
+  }, []);
 
   const activeRef = useRef(active);
   const reportRef = useRef(onViolation);
