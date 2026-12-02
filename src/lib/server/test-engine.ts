@@ -15,7 +15,7 @@ import { getDb, type StudentDoc } from "./db";
 import type { AnswerDoc, AttemptDoc, AttemptResult, QuestionDoc, QuestionResult, TestDoc } from "./test-models";
 
 /** In-flight saves that arrive just after the deadline are still applied (times are clamped). */
-const SAVE_GRACE_MS = 10_000;
+export const SAVE_GRACE_MS = 10_000;
 const MAX_VISITS_PER_QUESTION = 300;
 
 export const demoTestsEnabled = () => process.env.DEMO_TESTS === "true";
@@ -238,13 +238,16 @@ export async function startAttempt(student: StudentDoc, test: TestDoc): Promise<
 
 /* ---------------- attempt read / save ---------------- */
 
-/** The student's own attempt; expired attempts are submitted first. */
-export async function loadOwnAttempt(student: StudentDoc, id: string): Promise<AttemptDoc | null> {
+/**
+ * The student's own attempt; expired attempts are submitted first.
+ * Save/submit pass `graceMs` so a final payload sent right at time-up is applied before scoring.
+ */
+export async function loadOwnAttempt(student: StudentDoc, id: string, graceMs = 0): Promise<AttemptDoc | null> {
   if (!/^[a-f0-9]{24}$/.test(id)) return null;
   const { attempts } = await getDb();
   const a = await attempts.findOne({ _id: new ObjectId(id), studentId: student._id });
   if (!a) return null;
-  if (a.status === "in-progress" && new Date() >= a.deadlineAt) return submitAttempt(a._id, "time-up");
+  if (a.status === "in-progress" && Date.now() >= a.deadlineAt.getTime() + graceMs) return submitAttempt(a._id, "time-up");
   return a;
 }
 

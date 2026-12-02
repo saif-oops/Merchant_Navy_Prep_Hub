@@ -114,6 +114,7 @@ export class AttemptSync {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(this.payload()),
+        signal: AbortSignal.timeout(15_000),
       });
       if (res.status === 401) return this.end("logged-out");
       const data = (await res.json()) as { ok: boolean; value?: { status: string; serverNow: string } };
@@ -145,6 +146,7 @@ export class AttemptSync {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...this.payload(), reason }),
+      signal: AbortSignal.timeout(20_000),
     });
     const data = (await res.json()) as { ok: boolean; value?: ResultSummary };
     if (!res.ok || !data.ok || !data.value) throw new Error("submit failed");

@@ -20,6 +20,8 @@ const WARNINGS = [
 function initialAnswers(view: AttemptView, backup: ReturnType<typeof readBackup>): Record<number, LocalAnswer> {
   const out: Record<number, LocalAnswer> = {};
   for (const a of view.answers) out[a.qNo] = { selected: a.selected, marked: a.markedForReview, visited: a.visits.length > 0 };
+  // The question the student is on counts as visited from the moment it is shown.
+  out[view.currentQNo] = { ...out[view.currentQNo], visited: true };
   for (const c of backup?.changes ?? []) {
     const server = view.answers.find((a) => a.qNo === c.qNo);
     if (server && (!server.lastChangedAt || Date.parse(c.changedAt) > Date.parse(server.lastChangedAt))) {
