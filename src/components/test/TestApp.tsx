@@ -36,10 +36,11 @@ export function TestApp({ code }: { code: string }) {
   const [busy, setBusy] = useState(false);
   const toLogin = useCallback(() => router.replace(`/login?next=${encodeURIComponent(`/test/${code}`)}`), [router, code]);
 
-  const showResult = useCallback(async (attemptId: string, note?: string) => {
-    const r = await getJson<ResultSummary>(`/api/attempts/${attemptId}/result`);
-    setState(r.value ? { kind: "result", result: r.value, note } : FAILED);
-  }, []);
+  /** Submitted attempts open the full performance report. */
+  const showResult = useCallback(
+    (attemptId: string, note?: string) => router.replace(`/report/${attemptId}${note ? "?used=1" : ""}`),
+    [router],
+  );
 
   const openAttempt = useCallback(
     async (attemptId: string) => {
@@ -115,7 +116,7 @@ export function TestApp({ code }: { code: string }) {
       return (
         <ExamScreen
           view={state.view}
-          onResult={(result) => (result ? setState({ kind: "result", result }) : void showResult(id))}
+          onResult={() => showResult(id)}
           onLoggedOut={toLogin}
         />
       );

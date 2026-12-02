@@ -95,6 +95,9 @@ function styleFor(tile: string): Record<string, string> {
     filter: "none",
     "clip-path": "none",
     "mix-blend-mode": "normal",
+    // Print the watermark in "Save as PDF" even when background graphics are off.
+    "-webkit-print-color-adjust": "exact",
+    "print-color-adjust": "exact",
   };
 }
 
