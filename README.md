@@ -57,6 +57,22 @@ Page design: light background with blurred logo-blue blobs, a glass card of fixe
 
 **Google Sheet:** every new registration is posted as JSON `{secret, id, registeredAt, name, phone, email, course}` (`id` is unique per registration so the sheet can skip duplicates) to `GOOGLE_SHEET_WEBHOOK_URL` after the response is sent. Each row is saved to the `sheet_sync_queue` collection first and removed once the sheet replies with JSON `{"ok":true}`; failed rows are retried on the next registration or by `POST /api/internal/sheet-sync` (header `x-sheet-secret` or body `{secret}` = `GOOGLE_SHEET_SECRET`; returns `ok:false` with status 503 while sending still fails). All variables are listed in `.env.example`.
 
+## Mock test engine
+
+- **Data (MongoDB):** `exams`, `tests`, `questions`, `attempts`. Seeded on first database connection by `src/lib/server/test-seed.ts`. Seeding is insert-only and never overwrites edited documents. Seeded content: the six exam patterns (cutoffs labelled *unofficial*), Great Eastern as `draft`, and the 43 tests. Every test stays `draft` until it has questions and is set to `live`.
+- **Demo tests:** `DEMO-SECTIONED` and `DEMO-MIXED` are shown only when `DEMO_TESTS=true`. Remove that variable (or set it to anything else) to hide them.
+- **Screen:** `/test/<code>` (`src/components/test/`). Steps: instructions → CBT screen (palette, section tabs, KaTeX) → simple result.
+- **API:**
+  - `GET /api/tests/<code>` (overview + access) and `POST /api/tests/<code>/start`
+  - `GET /api/attempts/<id>`, `POST …/save`, `POST …/submit`, `GET …/result`
+  - `GET /api/test-media/<code>/<file>` serves files from `content/test-media/<code>/`, only to students with access. Solution images are served only after the student has submitted an attempt.
+- **Server rules:**
+  - Access is checked on every request: free tests for any logged-in student; paid tests need the product or a bundle containing it.
+  - `attemptsAllowed` is enforced.
+  - Timer: `deadlineAt = startedAt + duration`. Any request after the deadline submits the attempt as `time-up`.
+  - Correct answers and solutions never leave the server before submission.
+  - Scoring happens on submit; per-question, per-subject and overall values are stored exactly in `attempts.result`.
+
 ## Book (launching soon)
 
 There is one printed book, *Gateway to IMUCET Exam* (Edition 1), based on the latest IMU-CET exam pattern. Its details live in `plannedBooks` in `src/lib/sample-data.ts` (no price yet). The cover photo was supplied by the owner; its white background was removed and it is saved as `public/images/books/gateway-to-imucet-v2.webp`. `src/components/books/BookCover.tsx` shows it on the homepage, the Books page and in the hero. When the book goes on sale, it will become a product with a price and an order button.

@@ -81,6 +81,7 @@ export const exams: Exam[] = [
 export const freeTests: FreeTest[] = [
   {
     slug: "imu-cet-free-1",
+    testCode: "IMUCET-FREE-01",
     title: "IMU-CET Free Mock Test 1",
     examSlug: "imu-cet",
     questions: null,
@@ -89,6 +90,7 @@ export const freeTests: FreeTest[] = [
   },
   {
     slug: "imu-cet-free-2",
+    testCode: "IMUCET-FREE-02",
     title: "IMU-CET Free Mock Test 2",
     examSlug: "imu-cet",
     questions: null,
@@ -97,6 +99,7 @@ export const freeTests: FreeTest[] = [
   },
   {
     slug: "anglo-eastern-free-1",
+    testCode: "ANGLO-FREE-01",
     title: "Anglo-Eastern Free Mock Test",
     examSlug: "anglo-eastern",
     questions: null,

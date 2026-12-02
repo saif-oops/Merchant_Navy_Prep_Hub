@@ -46,8 +46,13 @@ function localCodeProvider(deliver: (phone: string, code: string) => Promise<voi
 }
 
 const consoleProvider = (): OtpProvider => {
-  if (process.env.NEXT_PUBLIC_SITE_MODE === "live") {
-    throw new OtpConfigError('OTP_PROVIDER="console" is never allowed when NEXT_PUBLIC_SITE_MODE=live.');
+  // SITE_MODE is a server-only variable read at runtime (NEXT_PUBLIC_* values are baked in at build time).
+  const mode = process.env.SITE_MODE;
+  if (mode === "live") {
+    throw new OtpConfigError('OTP_PROVIDER="console" is never allowed when SITE_MODE=live.');
+  }
+  if (mode !== "preview") {
+    throw new OtpConfigError('OTP_PROVIDER="console" needs SITE_MODE=preview to be set explicitly.');
   }
   if (process.env.ALLOW_TEST_OTP !== "true") {
     throw new OtpConfigError('OTP_PROVIDER="console" needs ALLOW_TEST_OTP=true to be set explicitly.');

@@ -42,6 +42,8 @@ export interface Exam {
 
 export interface FreeTest {
   slug: string;
+  /** Code of the test in the mock test engine; opens /test/<testCode>. */
+  testCode: string;
   title: string;
   examSlug: string;
   /** Null until the pattern is verified. */

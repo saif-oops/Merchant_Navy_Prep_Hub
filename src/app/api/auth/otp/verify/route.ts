@@ -57,8 +57,10 @@ export async function POST(req: NextRequest) {
   try {
     valid = await getOtpProvider().check(phone, code, otp);
   } catch (err) {
+    // The provider failed, not the student: give the attempt back.
     console.error("[otp] check failed", err);
-    return fail("We could not check the OTP right now. Please try again.", 503);
+    await otpRequests.updateOne({ _id: otp._id, nonce: otp.nonce, attempts: { $gt: 0 } }, { $inc: { attempts: -1 } });
+    return fail("Could not verify the OTP, please try again.", 503, "verify-failed");
   }
   if (!valid) {
     if (otp.attempts >= MAX_ATTEMPTS) return fail(TOO_MANY, 429, "too-many-attempts");

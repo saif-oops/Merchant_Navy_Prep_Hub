@@ -5,6 +5,7 @@ import type { ObjectId } from "mongodb";
 import { getDb, type SheetRow, type StudentDoc } from "./db";
 
 const LOCK_MS = 60_000;
+const QUEUE_TRIES = 3;
 
 /** "DD-MM-YYYY HH:mm" in India time. */
 function indiaTime(d: Date): string {
@@ -59,6 +60,7 @@ async function post(row: SheetRow): Promise<void> {
 /** Retry queued rows. Returns how many were sent, how many remain, and the error if sending failed. */
 export async function flushSheetQueue(limit = 20): Promise<{ sent: number; remaining: number; error: string | null }> {
   const { sheetQueue } = await getDb();
+  await requeuePendingStudents();
   let sent = 0;
   let error: string | null = null;
   const failed: ObjectId[] = [];
@@ -94,13 +96,44 @@ export async function queueRegistration(student: StudentDoc): Promise<boolean> {
     email: student.email,
     course: courseLabel(student.course),
   };
+  const { sheetQueue, students } = await getDb();
+  for (let attempt = 1; attempt <= QUEUE_TRIES; attempt++) {
+    try {
+      await sheetQueue.insertOne({ row, attempts: 0, lastError: "", lockedUntil: new Date(0), createdAt: new Date() });
+      return true;
+    } catch (err) {
+      console.error(`[sheet-sync] ERROR queue insert failed (try ${attempt}/${QUEUE_TRIES}) for student ${student._id}`, err);
+      if (attempt < QUEUE_TRIES) await new Promise((r) => setTimeout(r, 250 * attempt));
+    }
+  }
   try {
-    const { sheetQueue } = await getDb();
-    await sheetQueue.insertOne({ row, attempts: 0, lastError: "", lockedUntil: new Date(0), createdAt: new Date() });
-    return true;
+    await students.updateOne({ _id: student._id }, { $set: { sheetPending: true, sheetRow: row } });
+    console.error(`[sheet-sync] ERROR row kept on student ${student._id} (sheetPending) for a later retry`);
   } catch (err) {
-    console.error("[sheet-sync] could not queue row", row, err);
-    return false;
+    console.error(`[sheet-sync] ERROR could not keep the row on student ${student._id}; row lost:`, row, err);
+  }
+  return false;
+}
+
+/** Move rows that could not be queued at registration (sheetPending on the student) into the queue. */
+async function requeuePendingStudents(): Promise<void> {
+  const { sheetQueue, students } = await getDb();
+  for (let i = 0; i < 50; i++) {
+    const s = await students.findOneAndUpdate(
+      { sheetPending: true },
+      { $unset: { sheetPending: "" } },
+      { projection: { sheetRow: 1 } },
+    );
+    if (!s) return;
+    if (!s.sheetRow) continue;
+    try {
+      await sheetQueue.insertOne({ row: s.sheetRow, attempts: 0, lastError: "", lockedUntil: new Date(0), createdAt: new Date() });
+      await students.updateOne({ _id: s._id }, { $unset: { sheetRow: "" } });
+    } catch (err) {
+      await students.updateOne({ _id: s._id }, { $set: { sheetPending: true } });
+      console.error(`[sheet-sync] ERROR could not requeue row of student ${s._id}`, err);
+      return;
+    }
   }
 }
 

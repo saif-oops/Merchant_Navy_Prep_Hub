@@ -14,7 +14,16 @@ Stack: Next.js 16 (App Router, Cache Components), React 19, TS, Tailwind 4, Mong
 - GOOGLE_SHEET_WEBHOOK_URL in .env.local; GOOGLE_SHEET_SECRET saved as a platform secret
 - Delivery requires an Apps Script reply of {ok:true}; the flush skips failed rows; .env.example un-ignored
 
+## Phase 2A (done, Dec 2026): mock test engine
+- exams/tests/questions/attempts collections, seed (6 patterns + Great Eastern draft, 43 tests draft, 2 demo tests behind DEMO_TESTS=true)
+- /test/[code]: instructions, CBT screen (palette, sections, KaTeX, mobile drawer), server timer, autosave + local backup, resume, submit dialog, result
+- Server-only scoring stored in attempts.result (per question/subject/overall); media route with access check
+- Fixes: SITE_MODE runtime check for test OTP; provider failure on verify not counted; sheet queue insert retries + sheetPending fallback
+
 ## Backlog
+- P0 Phase 2B: anti-screenshot measures, watermark, violations (maxViolations)
+- P1: admin Excel question importer; reports page
+
 - P0: real SMS keys; Apps Script dedupe by id
 - P1: /dashboard, /admin pages (server-side session + role checks)
 - P2: cross-tab logout sync, /register alias, ticker reduced-motion fix

@@ -57,7 +57,7 @@ export function FreeTestCard({ test }: { test: FreeTestView }) {
           <PatternStatusNote status={test.patternStatus} />
         </div>
       </div>
-      <StartTestButton className="mt-6 w-full" />
+      <StartTestButton testCode={test.testCode} className="mt-6 w-full" />
     </article>
   );
 }

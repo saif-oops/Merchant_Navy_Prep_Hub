@@ -1,6 +1,8 @@
 import "server-only";
 import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
 import type { CourseValue, OtpPurpose } from "@/lib/auth";
+import type { ExamDoc, TestDoc, QuestionDoc, AttemptDoc } from "./test-models";
+import { seedTests } from "./test-seed";
 
 export type Role = "student" | "admin";
 
@@ -14,6 +16,9 @@ export interface StudentDoc {
   purchases: string[];
   createdAt: Date;
   lastLoginAt: Date;
+  /** Set when the Google Sheet row could not even be queued; the next sync moves it to the queue. */
+  sheetPending?: boolean;
+  sheetRow?: SheetRow;
 }
 
 export interface OtpRequestDoc {
@@ -65,12 +70,16 @@ export interface SheetQueueDoc {
   createdAt: Date;
 }
 
-interface Collections {
+export interface Collections {
   students: Collection<StudentDoc>;
   otpRequests: Collection<OtpRequestDoc>;
   rateLimits: Collection<RateLimitDoc>;
   sessions: Collection<SessionDoc>;
   sheetQueue: Collection<SheetQueueDoc>;
+  exams: Collection<ExamDoc>;
+  tests: Collection<TestDoc>;
+  questions: Collection<QuestionDoc>;
+  attempts: Collection<AttemptDoc>;
 }
 
 const g = globalThis as unknown as { __mnphDb?: Promise<Collections> };
@@ -88,6 +97,10 @@ async function connect(): Promise<Collections> {
     rateLimits: db.collection<RateLimitDoc>("rate_limits"),
     sessions: db.collection<SessionDoc>("sessions"),
     sheetQueue: db.collection<SheetQueueDoc>("sheet_sync_queue"),
+    exams: db.collection<ExamDoc>("exams"),
+    tests: db.collection<TestDoc>("tests"),
+    questions: db.collection<QuestionDoc>("questions"),
+    attempts: db.collection<AttemptDoc>("attempts"),
   };
   await Promise.all([
     c.students.createIndex({ phone: 1 }, { unique: true }),
@@ -96,7 +109,13 @@ async function connect(): Promise<Collections> {
     c.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     c.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     c.sheetQueue.createIndex({ lockedUntil: 1, createdAt: 1 }),
+    c.exams.createIndex({ slug: 1 }, { unique: true }),
+    c.tests.createIndex({ code: 1 }, { unique: true }),
+    c.questions.createIndex({ testCode: 1, qNo: 1 }, { unique: true }),
+    c.attempts.createIndex({ studentId: 1, testCode: 1, attemptNo: 1 }, { unique: true }),
+    c.attempts.createIndex({ status: 1, deadlineAt: 1 }),
   ]);
+  await seedTests(c);
   return c;
 }
 
