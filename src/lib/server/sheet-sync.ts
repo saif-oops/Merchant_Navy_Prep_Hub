@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { courseLabel } from "@/lib/auth";
+import type { ObjectId } from "mongodb";
 import { getDb, type SheetRow, type StudentDoc } from "./db";
 
 const LOCK_MS = 60_000;
@@ -50,7 +51,7 @@ async function post(row: SheetRow): Promise<void> {
   } catch {
     // A wrong URL often returns an HTML page with status 200; treat that as a failure.
   }
-  if (!data || typeof data !== "object" || data.ok === false) {
+  if (!data || typeof data !== "object" || data.ok !== true) {
     throw new Error(`Sheet webhook did not confirm: ${text.slice(0, 200)}`);
   }
 }
@@ -60,10 +61,12 @@ export async function flushSheetQueue(limit = 20): Promise<{ sent: number; remai
   const { sheetQueue } = await getDb();
   let sent = 0;
   let error: string | null = null;
+  const failed: ObjectId[] = [];
   for (let i = 0; i < limit; i++) {
     const now = new Date();
+    // Skip rows that already failed in this run, so one bad row never blocks the others.
     const item = await sheetQueue.findOneAndUpdate(
-      { lockedUntil: { $lte: now } },
+      { lockedUntil: { $lte: now }, _id: { $nin: failed } },
       { $set: { lockedUntil: new Date(now.getTime() + LOCK_MS) } },
       { sort: { createdAt: 1 } },
     );
@@ -75,7 +78,7 @@ export async function flushSheetQueue(limit = 20): Promise<{ sent: number; remai
     } catch (err) {
       error = String(err).slice(0, 300);
       await sheetQueue.updateOne({ _id: item._id }, { $inc: { attempts: 1 }, $set: { lastError: error, lockedUntil: new Date(0) } });
-      break;
+      failed.push(item._id!);
     }
   }
   return { sent, remaining: await sheetQueue.countDocuments(), error };

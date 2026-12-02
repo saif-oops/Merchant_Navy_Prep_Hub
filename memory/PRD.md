@@ -10,6 +10,10 @@ Stack: Next.js 16 (App Router, Cache Components), React 19, TS, Tailwind 4, Mong
 - proxy.ts gates /dashboard,/test,/report,/admin
 - Preview glue (not in git): /app/frontend/package.json builds+serves Next on 3000; /app/backend/server.py forwards /api from 8001 to Next
 
+## Dec 2026: Google Sheet live
+- GOOGLE_SHEET_WEBHOOK_URL in .env.local; GOOGLE_SHEET_SECRET saved as a platform secret
+- Delivery requires an Apps Script reply of {ok:true}; the flush skips failed rows; .env.example un-ignored
+
 ## Backlog
 - P0: real SMS keys; Apps Script dedupe by id
 - P1: /dashboard, /admin pages (server-side session + role checks)
