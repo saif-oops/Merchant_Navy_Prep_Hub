@@ -1,16 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, Clock, CloudOff, Eraser, LayoutGrid, Loader2, Send, Check, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, Clock, CloudOff, Eraser, Expand, LayoutGrid, Loader2, Send, ShieldAlert, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Pill } from "@/components/ui/primitives";
 import { cn } from "@/lib/format";
-import { OPTION_KEYS, type AttemptView, type OptionKey, type ResultSummary } from "@/lib/test-types";
+import { OPTION_KEYS, type AttemptView, type OptionKey, type ResultSummary, type ViolationResponse, type ViolationType } from "@/lib/test-types";
+import { exitFullScreen, useAntiCheat } from "./anti-cheat";
 import { AttemptSync, readBackup, type SaveStatus } from "./attempt-sync";
+import { Watermark } from "./Watermark";
 import { fmt2, formatClock, groupsOf, type LocalAnswer } from "./exam-utils";
 import { Palette } from "./Palette";
 import { MediaImage, RichText } from "./RichText";
 import { SubmitDialog } from "./SubmitDialog";
+
+const VIOLATION_LABEL: Record<ViolationType, string> = {
+  "tab-switch": "You left the test tab",
+  "window-blur": "You switched to another window",
+  "fullscreen-exit": "You left full screen",
+  "print-screen": "Screenshot key pressed",
+  "right-click": "Right-click is not allowed",
+};
+
+/** Printing shows only this message while the test screen is open. */
+const PRINT_BLOCK_CSS = `@media print { body * { display: none !important; } body::after { content: "Printing is disabled during the test."; display: block; padding: 48px; font: 600 20px sans-serif; } }`;
 
 const WARNINGS = [
   { at: 60_000, text: "1 minute left. The test will be submitted automatically." },
@@ -45,7 +58,12 @@ export function ExamScreen({
   const [current, setCurrent] = useState(view.currentQNo);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [sync] = useState(
-    () => new AttemptSync(view.id, view.currentQNo, backup, setSaveStatus, (r) => (r === "submitted" ? onResult(null) : onLoggedOut())),
+    () =>
+      new AttemptSync(view.id, view.currentQNo, backup, setSaveStatus, (r) => {
+        exitFullScreen();
+        if (r === "submitted") onResult(null);
+        else onLoggedOut();
+      }),
   );
   const [remaining, setRemaining] = useState<number | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -53,6 +71,10 @@ export function ExamScreen({
   const [submitting, setSubmitting] = useState<null | "manual" | "time-up">(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [violations, setViolations] = useState({ count: view.violationCount, max: view.maxViolations });
+  const [violationNote, setViolationNote] = useState<string | null>(null);
+  const [watermarkMissing, setWatermarkMissing] = useState(true);
+  const endedByViolations = useRef(false);
 
   const groups = useMemo(() => groupsOf(view), [view]);
   const order = useMemo(() => groups.flatMap((g) => g.qNos), [groups]);
@@ -67,7 +89,9 @@ export function ExamScreen({
       setSubmitting(reason);
       setSubmitError(null);
       try {
-        onResult(await sync.submit(reason));
+        const result = await sync.submit(reason);
+        exitFullScreen();
+        onResult(result);
       } catch {
         setSubmitError("Could not submit. Check your internet; we will keep trying.");
         setSubmitting(reason === "time-up" ? "time-up" : null);
@@ -139,14 +163,62 @@ export function ExamScreen({
   const ended = submitting !== null;
   const low = remaining !== null && remaining <= 5 * 60_000;
 
+  const reportViolation = useCallback(
+    async (type: ViolationType) => {
+      if (endedByViolations.current) return;
+      try {
+        const res = await fetch(`/api/attempts/${view.id}/violation`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (res.status === 401) return onLoggedOut();
+        const data = (await res.json()) as { ok: boolean; value?: ViolationResponse };
+        if (!data.ok || !data.value) return;
+        const v = data.value;
+        setViolations({ count: v.count, max: v.max });
+        if (v.status === "submitted") {
+          endedByViolations.current = true;
+          sync.stop();
+          exitFullScreen();
+          onResult(null);
+          return;
+        }
+        if (v.counted) {
+          const left = v.max - v.count;
+          setViolationNote(
+            `Warning ${v.count} of ${v.max}: ${VIOLATION_LABEL[type]}. ${left} more warning${left === 1 ? "" : "s"} and your test will be submitted automatically.`,
+          );
+        }
+      } catch {
+        // Offline: the warning is not counted. Autosave keeps the answers safe.
+      }
+    },
+    [view.id, sync, onResult, onLoggedOut],
+  );
+
+  const guard = useAntiCheat({ active: !ended && !dialog, onViolation: (t) => void reportViolation(t) });
+  const hideQuestions = guard.away || guard.shield || watermarkMissing;
+
   return (
     <div data-testid="exam-screen" className="fixed inset-0 z-[70] flex flex-col bg-[#f3f7fb] select-none">
+      <style>{PRINT_BLOCK_CSS}</style>
+      <Watermark name={view.studentName} phoneLast4={view.studentPhoneLast4} at={view.startedAt} onTamper={setWatermarkMissing} />
       <header className="gloss-navy flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-white sm:px-6">
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-base font-semibold sm:text-lg" data-testid="exam-title">{view.title}</p>
           <p className="truncate text-xs text-ice/80" data-testid="exam-student-name">{view.studentName}</p>
         </div>
         <SaveIndicator status={saveStatus} />
+        <p
+          data-testid="violation-count"
+          className={cn("flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold", violations.count ? "bg-red-600/90" : "bg-white/15")}
+          title="Warnings: leaving the tab or full screen, screenshots, right-click"
+        >
+          <ShieldAlert className="size-3.5" aria-hidden />
+          {violations.count}/{violations.max}
+        </p>
         <div
           data-testid="exam-countdown"
           className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 font-display text-lg font-semibold tabular-nums", low ? "bg-red-600" : "bg-white/15")}
@@ -174,6 +246,16 @@ export function ExamScreen({
         </div>
       )}
 
+      {violationNote && (
+        <div role="alert" data-testid="violation-warning" className="flex items-center gap-2 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 sm:px-6">
+          <ShieldAlert className="size-4 shrink-0" aria-hidden />
+          {violationNote}
+          <button type="button" onClick={() => setViolationNote(null)} className="ml-auto rounded-full p-1 hover:bg-amber-100" aria-label="Dismiss warning">
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
+
       {view.displayMode === "sectioned" && (
         <nav className="flex gap-2 overflow-x-auto border-b border-line bg-white/70 px-4 py-2 sm:px-6" aria-label="Sections">
           {groups.map((g) => (
@@ -194,7 +276,12 @@ export function ExamScreen({
         </nav>
       )}
 
-      <div className="flex min-h-0 flex-1">
+      <div
+        className={cn("flex min-h-0 flex-1 transition-[filter]", hideQuestions && "pointer-events-none blur-xl")}
+        aria-hidden={hideQuestions || undefined}
+        data-testid="exam-body"
+        data-hidden={hideQuestions || undefined}
+      >
         <main className="flex min-w-0 flex-1 flex-col">
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-3xl">
@@ -271,6 +358,29 @@ export function ExamScreen({
           <Palette label={group.label} qNos={group.qNos} answers={answers} current={current} onJump={go} />
         </aside>
       </div>
+
+      {guard.needsFullScreen && !ended && (
+        <div className="fixed inset-0 z-[78] flex items-center justify-center bg-navy/70 p-4 backdrop-blur-md" role="alertdialog" aria-modal="true" data-testid="fullscreen-overlay">
+          <div className="glass max-w-md rounded-3xl bg-white/95 p-8 text-center">
+            <span className="icon-3d mx-auto inline-flex size-12 items-center justify-center rounded-2xl text-white">
+              <Expand className="size-6" aria-hidden />
+            </span>
+            <p className="mt-4 font-display text-xl font-semibold text-ink">This test runs in full screen</p>
+            <p className="mt-2 text-sm text-ink-muted">
+              Leaving full screen counts as a warning ({violations.count} of {violations.max} used). Your timer keeps running.
+            </p>
+            <Button variant="primary" className="mt-6" onClick={guard.returnToFullScreen} data-testid="return-fullscreen-button">
+              <Expand className="size-4" aria-hidden />
+              Return to full screen
+            </Button>
+          </div>
+        </div>
+      )}
+      {watermarkMissing && (
+        <div className="fixed inset-0 z-[79] flex items-center justify-center p-4" role="alert" data-testid="watermark-missing">
+          <p className="glass rounded-2xl bg-white/95 px-6 py-4 font-semibold text-ink">Questions are hidden until the watermark is shown.</p>
+        </div>
+      )}
 
       {paletteOpen && (
         <div className="fixed inset-0 z-[75] flex justify-end bg-navy/40 lg:hidden" onClick={() => setPaletteOpen(false)}>

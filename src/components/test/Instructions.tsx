@@ -1,14 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, FileQuestion, Info, Play, Trophy } from "lucide-react";
+import { Clock, Expand, FileQuestion, Info, Play, ShieldAlert, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Container, Fact, Pill, panel } from "@/components/ui/primitives";
 import type { TestOverview } from "@/lib/test-types";
+import { fullScreenRequired } from "./anti-cheat";
 import { fmt2 } from "./exam-utils";
 
 export function Instructions({ test, busy, error, onStart }: { test: TestOverview; busy: boolean; error: string | null; onStart: () => void }) {
   const [agreed, setAgreed] = useState(false);
+  const [fullScreen] = useState(fullScreenRequired);
+  const rules = [
+    ...(fullScreen ? ["The test opens in full screen. Leaving full screen (for example with the Esc key) counts as a warning."] : []),
+    "Switching to another tab, window or app counts as a warning, and the questions are hidden until you come back.",
+    "Pressing the screenshot key (PrintScreen) or right-clicking counts as a warning.",
+    "Copying, selecting text and printing are turned off during the test.",
+    `After ${test.maxViolations} warning${test.maxViolations === 1 ? "" : "s"}, your test is submitted automatically.`,
+    "Every screen shows a watermark with your name, part of your phone number and the time, so any photo or screenshot can be traced back to your account.",
+  ];
   return (
     <Container className="pt-36 pb-20 sm:pt-40">
       <div data-testid="test-instructions" className={`${panel} p-6 sm:p-10`}>
@@ -56,6 +66,16 @@ export function Instructions({ test, busy, error, onStart }: { test: TestOvervie
           </p>
         )}
 
+        <h2 className="mt-8 flex items-center gap-2 font-display text-xl font-semibold text-ink">
+          <ShieldAlert className="size-5 text-brand" aria-hidden />
+          Fair test rules
+        </h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-muted" data-testid="fair-test-rules">
+          {rules.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+
         <label className="mt-8 flex cursor-pointer items-start gap-3 text-ink">
           <input
             type="checkbox"
@@ -68,8 +88,8 @@ export function Instructions({ test, busy, error, onStart }: { test: TestOvervie
         </label>
         {error && <p role="alert" className="mt-4 text-sm font-medium text-red-600">{error}</p>}
         <Button variant="primary" size="lg" className="sheen mt-6" disabled={!agreed || busy} onClick={onStart} data-testid="start-test-button">
-          <Play className="size-4" aria-hidden />
-          {busy ? "Starting..." : "Start test"}
+          {fullScreen ? <Expand className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+          {busy ? "Starting..." : fullScreen ? "Enter full screen and start" : "Start test"}
         </Button>
       </div>
     </Container>

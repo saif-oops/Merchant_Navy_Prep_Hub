@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Container, panel } from "@/components/ui/primitives";
 import { PageLoading } from "@/components/PageLoading";
 import type { AttemptView, ResultSummary, TestOverview } from "@/lib/test-types";
+import { enterFullScreen, exitFullScreen } from "./anti-cheat";
 import { ExamScreen } from "./ExamScreen";
 import { Instructions } from "./Instructions";
 import { ResultView } from "./ResultView";
@@ -84,14 +85,20 @@ export function TestApp({ code }: { code: string }) {
   }, [state.kind]);
 
   const start = async () => {
+    // Full screen must be requested inside the click, before anything is awaited.
+    enterFullScreen();
     setBusy(true);
     setStartError(null);
     try {
       const r = await getJson<{ attemptId: string }>(`/api/tests/${encodeURIComponent(code)}/start`, { method: "POST" });
       if (r.status === 401) return toLogin();
-      if (!r.value) return setStartError(String(r.data.error ?? "Could not start the test. Please try again."));
+      if (!r.value) {
+        exitFullScreen();
+        return setStartError(String(r.data.error ?? "Could not start the test. Please try again."));
+      }
       await openAttempt(r.value.attemptId);
     } catch {
+      exitFullScreen();
       setStartError("Could not start the test. Check your internet and try again.");
     } finally {
       setBusy(false);

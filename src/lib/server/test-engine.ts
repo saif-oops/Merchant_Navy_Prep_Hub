@@ -3,6 +3,8 @@ import { MongoServerError, ObjectId } from "mongodb";
 import { getCartCatalogue } from "@/lib/data";
 import {
   OPTION_KEYS,
+  VIOLATION_TYPES,
+  type ViolationType,
   type AttemptView,
   type OptionKey,
   type ResultSummary,
@@ -180,6 +182,7 @@ export async function testOverview(student: StudentDoc, test: TestDoc): Promise<
     expectedCutoff: exam?.expectedCutoff ?? null,
     attemptsAllowed: test.attemptsAllowed,
     attemptsUsed: list.length,
+    maxViolations: test.maxViolations,
     access: !live ? "unavailable" : !access ? "buy" : inProgress || list.length < test.attemptsAllowed ? "ok" : "used",
     productSlug: test.productSlug,
     inProgressAttemptId: inProgress ? String(inProgress._id) : null,
@@ -254,12 +257,15 @@ export async function loadOwnAttempt(student: StudentDoc, id: string, graceMs = 
 /** Questions without correct answers or solutions. */
 export async function attemptView(a: AttemptDoc, student: StudentDoc): Promise<AttemptView> {
   const { tests } = await getDb();
-  const test = await tests.findOne({ code: a.testCode }, { projection: { title: 1, displayMode: 1, sections: 1 } });
+  const test = await tests.findOne({ code: a.testCode }, { projection: { title: 1, displayMode: 1, sections: 1, maxViolations: 1 } });
   return {
     id: String(a._id),
     testCode: a.testCode,
     title: test?.title ?? a.testCode,
     studentName: student.name,
+    studentPhoneLast4: student.phone.slice(-4),
+    maxViolations: test?.maxViolations ?? DEFAULT_MAX_VIOLATIONS,
+    violationCount: a.violations.length,
     status: a.status,
     displayMode: test?.displayMode ?? "mixed",
     sections: test?.sections ?? [],
@@ -351,6 +357,55 @@ export async function applySave(a: AttemptDoc, raw: unknown): Promise<AttemptDoc
     a = fresh;
   }
   throw new Error(`Could not save attempt ${a._id}`);
+}
+
+/* ---------------- violations ---------------- */
+
+export const DEFAULT_MAX_VIOLATIONS = 3;
+/** Events closer together than this are one event (e.g. window blur + tab hidden from one Alt+Tab). */
+const VIOLATION_DEDUPE_MS = 1500;
+/** Events right after the start are ignored (the full-screen switch itself can fire blur). */
+const VIOLATION_START_GRACE_MS = 2000;
+
+export type ViolationOutcome = { attempt: AttemptDoc; counted: boolean; max: number };
+
+/**
+ * Record one anti-cheating event. Atomic: the attempt is only changed if no other write happened in between,
+ * so two events at once cannot both slip under the limit. Reaching the limit submits the attempt.
+ */
+export async function recordViolation(a: AttemptDoc, rawType: unknown): Promise<ViolationOutcome | null> {
+  const { attempts, tests } = await getDb();
+  const type = VIOLATION_TYPES.includes(rawType as ViolationType) ? (rawType as ViolationType) : null;
+  const test = await tests.findOne({ code: a.testCode }, { projection: { maxViolations: 1 } });
+  const max = Math.max(1, test?.maxViolations ?? DEFAULT_MAX_VIOLATIONS);
+  if (!type) return { attempt: a, counted: false, max };
+
+  for (let i = 0; i < 5; i++) {
+    if (a.status !== "in-progress") return { attempt: a, counted: false, max };
+    const now = new Date();
+    const last = a.violations.at(-1);
+    const tooSoon =
+      now.getTime() - a.startedAt.getTime() < VIOLATION_START_GRACE_MS ||
+      (last !== undefined && now.getTime() - last.at.getTime() < VIOLATION_DEDUPE_MS);
+    if (tooSoon || now >= a.deadlineAt) return { attempt: a, counted: false, max };
+
+    const updated = await attempts.findOneAndUpdate(
+      { _id: a._id, status: "in-progress", rev: a.rev },
+      { $push: { violations: { type, at: now } }, $inc: { rev: 1 } },
+      { returnDocument: "after" },
+    );
+    if (updated) {
+      if (updated.violations.length >= max) {
+        const submitted = await submitAttempt(updated._id, "violations");
+        return submitted ? { attempt: submitted, counted: true, max } : null;
+      }
+      return { attempt: updated, counted: true, max };
+    }
+    const fresh = await attempts.findOne({ _id: a._id });
+    if (!fresh) return null;
+    a = fresh;
+  }
+  throw new Error(`Could not record violation for attempt ${a._id}`);
 }
 
 export async function resultSummary(a: AttemptDoc): Promise<ResultSummary | null> {

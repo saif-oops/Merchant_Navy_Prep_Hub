@@ -23,6 +23,7 @@ export function ResultView({ result }: { result: ResultSummary }) {
         <div className="flex flex-wrap items-center gap-2">
           <Pill tone="brand">Submitted</Pill>
           {result.submitReason === "time-up" && <Pill tone="dashed">Submitted automatically when time was up</Pill>}
+          {result.submitReason === "violations" && <Pill tone="dashed">Submitted automatically after too many fair-test warnings</Pill>}
         </div>
         <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{result.title}</h1>
         <p className="mt-6 text-sm text-ink-muted">Your score</p>

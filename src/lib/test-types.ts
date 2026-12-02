@@ -39,6 +39,8 @@ export interface TestOverview {
   expectedCutoff: ExpectedCutoff | null;
   attemptsAllowed: number;
   attemptsUsed: number;
+  /** Warnings allowed before the test is submitted automatically. */
+  maxViolations: number;
   /** "ok": can start or resume; "buy": paid test not purchased; "used": no attempts left; "unavailable": not live. */
   access: "ok" | "buy" | "used" | "unavailable";
   productSlug: string | null;
@@ -77,6 +79,10 @@ export interface AttemptView {
   testCode: string;
   title: string;
   studentName: string;
+  /** Last 4 digits of the student's phone, for the watermark. */
+  studentPhoneLast4: string;
+  maxViolations: number;
+  violationCount: number;
   status: "in-progress" | "submitted";
   displayMode: DisplayMode;
   sections: TestSection[];
@@ -95,6 +101,18 @@ export interface AnswerChange {
   selected: OptionKey | null;
   markedForReview: boolean;
   changedAt: string;
+}
+
+/** Anti-cheating events the test screen reports. */
+export const VIOLATION_TYPES = ["tab-switch", "window-blur", "fullscreen-exit", "print-screen", "right-click"] as const;
+export type ViolationType = (typeof VIOLATION_TYPES)[number];
+
+export interface ViolationResponse {
+  status: "in-progress" | "submitted";
+  count: number;
+  max: number;
+  /** False when the server ignored the event as a duplicate of the previous one. */
+  counted: boolean;
 }
 
 export interface SavePayload {

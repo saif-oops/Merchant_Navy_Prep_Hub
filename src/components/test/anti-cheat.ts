@@ -1,0 +1,163 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ViolationType } from "@/lib/test-types";
+
+/** Same event reported twice within this window counts once (e.g. Alt+Tab fires blur and hidden). */
+const DEDUPE_MS = 1500;
+/** Ignore events right after the screen opens (switching to full screen can fire a blur). */
+const START_GRACE_MS = 2000;
+/** How long the screen stays blurred after PrintScreen. */
+const PRINT_SHIELD_MS = 1500;
+
+/** Full screen is required only where it works and the device is not a phone or tablet. */
+export function fullScreenRequired(): boolean {
+  if (typeof document === "undefined") return false;
+  const coarse = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+  return Boolean(document.fullscreenEnabled) && !coarse;
+}
+
+/** Ask for full screen. Must be called directly inside a click handler. Never throws. */
+export function enterFullScreen(): void {
+  if (!fullScreenRequired() || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen?.().catch(() => {});
+}
+
+export function exitFullScreen(): void {
+  if (typeof document !== "undefined" && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+}
+
+const BLOCKED_WITH_CTRL = new Set(["c", "x", "v", "p", "s", "u", "a"]);
+const BLOCKED_WITH_CTRL_SHIFT = new Set(["i", "j", "c", "k"]);
+
+function isBlockedShortcut(e: KeyboardEvent): boolean {
+  if (e.key === "F12") return true;
+  const mod = e.ctrlKey || e.metaKey;
+  if (!mod) return false;
+  const k = e.key.toLowerCase();
+  if (e.shiftKey && BLOCKED_WITH_CTRL_SHIFT.has(k)) return true;
+  // Cmd+Option+I / J / C on Mac opens developer tools.
+  if (e.metaKey && e.altKey && BLOCKED_WITH_CTRL_SHIFT.has(k)) return true;
+  return BLOCKED_WITH_CTRL.has(k);
+}
+
+export interface AntiCheatState {
+  /** The student is on another tab or window: questions are blurred. */
+  away: boolean;
+  /** PrintScreen was just pressed: questions are blurred for a moment. */
+  shield: boolean;
+  /** Full screen is required but not active (left it, or the page was reloaded). */
+  needsFullScreen: boolean;
+  returnToFullScreen: () => void;
+}
+
+/**
+ * Anti-cheating measures for the test screen. Events are reported through `onViolation` while `active` is true
+ * (pass false while the submit dialog is open or the test is ending). Copy, paste, selection, right-click and
+ * common shortcuts are blocked only while this hook is mounted.
+ */
+export function useAntiCheat({ active, onViolation }: { active: boolean; onViolation: (type: ViolationType) => void }): AntiCheatState {
+  const [away, setAway] = useState(false);
+  const [shield, setShield] = useState(false);
+  const [requireFs] = useState(fullScreenRequired);
+  const [needsFullScreen, setNeedsFullScreen] = useState(() => requireFs && !document.fullscreenElement);
+
+  const activeRef = useRef(active);
+  const reportRef = useRef(onViolation);
+  useEffect(() => {
+    activeRef.current = active;
+    reportRef.current = onViolation;
+  }, [active, onViolation]);
+
+  useEffect(() => {
+    const mountedAt = Date.now();
+    let lastAt = 0;
+    let shieldTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const report = (type: ViolationType) => {
+      const now = Date.now();
+      if (!activeRef.current || now - mountedAt < START_GRACE_MS || now - lastAt < DEDUPE_MS) return;
+      lastAt = now;
+      reportRef.current(type);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        setAway(true);
+        report("tab-switch");
+      } else if (document.hasFocus()) {
+        setAway(false);
+      }
+    };
+    const onBlur = () => {
+      setAway(true);
+      report("window-blur");
+    };
+    const onFocus = () => setAway(false);
+
+    const onFullScreenChange = () => {
+      if (!requireFs) return;
+      if (document.fullscreenElement) {
+        setNeedsFullScreen(false);
+      } else {
+        setNeedsFullScreen(true);
+        report("fullscreen-exit");
+      }
+    };
+
+    const printScreen = () => {
+      setShield(true);
+      if (shieldTimer) clearTimeout(shieldTimer);
+      shieldTimer = setTimeout(() => setShield(false), PRINT_SHIELD_MS);
+      // Best effort: replace what the screenshot put on the clipboard.
+      navigator.clipboard?.writeText(" ").catch(() => {});
+      report("print-screen");
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "PrintScreen") {
+        e.preventDefault();
+        printScreen();
+        return;
+      }
+      if (isBlockedShortcut(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    // Windows sends only keyup for PrintScreen.
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "PrintScreen") printScreen();
+    };
+    const onContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      report("right-click");
+    };
+    const block = (e: Event) => e.preventDefault();
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("fullscreenchange", onFullScreenChange);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+    document.addEventListener("contextmenu", onContextMenu, true);
+    for (const t of ["copy", "cut", "paste", "dragstart", "selectstart"]) document.addEventListener(t, block, true);
+
+    return () => {
+      if (shieldTimer) clearTimeout(shieldTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("fullscreenchange", onFullScreenChange);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+      document.removeEventListener("contextmenu", onContextMenu, true);
+      for (const t of ["copy", "cut", "paste", "dragstart", "selectstart"]) document.removeEventListener(t, block, true);
+    };
+  }, [requireFs]);
+
+  const returnToFullScreen = useCallback(() => enterFullScreen(), []);
+
+  return { away, shield, needsFullScreen, returnToFullScreen };
+}
