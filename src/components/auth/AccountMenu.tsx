@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, LogOut, User } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
 import { courseLabel } from "@/lib/auth";
 import { cn } from "@/lib/format";
@@ -71,6 +71,15 @@ export function AccountMenu({ className }: { className?: string }) {
           <p className="text-sm text-ink-muted">+91 {user.phone}</p>
           <p className="text-sm text-ink-muted">{courseLabel(user.course)}</p>
         </div>
+        <Link
+          href="/dashboard"
+          onClick={() => setOpen(false)}
+          className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 font-medium text-ink hover:bg-ice"
+          data-testid="account-dashboard-link"
+        >
+          <LayoutDashboard className="size-4" aria-hidden />
+          My dashboard
+        </Link>
         <button
           type="button"
           onClick={async () => {

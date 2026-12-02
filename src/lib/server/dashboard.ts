@@ -1,0 +1,114 @@
+import "server-only";
+import { courseLabel } from "@/lib/auth";
+import { getCartCatalogue } from "@/lib/data";
+import type { DashboardData, DashboardProgress, DashboardTest } from "@/lib/dashboard-types";
+import { getDb, type StudentDoc } from "./db";
+import { demoTestsEnabled, finalizeExpired } from "./test-engine";
+import type { AttemptDoc, TestDoc } from "./test-models";
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+type AttemptLite = Pick<AttemptDoc, "_id" | "testCode" | "status" | "deadlineAt" | "submittedAt" | "examSlug"> & {
+  result: { overall: { marks: number; percentage: number }; totalMarks: number } | null;
+};
+
+/** Everything the student dashboard shows, read in a few queries. */
+export async function buildDashboard(student: StudentDoc): Promise<DashboardData> {
+  const { tests, exams, questions, attempts } = await getDb();
+  await finalizeExpired(student._id);
+
+  const catalogue = await getCartCatalogue();
+  // Single series the student owns, directly or through a bundle, in catalogue order.
+  const ownedLeaves = new Set(student.purchases.flatMap((slug) => catalogue.find((p) => p.slug === slug)?.covers ?? []));
+  const seriesProducts = catalogue.filter((p) => p.kind === "test-series" && ownedLeaves.has(p.slug));
+
+  const [allTests, activeExams, attemptList] = await Promise.all([
+    tests
+      .find({ $or: [{ productSlug: { $in: [...ownedLeaves] } }, { access: "free" }] })
+      .sort({ examSlug: 1, testNo: 1 })
+      .toArray(),
+    exams.find({}, { projection: { slug: 1, name: 1, status: 1, expectedCutoff: 1, totalMarks: 1 } }).toArray(),
+    attempts
+      .find(
+        { studentId: student._id },
+        { projection: { testCode: 1, status: 1, deadlineAt: 1, submittedAt: 1, examSlug: 1, "result.overall.marks": 1, "result.overall.percentage": 1, "result.totalMarks": 1 } },
+      )
+      .sort({ startedAt: 1 })
+      .toArray() as Promise<AttemptLite[]>,
+  ]);
+
+  const examBySlug = new Map(activeExams.map((e) => [e.slug, e]));
+  const visible = allTests.filter((t) => (t.isDemo ? demoTestsEnabled() : examBySlug.get(t.examSlug)?.status === "active"));
+  const withQuestions = new Set(await questions.distinct("testCode", { testCode: { $in: visible.map((t) => t.code) } }));
+
+  const latest = new Map<string, AttemptLite>();
+  for (const a of attemptList) latest.set(a.testCode, a);
+
+  const stateOf = (t: TestDoc): DashboardTest => {
+    const a = latest.get(t.code);
+    const live = t.status === "live" && withQuestions.has(t.code);
+    const submitted = attemptList.filter((x) => x.testCode === t.code && x.status === "submitted").at(-1);
+    return {
+      code: t.code,
+      title: t.title,
+      state: a?.status === "in-progress" ? "in-progress" : submitted ? "submitted" : live ? "not-started" : "coming-soon",
+      durationMinutes: t.durationMinutes,
+      totalMarks: t.totalMarks,
+      deadlineAt: a?.status === "in-progress" ? a.deadlineAt.toISOString() : null,
+      attemptId: a?.status === "in-progress" ? String(a._id) : submitted ? String(submitted._id) : null,
+      marks: submitted?.result ? round2(submitted.result.overall.marks) : null,
+    };
+  };
+
+  const series = seriesProducts.map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    tests: visible.filter((t) => t.productSlug === p.slug).sort((x, y) => x.testNo - y.testNo).map(stateOf),
+  }));
+  // IMU-CET first, then other exams, demo tests last.
+  const rank = (t: TestDoc) => (t.isDemo ? 2 : t.examSlug === "imu-cet" ? 0 : 1);
+  const freeTests = visible
+    .filter((t) => t.access === "free")
+    .sort((x, y) => rank(x) - rank(y) || x.examSlug.localeCompare(y.examSlug) || x.testNo - y.testNo)
+    .map(stateOf);
+
+  const titleOf = new Map(allTests.map((t) => [t.code, t]));
+  const submittedList = attemptList.filter((a) => a.status === "submitted" && a.result);
+  const reports = [...submittedList]
+    .reverse()
+    .map((a) => ({
+      attemptId: String(a._id),
+      testCode: a.testCode,
+      title: titleOf.get(a.testCode)?.title ?? a.testCode,
+      submittedAt: (a.submittedAt ?? a.deadlineAt).toISOString(),
+      marks: round2(a.result!.overall.marks),
+      totalMarks: a.result!.totalMarks,
+      percentage: round2(a.result!.overall.percentage),
+    }));
+
+  // One chart per exam and paper size, oldest first.
+  const groups = new Map<string, DashboardProgress>();
+  for (const a of submittedList) {
+    const exam = examBySlug.get(a.examSlug);
+    const total = a.result!.totalMarks;
+    const key = `${a.examSlug}:${total}`;
+    const t = titleOf.get(a.testCode);
+    const cut = exam?.expectedCutoff?.minMarks ?? null;
+    const g = groups.get(key) ?? {
+      examName: exam?.name ?? "Demo",
+      totalMarks: total,
+      cutoffMarks: exam?.totalMarks === total ? cut : null,
+      points: [],
+    };
+    g.points.push({ label: t ? (t.access === "free" ? `Free ${t.testNo}` : `Mock ${t.testNo}`) : a.testCode, marks: round2(a.result!.overall.marks) });
+    groups.set(key, g);
+  }
+
+  return {
+    profile: { name: student.name, email: student.email, course: courseLabel(student.course), phoneLast4: student.phone.slice(-4) },
+    series,
+    freeTests,
+    reports,
+    progress: [...groups.values()],
+  };
+}

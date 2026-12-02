@@ -1,0 +1,339 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  BarChart3,
+  BookOpen,
+  CircleSlash,
+  ClipboardList,
+  FileText,
+  Hourglass,
+  LifeBuoy,
+  Pencil,
+  Play,
+  RotateCcw,
+  ShoppingBag,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { LineChart } from "@/components/report/charts";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Container, Pill, panel } from "@/components/ui/primitives";
+import { PageLoading } from "@/components/PageLoading";
+import { validateEmail, validateName, type StudentProfile } from "@/lib/auth";
+import type { DashboardData, DashboardTest } from "@/lib/dashboard-types";
+
+const n2 = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const dateText = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+
+function Section({ icon: Icon, title, action, children, testId }: { icon: typeof BookOpen; title: string; action?: ReactNode; children: ReactNode; testId: string }) {
+  return (
+    <section className={`${panel} p-5 sm:p-7`} data-testid={testId}>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <span className="icon-3d inline-flex size-10 items-center justify-center rounded-xl text-white">
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <h2 className="font-display text-xl font-semibold text-ink sm:text-2xl">{title}</h2>
+        {action && <div className="ml-auto">{action}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function minutesLeft(deadline: string): number {
+  return Math.max(0, Math.ceil((Date.parse(deadline) - Date.now()) / 60_000));
+}
+
+function TestRow({ t }: { t: DashboardTest }) {
+  const badge = {
+    "not-started": <Pill tone="outline">Not started</Pill>,
+    "in-progress": <Pill tone="brand">In progress</Pill>,
+    submitted: <Pill tone="solid">Submitted</Pill>,
+    "coming-soon": <Pill tone="dashed">Coming soon</Pill>,
+  }[t.state];
+  return (
+    <li className="flex flex-wrap items-center gap-3 border-t border-line py-3 first:border-0" data-testid={`dash-test-${t.code}`}>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-ink">{t.title}</p>
+        <p className="text-xs text-ink-muted">
+          {t.durationMinutes} min · {n2(t.totalMarks)} marks
+          {t.state === "submitted" && t.marks !== null && <> · Score <b className="text-ink">{n2(t.marks)}</b></>}
+        </p>
+      </div>
+      {badge}
+      {t.state === "not-started" && (
+        <ButtonLink href={`/test/${t.code}`} variant="primary" size="sm">
+          <Play className="size-4" aria-hidden />
+          Start
+        </ButtonLink>
+      )}
+      {t.state === "in-progress" && (
+        <ButtonLink href={`/test/${t.code}`} variant="navy" size="sm">
+          <RotateCcw className="size-4" aria-hidden />
+          Resume{t.deadlineAt ? ` (${minutesLeft(t.deadlineAt)} min left)` : ""}
+        </ButtonLink>
+      )}
+      {t.state === "submitted" && t.attemptId && (
+        <ButtonLink href={`/report/${t.attemptId}`} variant="outline" size="sm">
+          <FileText className="size-4" aria-hidden />
+          View report
+        </ButtonLink>
+      )}
+      {t.state === "coming-soon" && (
+        <span className="flex items-center gap-1 text-xs text-ink-muted">
+          <Hourglass className="size-3.5" aria-hidden />
+          Questions being prepared
+        </span>
+      )}
+    </li>
+  );
+}
+
+function ProfileCard({ data, onSaved }: { data: DashboardData; onSaved: (p: StudentProfile) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(data.profile.name);
+  const [email, setEmail] = useState(data.profile.email);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const problem = validateName(name) ?? validateEmail(email);
+    if (problem) return setError(problem);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email }) });
+      const out = (await res.json()) as { value?: StudentProfile; error?: string };
+      if (!out.value) return setError(out.error ?? "Could not save. Please try again.");
+      onSaved(out.value);
+      setEditing(false);
+    } catch {
+      setError("Could not save. Check your internet and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = "mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-ink outline-none focus:border-brand";
+  return (
+    <Section
+      icon={UserRound}
+      title="My profile"
+      testId="dash-profile"
+      action={
+        !editing && (
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)} data-testid="dash-edit-profile">
+            <Pencil className="size-4" aria-hidden />
+            Edit
+          </Button>
+        )
+      }
+    >
+      {editing ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium text-ink">
+            Full name
+            <input className={field} value={name} onChange={(e) => setName(e.target.value)} data-testid="dash-name-input" />
+          </label>
+          <label className="text-sm font-medium text-ink">
+            Email
+            <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="dash-email-input" />
+          </label>
+          {error && <p role="alert" className="text-sm font-medium text-red-600 sm:col-span-2">{error}</p>}
+          <div className="flex gap-2 sm:col-span-2">
+            <Button variant="primary" size="sm" onClick={save} disabled={busy} data-testid="dash-save-profile">
+              {busy ? "Saving..." : "Save"}
+            </Button>
+            <Button variant="glass" size="sm" onClick={() => { setEditing(false); setName(data.profile.name); setEmail(data.profile.email); setError(null); }}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <dl className="grid gap-4 text-sm sm:grid-cols-4">
+          {[
+            ["Name", data.profile.name],
+            ["Course", data.profile.course],
+            ["Phone", `+91 xxxxxx${data.profile.phoneLast4}`],
+            ["Email", data.profile.email],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-ink-muted">{k}</dt>
+              <dd className="mt-0.5 font-semibold break-words text-ink">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {!editing && <p className="mt-4 text-xs text-ink-muted">Your phone number is your login and cannot be changed here.</p>}
+    </Section>
+  );
+}
+
+export function DashboardApp() {
+  const router = useRouter();
+  const { signIn } = useAuth();
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await fetch("/api/dashboard", { cache: "no-store" });
+      if (res.status === 401) return router.replace("/login?next=/dashboard");
+      const out = (await res.json().catch(() => ({}))) as { value?: DashboardData };
+      if (cancelled) return;
+      if (out.value) setData(out.value);
+      else setFailed(true);
+    })().catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  if (failed) {
+    return (
+      <Container className="pt-36 pb-24 sm:pt-40">
+        <div className={`${panel} mx-auto max-w-xl p-8 text-center`}>
+          <CircleSlash className="mx-auto size-10 text-steel" aria-hidden />
+          <p className="mt-3 font-display text-xl font-semibold text-ink">Could not load your dashboard. Check your internet and refresh.</p>
+        </div>
+      </Container>
+    );
+  }
+  if (!data) return <PageLoading />;
+
+  const first = data.profile.name.trim().split(/\s+/)[0];
+  const isNew = data.reports.length === 0 && !data.freeTests.some((t) => t.state === "in-progress");
+
+  return (
+    <Container className="space-y-6 pt-32 pb-20 sm:pt-36">
+      <div>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl" data-testid="dash-welcome">
+          Welcome{isNew ? "" : " back"}, {first}
+        </h1>
+        <p className="mt-1 text-ink-muted">Your tests, reports and progress in one place.</p>
+      </div>
+
+      {isNew && (
+        <div className="gloss-navy flex flex-wrap items-center gap-4 rounded-3xl p-6 text-white" data-testid="dash-get-started">
+          <Sparkles className="size-8 text-sky" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xl font-semibold">Start with a free mock test</p>
+            <p className="text-sm text-ice/85">See the real exam pattern, get your score and a report with worked solutions.</p>
+          </div>
+          <ButtonLink href="#free-tests" variant="white">See free tests</ButtonLink>
+        </div>
+      )}
+
+      <ProfileCard
+        data={data}
+        onSaved={(p) => {
+          signIn(p);
+          setData({ ...data, profile: { ...data.profile, name: p.name, email: p.email } });
+        }}
+      />
+
+      <Section
+        icon={BookOpen}
+        title="My test series"
+        testId="dash-series"
+        action={<ButtonLink href="/test-series" variant="outline" size="sm"><ShoppingBag className="size-4" aria-hidden />Buy test series</ButtonLink>}
+      >
+        {data.series.length === 0 ? (
+          <p className="text-ink-muted">You have not bought a test series yet. Paid series include full reports with time analysis and a study plan.</p>
+        ) : (
+          <div className="space-y-5">
+            {data.series.map((s) => (
+              <div key={s.slug} className="rounded-2xl bg-white/70 px-4 py-2 ring-1 ring-line">
+                <p className="pt-2 font-display text-lg font-semibold text-ink">{s.title}</p>
+                <ul>{s.tests.map((t) => <TestRow key={t.code} t={t} />)}</ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <div id="free-tests" className="scroll-mt-32">
+        <Section icon={ClipboardList} title="Free mock tests" testId="dash-free">
+          <ul className="rounded-2xl bg-white/70 px-4 py-1 ring-1 ring-line">
+            {data.freeTests.map((t) => <TestRow key={t.code} t={t} />)}
+          </ul>
+        </Section>
+      </div>
+
+      <Section icon={FileText} title="My reports" testId="dash-reports">
+        {data.reports.length === 0 ? (
+          <p className="text-ink-muted">Your reports appear here after you submit a test.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl ring-1 ring-line">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead>
+                <tr className="gloss-navy text-left text-white">
+                  {["Test", "Date", "Score", "Percentage", ""].map((h) => <th key={h} className="px-3 py-2.5 font-semibold">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {data.reports.map((r) => (
+                  <tr key={r.attemptId} className="border-t border-line" data-testid={`dash-report-${r.attemptId}`}>
+                    <td className="px-3 py-2.5 font-semibold text-ink">{r.title}</td>
+                    <td className="px-3 py-2.5 text-ink-muted">{dateText(r.submittedAt)}</td>
+                    <td className="px-3 py-2.5">{n2(r.marks)} / {n2(r.totalMarks)}</td>
+                    <td className="px-3 py-2.5">{n2(r.percentage)}%</td>
+                    <td className="px-3 py-2.5 text-right">
+                      <ButtonLink href={`/report/${r.attemptId}`} variant="ghost" size="sm">View report / PDF</ButtonLink>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+
+      <Section icon={BarChart3} title="Progress" testId="dash-progress">
+        {data.progress.length === 0 ? (
+          <p className="text-ink-muted">Your score chart appears after your first submitted test.</p>
+        ) : (
+          <div className="grid gap-5 lg:grid-cols-2">
+            {data.progress.map((g) => {
+              const top = Math.max(g.totalMarks, ...g.points.map((p) => p.marks));
+              const step = Math.max(1, Math.ceil(top / 4));
+              return (
+                <div key={`${g.examName}-${g.totalMarks}`} className="rounded-2xl bg-white/70 p-4 ring-1 ring-line">
+                  <p className="font-semibold text-ink">{g.examName} <span className="text-sm font-normal text-ink-muted">(out of {n2(g.totalMarks)})</span></p>
+                  <LineChart
+                    points={g.points.map((p) => ({ label: p.label, value: p.marks, caption: n2(p.marks) }))}
+                    min={0}
+                    max={step * 4}
+                    ticks={[0, step, step * 2, step * 3, step * 4]}
+                    tickFormat={(t) => n2(t)}
+                    yTitle="Marks"
+                    highlightLast
+                    reference={g.cutoffMarks !== null ? { value: g.cutoffMarks, label: `Expected cutoff ${n2(g.cutoffMarks)} (unofficial)` } : undefined}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Section icon={ShoppingBag} title="My orders" testId="dash-orders">
+          <p className="text-ink-muted">No orders yet. Your test series and book orders will appear here once payments open.</p>
+        </Section>
+        <Section icon={LifeBuoy} title="Need help?" testId="dash-help">
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/test-series" variant="primary" size="sm">Buy more test series</ButtonLink>
+            <ButtonLink href="/contact" variant="outline" size="sm">Contact support</ButtonLink>
+            <ButtonLink href="/mock-tests" variant="ghost" size="sm">All free tests</ButtonLink>
+          </div>
+        </Section>
+      </div>
+    </Container>
+  );
+}

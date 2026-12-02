@@ -88,6 +88,7 @@ export function LineChart({
   yTitle,
   xTitle,
   highlightLast,
+  reference,
 }: {
   points: LinePoint[];
   min: number;
@@ -97,11 +98,13 @@ export function LineChart({
   yTitle?: string;
   xTitle?: string;
   highlightLast?: boolean;
+  /** Dashed horizontal line, e.g. the expected cutoff. */
+  reference?: { value: number; label: string };
 }) {
   const W = 560;
   const H = 260;
-  const left = 58;
-  const right = 20;
+  const left = 72;
+  const right = 44;
   const top = 34;
   const bottom = xTitle ? 56 : 38;
   const plotW = W - left - right;
@@ -133,6 +136,14 @@ export function LineChart({
       <line x1={left} x2={left} y1={top} y2={top + plotH} stroke="#9FB4CA" />
       <line x1={left} x2={W - right} y1={top + plotH} y2={top + plotH} stroke="#9FB4CA" />
       {area && <path d={area} fill="url(#mnph-area)" />}
+      {reference && reference.value >= min && reference.value <= max && (
+        <g>
+          <line x1={left} x2={W - right} y1={y(reference.value)} y2={y(reference.value)} stroke="#D97706" strokeWidth={2} strokeDasharray="6 5" />
+          <text x={W - right} y={y(reference.value) - 6} textAnchor="end" fontSize={11} fontWeight={600} fill="#B45309">
+            {reference.label}
+          </text>
+        </g>
+      )}
       {known.length > 1 && <polyline points={line} fill="none" stroke="#0A4FA3" strokeWidth={3} strokeLinejoin="round" />}
       {known.map((p) => (
         <g key={p.i}>
@@ -163,7 +174,7 @@ export function LineChart({
         </text>
       )}
       {yTitle && (
-        <text x={14} y={top + plotH / 2} textAnchor="middle" fontSize={12} fill="#46648A" transform={`rotate(-90 14 ${top + plotH / 2})`}>
+        <text x={16} y={top + plotH / 2} textAnchor="middle" fontSize={12} fill="#46648A" transform={`rotate(-90 16 ${top + plotH / 2})`}>
           {yTitle}
         </text>
       )}

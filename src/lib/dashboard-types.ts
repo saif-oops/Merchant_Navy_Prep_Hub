@@ -1,0 +1,48 @@
+/** Student dashboard data shared by /api/dashboard and the /dashboard page. */
+
+export type TestState = "not-started" | "in-progress" | "submitted" | "coming-soon";
+
+export interface DashboardTest {
+  code: string;
+  title: string;
+  state: TestState;
+  durationMinutes: number;
+  totalMarks: number;
+  /** In progress: when time runs out. */
+  deadlineAt: string | null;
+  /** Submitted: the latest submitted attempt. */
+  attemptId: string | null;
+  marks: number | null;
+}
+
+export interface DashboardSeries {
+  slug: string;
+  title: string;
+  tests: DashboardTest[];
+}
+
+export interface DashboardReport {
+  attemptId: string;
+  testCode: string;
+  title: string;
+  submittedAt: string;
+  marks: number;
+  totalMarks: number;
+  percentage: number;
+}
+
+export interface DashboardProgress {
+  examName: string;
+  totalMarks: number;
+  /** Expected cutoff in marks (unofficial), if known for this paper. */
+  cutoffMarks: number | null;
+  points: { label: string; marks: number }[];
+}
+
+export interface DashboardData {
+  profile: { name: string; email: string; course: string; phoneLast4: string };
+  series: DashboardSeries[];
+  freeTests: DashboardTest[];
+  reports: DashboardReport[];
+  progress: DashboardProgress[];
+}

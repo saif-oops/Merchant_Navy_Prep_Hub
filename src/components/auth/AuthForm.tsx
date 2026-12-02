@@ -86,7 +86,8 @@ const describe = (id: string, error?: string, hint?: boolean) =>
 export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
   const router = useRouter();
   const params = useSearchParams();
-  const next = safeNext(params.get("next"));
+  // Without a page to return to, students land on their dashboard.
+  const next = params.get("next") ? safeNext(params.get("next")) : "/dashboard";
   const { signIn } = useAuth();
   const uid = useId();
   const ids = {

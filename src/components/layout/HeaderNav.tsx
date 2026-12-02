@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, ClipboardCheck, Layers, LogOut, Menu, User, X } from "lucide-react";
+import { ChevronDown, ClipboardCheck, LayoutDashboard, Layers, LogOut, Menu, User, X } from "lucide-react";
 import { AccountMenu } from "@/components/auth/AccountMenu";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLoginHref } from "@/components/auth/useLoginHref";
@@ -270,6 +270,10 @@ function MobileAccount({ onNavigate }: { onNavigate: () => void }) {
       <div className="min-w-0">
         <p className="truncate font-semibold text-ink">{user.name}</p>
         <p className="text-sm text-ink-muted">{courseLabel(user.course)}</p>
+        <Link href="/dashboard" onClick={onNavigate} className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
+          <LayoutDashboard className="size-4" aria-hidden />
+          My dashboard
+        </Link>
         {logoutError && (
           <p role="alert" className="mt-1 text-sm font-medium text-red-600">
             Could not log out, please try again.
