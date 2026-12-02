@@ -1,16 +1,16 @@
 /**
  * Sign-in contract shared by the screens and the future backend.
  *
- * Today `authService` is a PREVIEW implementation: no SMS is sent, the OTP is
- * always PREVIEW_OTP, and accounts are kept only in this browser. In the
- * backend phase, replace the bodies of `requestOtp` and `verifyOtp` with API
- * calls to the real OTP provider; the screens do not need to change.
+ * `authService` calls the server routes. The server re-validates everything,
+ * sends the OTP through the provider chosen by OTP_PROVIDER, stores accounts
+ * in MongoDB and keeps the session in an http-only cookie.
  */
 
 export const COURSES = [
   { value: "dns", label: "DNS" },
   { value: "bsc-nautical-science", label: "B.Sc. in Nautical Science" },
   { value: "btech-marine-engineering", label: "B.Tech in Marine Engineering" },
+  { value: "gp-rating", label: "GP Rating" },
 ] as const;
 
 export type CourseValue = (typeof COURSES)[number]["value"];
@@ -79,68 +79,40 @@ export function courseLabel(value: CourseValue): string {
 }
 
 /* ------------------------------------------------------------------ */
-/* Preview service                                                     */
+/* Service: calls the server routes in src/app/api/auth                */
 /* ------------------------------------------------------------------ */
 
-/** Test code accepted while the site is in preview. Never used in live mode. */
+/** Test code accepted only by the "console" OTP provider, which refuses to run in live mode. */
 export const PREVIEW_OTP = "123456";
 
-const USERS_KEY = "mnph-preview-accounts-v1";
+type ErrorCode = "not-registered" | "already-registered";
+type Result<T> = { ok: true; value: T } | { ok: false; error: string; code?: ErrorCode };
 
-type Result<T> = { ok: true; value: T } | { ok: false; error: string; code?: "not-registered" | "already-registered" };
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function readAccounts(): Record<string, StudentProfile> {
+async function call<T>(url: string, body: unknown): Promise<Result<T>> {
   try {
-    const raw = JSON.parse(localStorage.getItem(USERS_KEY) ?? "{}");
-    return raw && typeof raw === "object" ? raw : {};
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json()) as { ok?: boolean; value?: T; error?: string; code?: string };
+    if (data.ok && data.value !== undefined) return { ok: true, value: data.value };
+    const code = data.code === "not-registered" || data.code === "already-registered" ? data.code : undefined;
+    return { ok: false, error: data.error ?? "Something went wrong. Please try again.", code };
   } catch {
-    return {};
-  }
-}
-
-function writeAccounts(accounts: Record<string, StudentProfile>) {
-  try {
-    localStorage.setItem(USERS_KEY, JSON.stringify(accounts));
-  } catch {
-    /* storage unavailable */
+    return { ok: false, error: "Could not reach the server. Check your connection and try again." };
   }
 }
 
 export const authService = {
   /** Step 1: ask for an OTP to be sent to the phone. */
-  async requestOtp(phone: string, purpose: OtpPurpose): Promise<Result<{ sentTo: string }>> {
-    await wait(600);
-    const p = normalisePhone(phone);
-    const exists = Boolean(readAccounts()[p]);
-    if (purpose === "login" && !exists) {
-      return { ok: false, code: "not-registered", error: "No account uses this number yet. Please register first." };
-    }
-    if (purpose === "register" && exists) {
-      return { ok: false, code: "already-registered", error: "This number is already registered. Please log in instead." };
-    }
-    return { ok: true, value: { sentTo: p } };
+  requestOtp(phone: string, purpose: OtpPurpose): Promise<Result<{ sentTo: string }>> {
+    return call("/api/auth/otp/request", { phone: normalisePhone(phone), purpose });
   },
 
-  /** Step 2: check the OTP. Registration saves the profile; login returns it. */
-  async verifyOtp(
-    phone: string,
-    code: string,
-    purpose: OtpPurpose,
-    profile?: StudentProfile,
-  ): Promise<Result<StudentProfile>> {
-    await wait(700);
-    if (code !== PREVIEW_OTP) return { ok: false, error: "That code is not correct. Check the OTP and try again." };
-    const p = normalisePhone(phone);
-    const accounts = readAccounts();
-    if (purpose === "register") {
-      if (!profile) return { ok: false, error: "Registration details are missing." };
-      const saved = { ...profile, phone: p, name: profile.name.trim(), email: profile.email.trim() };
-      writeAccounts({ ...accounts, [p]: saved });
-      return { ok: true, value: saved };
-    }
-    const existing = accounts[p];
-    return existing ? { ok: true, value: existing } : { ok: false, error: "Account not found. Please register." };
+  /** Step 2: check the OTP. Registration creates the account; both start a session cookie. */
+  verifyOtp(phone: string, code: string, purpose: OtpPurpose, profile?: StudentProfile): Promise<Result<StudentProfile>> {
+    return call("/api/auth/otp/verify", { phone: normalisePhone(phone), code, purpose, profile });
   },
 };

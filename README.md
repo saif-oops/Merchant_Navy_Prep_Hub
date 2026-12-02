@@ -46,14 +46,16 @@ The cart (`src/components/cart/`) stores items in the visitor's browser. Adding 
 
 ## Log in and register (`/login`)
 
-- **Register:** Name, Phone (+91, 10 digits), Email, Course (DNS / B.Sc. in Nautical Science / B.Tech in Marine Engineering) → OTP → done.
+- **Register:** Name, Phone (+91, 10 digits), Email, Course (DNS / B.Sc. in Nautical Science / B.Tech in Marine Engineering / GP Rating) → OTP → done.
 - **Log in:** Phone → OTP → done. An unregistered number is sent to Register; an already-registered number is sent to Log in.
 - Visitors must log in to **start a test** or **buy** (Add to cart, checkout). After logging in they return to the page they came from (`?next=`).
 - The header shows the student's name with a menu (number, course, Log out).
 
 Page design: light background with blurred logo-blue blobs, a glass card of fixed height (the same for Log in and Register), and six staggered capsule photos in three columns, the middle one raised (`src/components/auth/CapsuleCollage.tsx`, images in `public/images/login/`). The six photos (two officers, two cadets, two students) were supplied by the owner. Their backgrounds were removed in Canva and each person sits on a solid logo colour (navy, steel, brand blue, bright blue or sky). Replace any of them by dropping a new transparent PNG/WebP into that folder.
 
-**Preview only:** `src/lib/auth.ts` → `authService` sends no SMS. The OTP is always `123456`, and accounts and the session live in the browser. In the backend phase, replace `requestOtp` / `verifyOtp` with calls to the real OTP provider and store the session in a secure http-only cookie. The screens do not need to change. Re-check all validation on the server.
+**Backend:** `src/lib/auth.ts` → `authService` calls the route handlers in `src/app/api/auth/` (`otp/request`, `otp/verify`, `me`, `logout`). The server re-validates every field, stores students, OTP requests (hashed, 5-minute TTL) and sessions (30 days) in MongoDB (`src/lib/server/db.ts`), and keeps the session in the http-only cookie `mnph_session`. Limits: 3 OTPs per number per 10 minutes, 10 per IP per hour, 5 wrong attempts per OTP. The SMS sender is chosen by `OTP_PROVIDER` (`console` for development only, `messagecentral`, `msg91`) in `src/lib/server/otp-provider.ts`. Numbers in `ADMIN_PHONES` get the `admin` role at login. `src/proxy.ts` sends visitors without a session cookie from `/dashboard`, `/test`, `/report` and `/admin` to `/login?next=…`.
+
+**Google Sheet:** every new registration is posted as JSON `{secret, registeredAt, name, phone, email, course}` to `GOOGLE_SHEET_WEBHOOK_URL` after the response is sent. Failed rows go to the `sheet_sync_queue` collection and are retried on the next registration or by `POST /api/internal/sheet-sync` (header `x-sheet-secret` or body `{secret}` = `GOOGLE_SHEET_SECRET`). All variables are listed in `.env.example`.
 
 ## Book (launching soon)
 

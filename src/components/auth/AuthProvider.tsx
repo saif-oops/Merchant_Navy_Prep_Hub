@@ -1,39 +1,11 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { StudentProfile } from "@/lib/auth";
-
-const SESSION_KEY = "mnph-session-v1";
-const CHANGE_EVENT = "mnph-session-change";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(CHANGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(CHANGE_EVENT, onChange);
-  };
-}
-function readRaw(): string {
-  try {
-    return localStorage.getItem(SESSION_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-function writeRaw(value: string) {
-  try {
-    if (value) localStorage.setItem(SESSION_KEY, value);
-    else localStorage.removeItem(SESSION_KEY);
-  } catch {
-    /* storage unavailable */
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
 
 interface AuthState {
   user: StudentProfile | null;
-  /** False during server render and the first client paint. */
+  /** False until the session has been checked with the server. */
   ready: boolean;
   signIn: (user: StudentProfile) => void;
   signOut: () => void;
@@ -41,25 +13,32 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-/**
- * Signed-in student for the preview build, kept in this browser.
- * The backend phase replaces this with a secure, http-only session cookie.
- */
+/** Signed-in student, read from the server session (http-only cookie "mnph_session"). */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const raw = useSyncExternalStore(subscribe, readRaw, () => "\u0000server");
-  const ready = raw !== "\u0000server";
+  const [user, setUser] = useState<StudentProfile | null>(null);
+  const [ready, setReady] = useState(false);
 
-  const user = useMemo<StudentProfile | null>(() => {
-    if (!ready || !raw) return null;
-    try {
-      return JSON.parse(raw) as StudentProfile;
-    } catch {
-      return null;
-    }
-  }, [raw, ready]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { value?: StudentProfile } | null) => {
+        if (!cancelled) setUser(data?.value ?? null);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const signIn = useCallback((u: StudentProfile) => writeRaw(JSON.stringify(u)), []);
-  const signOut = useCallback(() => writeRaw(""), []);
+  const signIn = useCallback((u: StudentProfile) => setUser(u), []);
+  const signOut = useCallback(() => {
+    setUser(null);
+    fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+  }, []);
 
   return <AuthContext.Provider value={{ user, ready, signIn, signOut }}>{children}</AuthContext.Provider>;
 }
