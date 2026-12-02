@@ -41,20 +41,17 @@ export async function POST(req: NextRequest) {
   }
 
   const { otpRequests, students } = await getDb();
-  const otp = await otpRequests.findOne(
-    { phone, purpose, expiresAt: { $gt: new Date() } },
-    { sort: { createdAt: -1 } },
-  );
-  if (!otp) return fail("This OTP has expired. Please request a new one.", 400, "otp-expired");
-  if (otp.attempts >= MAX_ATTEMPTS) return fail(TOO_MANY, 429, "too-many-attempts");
-
-  // Count the attempt before checking so parallel guesses cannot bypass the limit.
-  const counted = await otpRequests.findOneAndUpdate(
-    { _id: otp._id, attempts: { $lt: MAX_ATTEMPTS } },
+  // Count the attempt atomically before checking, so parallel guesses cannot bypass the limit.
+  const otp = await otpRequests.findOneAndUpdate(
+    { phone, purpose, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_ATTEMPTS } },
     { $inc: { attempts: 1 } },
     { returnDocument: "after" },
   );
-  if (!counted) return fail(TOO_MANY, 429, "too-many-attempts");
+  if (!otp) {
+    const locked = await otpRequests.findOne({ phone, purpose, expiresAt: { $gt: new Date() } }, { projection: { _id: 1 } });
+    if (locked) return fail(TOO_MANY, 429, "too-many-attempts");
+    return fail("This OTP has expired. Please request a new one.", 400, "otp-expired");
+  }
 
   let valid = false;
   try {
@@ -64,10 +61,14 @@ export async function POST(req: NextRequest) {
     return fail("We could not check the OTP right now. Please try again.", 503);
   }
   if (!valid) {
-    if (counted.attempts >= MAX_ATTEMPTS) return fail(TOO_MANY, 429, "too-many-attempts");
+    if (otp.attempts >= MAX_ATTEMPTS) return fail(TOO_MANY, 429, "too-many-attempts");
     return fail("That code is not correct. Check the OTP and try again.", 400, "wrong-code");
   }
-  await otpRequests.deleteOne({ _id: otp._id });
+  // Consume exactly once. Fails if a parallel request used it or a resend replaced it (new nonce).
+  const consumed = await otpRequests.deleteOne({ _id: otp._id, nonce: otp.nonce });
+  if (consumed.deletedCount !== 1) {
+    return fail("This OTP is no longer valid. Please use the latest code or request a new one.", 400, "otp-expired");
+  }
 
   const now = new Date();
   const role = isAdminPhone(phone) ? "admin" : "student";

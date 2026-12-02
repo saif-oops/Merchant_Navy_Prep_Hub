@@ -13,11 +13,14 @@ export interface OtpProvider {
   check(phone: string, code: string, sent: SentOtp): Promise<boolean>;
 }
 
+/** The provider is not set up (missing keys, or test mode not allowed). Nothing was sent. */
+export class OtpConfigError extends Error {}
+/** The provider was set up but sending or checking failed. */
 export class OtpProviderError extends Error {}
 
 function hashCode(phone: string, code: string): string {
   const secret = process.env.OTP_HASH_SECRET;
-  if (!secret) throw new OtpProviderError("OTP_HASH_SECRET is not set.");
+  if (!secret) throw new OtpConfigError("OTP_HASH_SECRET is not set.");
   return createHmac("sha256", secret).update(`${phone}:${code}`).digest("hex");
 }
 
@@ -44,15 +47,25 @@ function localCodeProvider(deliver: (phone: string, code: string) => Promise<voi
 
 const consoleProvider = (): OtpProvider => {
   if (process.env.NEXT_PUBLIC_SITE_MODE === "live") {
-    throw new OtpProviderError('OTP_PROVIDER="console" is not allowed when NEXT_PUBLIC_SITE_MODE=live.');
+    throw new OtpConfigError('OTP_PROVIDER="console" is never allowed when NEXT_PUBLIC_SITE_MODE=live.');
   }
+  if (process.env.ALLOW_TEST_OTP !== "true") {
+    throw new OtpConfigError('OTP_PROVIDER="console" needs ALLOW_TEST_OTP=true to be set explicitly.');
+  }
+  hashCode("0", "0");
   return localCodeProvider(async () => {}, PREVIEW_OTP);
 };
+
+/** True when the fixed test code is in use (the login screen shows it only then). */
+export function isTestOtpActive(): boolean {
+  return process.env.OTP_PROVIDER === "console";
+}
 
 const msg91Provider = (): OtpProvider => {
   const authKey = process.env.MSG91_AUTH_KEY;
   const templateId = process.env.MSG91_TEMPLATE_ID;
-  if (!authKey || !templateId) throw new OtpProviderError("MSG91_AUTH_KEY and MSG91_TEMPLATE_ID must be set.");
+  if (!authKey || !templateId) throw new OtpConfigError("MSG91_AUTH_KEY and MSG91_TEMPLATE_ID must be set.");
+  hashCode("0", "0");
   return localCodeProvider(async (phone, code) => {
     const url = new URL("https://control.msg91.com/api/v5/otp");
     url.searchParams.set("template_id", templateId);
@@ -91,7 +104,7 @@ async function mcAuthToken(customerId: string, key: string): Promise<string> {
 const messageCentralProvider = (): OtpProvider => {
   const customerId = process.env.MC_CUSTOMER_ID;
   const key = process.env.MC_AUTH_KEY;
-  if (!customerId || !key) throw new OtpProviderError("MC_CUSTOMER_ID and MC_AUTH_KEY must be set.");
+  if (!customerId || !key) throw new OtpConfigError("MC_CUSTOMER_ID and MC_AUTH_KEY must be set.");
 
   async function call(path: string, params: Record<string, string>, method: "GET" | "POST") {
     const token = await mcAuthToken(customerId!, key!);
@@ -140,6 +153,6 @@ export function getOtpProvider(): OtpProvider {
     case "msg91":
       return msg91Provider();
     default:
-      throw new OtpProviderError('OTP_PROVIDER must be "console", "messagecentral" or "msg91".');
+      throw new OtpConfigError('OTP_PROVIDER must be "console", "messagecentral" or "msg91".');
   }
 }

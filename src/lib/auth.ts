@@ -46,7 +46,7 @@ export function validateName(name: string): string | null {
   const n = name.trim();
   if (!n) return "Enter your full name.";
   if (n.length < 2) return "Name looks too short.";
-  if (!/^[\p{L} .'-]+$/u.test(n)) return "Use letters only.";
+  if (!/^[\p{L}\p{M} .'-]+$/u.test(n) || !/\p{L}/u.test(n)) return "Use letters only.";
   return null;
 }
 
@@ -82,7 +82,7 @@ export function courseLabel(value: CourseValue): string {
 /* Service: calls the server routes in src/app/api/auth                */
 /* ------------------------------------------------------------------ */
 
-/** Test code accepted only by the "console" OTP provider, which refuses to run in live mode. */
+/** Test code used only by the "console" OTP provider (needs ALLOW_TEST_OTP=true, never in live mode). */
 export const PREVIEW_OTP = "123456";
 
 type ErrorCode = "not-registered" | "already-registered";
@@ -107,7 +107,8 @@ async function call<T>(url: string, body: unknown): Promise<Result<T>> {
 
 export const authService = {
   /** Step 1: ask for an OTP to be sent to the phone. */
-  requestOtp(phone: string, purpose: OtpPurpose): Promise<Result<{ sentTo: string }>> {
+  /** `testCode` is true only when the server uses the fixed test code (console provider). */
+  requestOtp(phone: string, purpose: OtpPurpose): Promise<Result<{ sentTo: string; testCode: boolean }>> {
     return call("/api/auth/otp/request", { phone: normalisePhone(phone), purpose });
   },
 

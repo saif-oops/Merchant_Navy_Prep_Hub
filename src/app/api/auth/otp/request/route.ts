@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { randomUUID } from "node:crypto";
+import { MongoServerError } from "mongodb";
 import { normalisePhone, validatePhone, type OtpPurpose } from "@/lib/auth";
 import { getDb } from "@/lib/server/db";
-import { getOtpProvider } from "@/lib/server/otp-provider";
+import { OtpConfigError, getOtpProvider, isTestOtpActive, type OtpProvider } from "@/lib/server/otp-provider";
+import { release, reserve } from "@/lib/server/rate-limit";
 import { clientIp, fail, readJson, str } from "@/lib/server/request";
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -17,10 +20,17 @@ export async function POST(req: NextRequest) {
   const phoneError = validatePhone(str(body.phone));
   if (phoneError) return fail(phoneError, 400);
   const phone = normalisePhone(str(body.phone));
-  const ip = clientIp(req);
 
-  const { students, otpRequests, otpRate } = await getDb();
+  let provider: OtpProvider;
+  try {
+    provider = getOtpProvider();
+  } catch (err) {
+    if (!(err instanceof OtpConfigError)) throw err;
+    console.error(`[otp] OTP login refused: ${err.message}`);
+    return fail("OTP login is not set up on the server. Please contact support.", 500, "otp-not-configured");
+  }
 
+  const { students, otpRequests } = await getDb();
   const exists = Boolean(await students.findOne({ phone }, { projection: { _id: 1 } }));
   if (purpose === "login" && !exists) {
     return fail("No account uses this number yet. Please register first.", 404, "not-registered");
@@ -29,37 +39,45 @@ export async function POST(req: NextRequest) {
     return fail("This number is already registered. Please log in instead.", 409, "already-registered");
   }
 
-  const now = Date.now();
-  const [byPhone, byIp] = await Promise.all([
-    otpRate.countDocuments({ phone, createdAt: { $gt: new Date(now - PHONE_WINDOW_MS) } }),
-    otpRate.countDocuments({ ip, createdAt: { $gt: new Date(now - IP_WINDOW_MS) } }),
-  ]);
-  if (byPhone >= PHONE_LIMIT) {
+  const phoneSlot = await reserve(`phone:${phone}`, PHONE_LIMIT, PHONE_WINDOW_MS);
+  if (!phoneSlot) {
     return fail("Too many OTP requests for this number. Please wait 10 minutes and try again.", 429, "rate-limited");
   }
-  if (byIp >= IP_LIMIT) {
+  const ip = clientIp(req);
+  const ipSlot = ip ? await reserve(`ip:${ip}`, IP_LIMIT, IP_WINDOW_MS) : null;
+  if (ip && !ipSlot) {
+    await release(phoneSlot);
     return fail("Too many OTP requests from your network. Please try again in an hour.", 429, "rate-limited");
   }
-  await otpRate.insertOne({ phone, ip, createdAt: new Date(now) });
 
   let sent;
   try {
-    sent = await getOtpProvider().send(phone);
+    sent = await provider.send(phone);
   } catch (err) {
     console.error("[otp] send failed", err);
-    return fail("We could not send the OTP right now. Please try again in a moment.", 503);
+    await Promise.all([release(phoneSlot), release(ipSlot)]);
+    return fail("Could not send the OTP, please try again.", 503, "send-failed");
   }
 
-  await otpRequests.deleteMany({ phone, purpose });
-  await otpRequests.insertOne({
+  // One OTP per phone+purpose: replacing it makes the previous code invalid immediately.
+  const now = Date.now();
+  const doc = {
     phone,
     purpose,
     codeHash: sent.codeHash,
     providerRef: sent.providerRef,
+    nonce: randomUUID(),
     expiresAt: new Date(now + OTP_TTL_MS),
     attempts: 0,
     createdAt: new Date(now),
-  });
+  };
+  try {
+    await otpRequests.replaceOne({ phone, purpose }, doc, { upsert: true });
+  } catch (err) {
+    // Two parallel first-time upserts: the other one created the document, so replace it.
+    if (!(err instanceof MongoServerError && err.code === 11000)) throw err;
+    await otpRequests.replaceOne({ phone, purpose }, doc);
+  }
 
-  return NextResponse.json({ ok: true, value: { sentTo: phone } });
+  return NextResponse.json({ ok: true, value: { sentTo: phone, testCode: isTestOtpActive() } });
 }

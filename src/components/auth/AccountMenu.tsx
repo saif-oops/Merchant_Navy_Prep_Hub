@@ -14,6 +14,7 @@ export function AccountMenu({ className }: { className?: string }) {
   const { user, signOut } = useAuth();
   const loginHref = useLoginHref();
   const [open, setOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
   const menuId = useId();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -72,15 +73,21 @@ export function AccountMenu({ className }: { className?: string }) {
         </div>
         <button
           type="button"
-          onClick={() => {
-            signOut();
-            setOpen(false);
+          onClick={async () => {
+            setLogoutError(false);
+            if (await signOut()) setOpen(false);
+            else setLogoutError(true);
           }}
           className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left font-medium text-ink hover:bg-ice"
         >
           <LogOut className="size-4" aria-hidden />
           Log out
         </button>
+        {logoutError && (
+          <p role="alert" className="px-3 pt-1 pb-2 text-sm font-medium text-red-600">
+            Could not log out, please try again.
+          </p>
+        )}
       </div>
     </div>
   );

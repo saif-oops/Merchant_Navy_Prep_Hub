@@ -24,12 +24,14 @@ export function OtpInput({
   disabled?: boolean;
 }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
-  const digits = Array.from({ length }, (_, i) => value[i] ?? "");
+  // Empty boxes are kept as spaces inside `value`, so clearing one box never shifts the others.
+  const digits = Array.from({ length }, (_, i) => (value[i] ?? "").trim());
+  const emit = (next: string[]) => onChange(next.map((d) => d || " ").join("").trimEnd());
 
   const setAt = (index: number, digit: string) => {
     const next = digits.slice();
     next[index] = digit;
-    onChange(next.join("").slice(0, length));
+    emit(next);
   };
 
   const fill = (text: string, from: number) => {
@@ -37,7 +39,7 @@ export function OtpInput({
     if (!clean) return;
     const next = digits.slice();
     clean.split("").forEach((d, i) => (next[from + i] = d));
-    onChange(next.join(""));
+    emit(next);
     refs.current[Math.min(from + clean.length, length - 1)]?.focus();
   };
 

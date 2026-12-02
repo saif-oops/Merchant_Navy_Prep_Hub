@@ -8,7 +8,8 @@ interface AuthState {
   /** False until the session has been checked with the server. */
   ready: boolean;
   signIn: (user: StudentProfile) => void;
-  signOut: () => void;
+  /** Resolves false when the server could not end the session; the student then stays signed in. */
+  signOut: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -35,9 +36,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback((u: StudentProfile) => setUser(u), []);
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      if (!res.ok) return false;
+    } catch {
+      return false;
+    }
     setUser(null);
-    fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    return true;
   }, []);
 
   return <AuthContext.Provider value={{ user, ready, signIn, signOut }}>{children}</AuthContext.Provider>;

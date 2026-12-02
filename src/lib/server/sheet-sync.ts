@@ -1,5 +1,5 @@
 import "server-only";
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { courseLabel } from "@/lib/auth";
 import { getDb, type SheetRow, type StudentDoc } from "./db";
 
@@ -55,10 +55,11 @@ async function post(row: SheetRow): Promise<void> {
   }
 }
 
-/** Retry queued rows. Returns how many were sent and how many remain. */
-export async function flushSheetQueue(limit = 20): Promise<{ sent: number; remaining: number }> {
+/** Retry queued rows. Returns how many were sent, how many remain, and the error if sending failed. */
+export async function flushSheetQueue(limit = 20): Promise<{ sent: number; remaining: number; error: string | null }> {
   const { sheetQueue } = await getDb();
   let sent = 0;
+  let error: string | null = null;
   for (let i = 0; i < limit; i++) {
     const now = new Date();
     const item = await sheetQueue.findOneAndUpdate(
@@ -72,19 +73,18 @@ export async function flushSheetQueue(limit = 20): Promise<{ sent: number; remai
       await sheetQueue.deleteOne({ _id: item._id });
       sent++;
     } catch (err) {
-      await sheetQueue.updateOne(
-        { _id: item._id },
-        { $inc: { attempts: 1 }, $set: { lastError: String(err).slice(0, 300), lockedUntil: new Date(0) } },
-      );
+      error = String(err).slice(0, 300);
+      await sheetQueue.updateOne({ _id: item._id }, { $inc: { attempts: 1 }, $set: { lastError: error, lockedUntil: new Date(0) } });
       break;
     }
   }
-  return { sent, remaining: await sheetQueue.countDocuments() };
+  return { sent, remaining: await sheetQueue.countDocuments(), error };
 }
 
 /** Queue a new registration before the response is sent, so the row survives a crash. Never throws. */
 export async function queueRegistration(student: StudentDoc): Promise<boolean> {
   const row: SheetRow = {
+    id: randomUUID(),
     registeredAt: indiaTime(student.createdAt),
     name: student.name,
     phone: student.phone,

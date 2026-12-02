@@ -256,6 +256,7 @@ function HeaderNavView({ items, pathname }: { items: NavItem[]; pathname: string
 function MobileAccount({ onNavigate }: { onNavigate: () => void }) {
   const { user, signOut } = useAuth();
   const loginHref = useLoginHref();
+  const [logoutError, setLogoutError] = useState(false);
   if (!user) {
     return (
       <Link href={loginHref} onClick={onNavigate} className={buttonClasses("primary", "lg", "mt-3 w-full sm:hidden")}>
@@ -269,12 +270,18 @@ function MobileAccount({ onNavigate }: { onNavigate: () => void }) {
       <div className="min-w-0">
         <p className="truncate font-semibold text-ink">{user.name}</p>
         <p className="text-sm text-ink-muted">{courseLabel(user.course)}</p>
+        {logoutError && (
+          <p role="alert" className="mt-1 text-sm font-medium text-red-600">
+            Could not log out, please try again.
+          </p>
+        )}
       </div>
       <button
         type="button"
-        onClick={() => {
-          signOut();
-          onNavigate();
+        onClick={async () => {
+          setLogoutError(false);
+          if (await signOut()) onNavigate();
+          else setLogoutError(true);
         }}
         className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink"
       >

@@ -6,6 +6,7 @@ import { flushSheetQueue, sheetSecretMatches } from "@/lib/server/sheet-sync";
 export async function POST(req: NextRequest) {
   const body = await readJson(req);
   if (!sheetSecretMatches(req.headers.get("x-sheet-secret") ?? body.secret)) return fail("Forbidden.", 403);
-  const result = await flushSheetQueue(100);
-  return NextResponse.json({ ok: true, ...result });
+  const { sent, remaining, error } = await flushSheetQueue(100);
+  if (error) return NextResponse.json({ ok: false, sent, remaining, error }, { status: 503 });
+  return NextResponse.json({ ok: true, sent, remaining });
 }

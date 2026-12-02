@@ -24,16 +24,18 @@ export interface OtpRequestDoc {
   codeHash: string | null;
   /** Provider reference (e.g. VerifyNow verificationId). Never the code itself. */
   providerRef: string | null;
+  /** Random per-send value; a resend replaces it, so an older code can no longer be consumed. */
+  nonce: string;
   expiresAt: Date;
   attempts: number;
   createdAt: Date;
 }
 
-export interface OtpRateDoc {
-  _id?: ObjectId;
-  phone: string;
-  ip: string;
-  createdAt: Date;
+export interface RateLimitDoc {
+  /** "phone:<10 digits>" or "ip:<address>". */
+  _id: string;
+  hits: { t: Date; id: string }[];
+  expiresAt: Date;
 }
 
 export interface SessionDoc {
@@ -45,6 +47,8 @@ export interface SessionDoc {
 }
 
 export interface SheetRow {
+  /** Unique per registration so the sheet can ignore a row it already has. */
+  id: string;
   registeredAt: string;
   name: string;
   phone: string;
@@ -64,7 +68,7 @@ export interface SheetQueueDoc {
 interface Collections {
   students: Collection<StudentDoc>;
   otpRequests: Collection<OtpRequestDoc>;
-  otpRate: Collection<OtpRateDoc>;
+  rateLimits: Collection<RateLimitDoc>;
   sessions: Collection<SessionDoc>;
   sheetQueue: Collection<SheetQueueDoc>;
 }
@@ -81,19 +85,17 @@ async function connect(): Promise<Collections> {
   const c: Collections = {
     students: db.collection<StudentDoc>("students"),
     otpRequests: db.collection<OtpRequestDoc>("otp_requests"),
-    otpRate: db.collection<OtpRateDoc>("otp_rate_log"),
+    rateLimits: db.collection<RateLimitDoc>("rate_limits"),
     sessions: db.collection<SessionDoc>("sessions"),
     sheetQueue: db.collection<SheetQueueDoc>("sheet_sync_queue"),
   };
   await Promise.all([
     c.students.createIndex({ phone: 1 }, { unique: true }),
     c.otpRequests.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    c.otpRequests.createIndex({ phone: 1, purpose: 1, createdAt: -1 }),
-    c.otpRate.createIndex({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 }),
-    c.otpRate.createIndex({ phone: 1, createdAt: -1 }),
-    c.otpRate.createIndex({ ip: 1, createdAt: -1 }),
+    c.otpRequests.createIndex({ phone: 1, purpose: 1 }, { unique: true, name: "phone_purpose_unique" }),
+    c.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     c.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    c.sheetQueue.createIndex({ createdAt: 1 }),
+    c.sheetQueue.createIndex({ lockedUntil: 1, createdAt: 1 }),
   ]);
   return c;
 }

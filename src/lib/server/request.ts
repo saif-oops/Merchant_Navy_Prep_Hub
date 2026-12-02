@@ -1,8 +1,17 @@
 import "server-only";
+import { isIP } from "node:net";
 import { NextResponse, type NextRequest } from "next/server";
 
-export function clientIp(req: NextRequest): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+/**
+ * Client IP from the hosting platform's trusted header (env TRUSTED_IP_HEADER) only.
+ * Returns null when the header is not configured or holds no valid IP.
+ */
+export function clientIp(req: NextRequest): string | null {
+  const header = process.env.TRUSTED_IP_HEADER?.trim();
+  if (!header) return null;
+  // A trusted platform header holds exactly one IP; lists (like X-Forwarded-For) can be spoofed, so they are ignored.
+  const value = req.headers.get(header)?.trim() ?? "";
+  return isIP(value) ? value : null;
 }
 
 export async function readJson(req: NextRequest): Promise<Record<string, unknown>> {

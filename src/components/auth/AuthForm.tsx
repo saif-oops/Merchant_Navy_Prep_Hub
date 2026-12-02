@@ -22,7 +22,6 @@ import {
   type StudentProfile,
 } from "@/lib/auth";
 import { cn } from "@/lib/format";
-import { site } from "@/lib/site";
 import { useAuth } from "./AuthProvider";
 import { OtpInput } from "./OtpInput";
 
@@ -105,6 +104,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
   const [form, setForm] = useState({ name: "", phone: "", email: "", course: "" as CourseValue | "" });
   const [otp, setOtp] = useState("");
   const [resendIn, setResendIn] = useState(0);
+  const [testCode, setTestCode] = useState(false);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -152,6 +152,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
       setErrors({ form: res.error });
       return;
     }
+    setTestCode(res.value.testCode);
     setOtp("");
     setStep("otp");
     setResendIn(RESEND_SECONDS);
@@ -164,7 +165,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
 
   async function verify(e?: FormEvent) {
     e?.preventDefault();
-    if (otp.length !== OTP_LENGTH) {
+    if (!new RegExp(`^\\d{${OTP_LENGTH}}$`).test(otp)) {
       setErrors({ otp: `Enter all ${OTP_LENGTH} digits of the OTP.` });
       return;
     }
@@ -190,6 +191,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
     const res = await authService.requestOtp(form.phone, purpose);
     setBusy(false);
     if (!res.ok) return setErrors({ form: res.error });
+    setTestCode(res.value.testCode);
     setOtp("");
     setErrors({});
     setResendIn(RESEND_SECONDS);
@@ -380,7 +382,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
             Enter the {OTP_LENGTH}-digit OTP sent to <strong className="text-ink">{masked}</strong>.
           </p>
 
-          {site.mode === "preview" && (
+          {testCode && (
             <p className="mt-4 flex items-start gap-2 rounded-xl border border-dashed border-steel/40 bg-ice p-3 text-sm text-ink-muted">
               <Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
               <span>
