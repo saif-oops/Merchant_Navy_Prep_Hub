@@ -1,7 +1,9 @@
 "use client";
 
+import { useRef } from "react";
 import { Send, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { STATUS_LABEL, STATUS_ORDER, countStatuses, type LocalAnswer } from "./exam-utils";
 
 export function SubmitDialog({
@@ -19,10 +21,12 @@ export function SubmitDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(boxRef, true);
   const rows = groups.map((g) => ({ label: g.label, total: g.qNos.length, counts: countStatuses(g.qNos, answers) }));
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-navy/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="submit-title">
-      <div data-testid="submit-dialog" className="glass max-h-[90vh] w-full max-w-3xl overflow-auto rounded-3xl bg-white/95 p-6 sm:p-8">
+      <div ref={boxRef} data-testid="submit-dialog" className="glass max-h-[90vh] w-full max-w-3xl overflow-auto rounded-3xl bg-white/95 p-6 sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <h2 id="submit-title" className="font-display text-2xl font-semibold text-ink">Submit the test?</h2>
           <button type="button" onClick={onCancel} className="rounded-full p-1.5 text-ink-muted hover:bg-ice" aria-label="Close" data-testid="submit-dialog-close">

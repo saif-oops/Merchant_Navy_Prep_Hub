@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { Info, Layers, ShoppingBag, Trash2, X } from "lucide-react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { formatInr } from "@/lib/format";
@@ -15,11 +16,13 @@ export function CartDrawer() {
   const { user } = useAuth();
   const loginHref = useLoginHref();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const { isOpen, close } = cart;
+  // Focus starts on the close button, stays inside the drawer, and returns to the cart button on close.
+  useFocusTrap(panelRef, isOpen, closeRef);
 
   useEffect(() => {
     if (!isOpen) return;
-    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -36,6 +39,7 @@ export function CartDrawer() {
     <div className="fixed inset-0 z-[70]">
       <button type="button" aria-label="Close cart" onClick={close} className="absolute inset-0 bg-navy/40 backdrop-blur-sm" />
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-title"

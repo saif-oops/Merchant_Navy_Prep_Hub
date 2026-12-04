@@ -136,10 +136,16 @@ export function HeaderNav({ items }: { items: NavItem[] }) {
 function HeaderNavView({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // Escape closes the menu and puts focus back on the menu button.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
@@ -178,6 +184,7 @@ function HeaderNavView({ items, pathname }: { items: NavItem[]; pathname: string
         <AccountMenu className="hidden sm:flex" />
         <CartButton />
         <button
+          ref={toggleRef}
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
