@@ -20,8 +20,10 @@ describe("exam patterns", () => {
     });
   }
 
-  it("Great Eastern stays a draft until its pattern arrives", () => {
-    expect(EXAM_DEFS.find((e) => e.slug === "great-eastern")?.pattern).toBeNull();
+  it("Great Eastern: written test only, 102 questions in 120 minutes, section times add up", () => {
+    const ge = EXAM_DEFS.find((e) => e.slug === "great-eastern")!.pattern!;
+    expect([ge.questions, ge.minutes, ge.negative]).toEqual([102, 120, 0.25]);
+    expect(ge.subjects.reduce((sum, [, , m]) => sum + (m ?? 0), 0)).toBe(ge.minutes);
   });
 
   it("the website shows the same numbers as the test engine", () => {

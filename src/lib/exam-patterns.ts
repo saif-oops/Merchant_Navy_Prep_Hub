@@ -25,8 +25,11 @@ export interface ExamPatternDef {
   /** Marks taken off for a wrong answer (0 = no negative marking). */
   negative: number;
   displayMode: DisplayMode;
-  /** [subject, question count]; the count is null when subjects are mixed through the paper. */
-  subjects: [string, number | null][];
+  /**
+   * [subject, question count, ideal minutes]; the count is null when subjects are mixed through the paper.
+   * Ideal minutes (optional) are the section times published for the exam; the report compares against them.
+   */
+  subjects: [string, number | null, number?][];
   cutoff: ExamCutoff | null;
 }
 
@@ -144,7 +147,28 @@ export const EXAM_DEFS: ExamDef[] = [
       cutoff: { text: "120+ marks", minPercent: 60, maxPercent: null, minMarks: 120, maxMarks: null },
     },
   },
-  { slug: "great-eastern", name: "Great Eastern", pattern: null },
+  {
+    slug: "great-eastern",
+    name: "Great Eastern",
+    // Written test of the GEIMS DNS entrance (Budding Mariners syllabus PDF, Dec 2026). The 72-question
+    // psychometric test has no right or wrong answers and is not part of the mock test.
+    pattern: {
+      minutes: 120,
+      questions: 102,
+      totalMarks: 102,
+      marksCorrect: 1,
+      negative: 0.25,
+      displayMode: "sectioned",
+      subjects: [
+        ["Logical Ability", 24, 35],
+        ["English", 25, 25],
+        ["Chemistry", 18, 15],
+        ["Physics", 15, 15],
+        ["Quantitative Ability", 20, 30],
+      ],
+      cutoff: null,
+    },
+  },
 ];
 
 export function examDef(slug: string): ExamDef | null {

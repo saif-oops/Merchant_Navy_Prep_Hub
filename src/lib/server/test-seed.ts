@@ -11,14 +11,14 @@ const cutoff = (text: string, c: Omit<ExpectedCutoff, "text">): ExpectedCutoff =
   ...c,
 });
 
-function sectionsOf(list: [string, number | null][], marksCorrect: number, negativeMarks: number): TestSection[] {
-  return list.map(([subject, questions], i) => ({
+function sectionsOf(list: [string, number | null, number?][], marksCorrect: number, negativeMarks: number): TestSection[] {
+  return list.map(([subject, questions, minutes], i) => ({
     order: i + 1,
     subject,
     questions,
     marksCorrect,
     negativeMarks,
-    idealTimeMinutes: null,
+    idealTimeMinutes: minutes ?? null,
   }));
 }
 
@@ -202,4 +202,37 @@ export async function seedTests(c: Collections): Promise<void> {
       })),
     ),
   ]);
+  await activateNewPatterns(c);
+}
+
+/**
+ * An exam saved as a draft (no pattern yet) whose pattern has since been added to exam-patterns.ts:
+ * fill in the exam and its still-draft tests. Edited or published documents are never touched.
+ */
+async function activateNewPatterns(c: Collections): Promise<void> {
+  const drafts = await c.exams.find({ status: "draft" }, { projection: { slug: 1 } }).toArray();
+  for (const { slug } of drafts) {
+    const exam = EXAMS.find((e) => e.slug === slug && e.status === "active");
+    if (!exam) continue;
+    await c.exams.updateOne({ slug, status: "draft" }, { $set: { ...exam } });
+    const tests = TESTS.filter((t) => t.examSlug === slug);
+    if (!tests.length) continue;
+    await c.tests.bulkWrite(
+      tests.map((t) => ({
+        updateOne: {
+          filter: { code: t.code, status: "draft" },
+          update: {
+            $set: {
+              totalQuestions: t.totalQuestions,
+              durationMinutes: t.durationMinutes,
+              totalMarks: t.totalMarks,
+              displayMode: t.displayMode,
+              sections: t.sections,
+              instructions: t.instructions,
+            },
+          },
+        },
+      })),
+    );
+  }
 }
