@@ -1,6 +1,7 @@
 import "server-only";
 import type { Collections } from "./db";
 import type { ExamDoc, QuestionDoc, TestDoc } from "./test-models";
+import { EXAM_DEFS, type ExamDef } from "@/lib/exam-patterns";
 import type { DisplayMode, ExpectedCutoff, OptionKey, TestSection } from "@/lib/test-types";
 
 /* Exam patterns as given by the owner. Editable later in admin; seeding never overwrites existing documents. */
@@ -21,68 +22,41 @@ function sectionsOf(list: [string, number | null][], marksCorrect: number, negat
   }));
 }
 
-function exam(
-  slug: string,
-  name: string,
-  durationMinutes: number,
-  totalQuestions: number,
-  totalMarks: number,
-  defaultMarks: number,
-  defaultNegative: number,
-  displayMode: DisplayMode,
-  subjects: [string, number | null][],
-  expectedCutoff: ExpectedCutoff,
-): ExamDoc {
+function exam(def: ExamDef): ExamDoc {
+  const p = def.pattern;
+  if (!p) {
+    return {
+      slug: def.slug,
+      name: def.name,
+      status: "draft",
+      durationMinutes: null,
+      totalQuestions: null,
+      totalMarks: null,
+      defaultMarks: null,
+      defaultNegative: null,
+      displayMode: null,
+      expectedCutoff: null,
+      sections: [],
+    };
+  }
+  const { text, ...range } = p.cutoff ?? { text: "", minPercent: null, maxPercent: null, minMarks: null, maxMarks: null };
   return {
-    slug,
-    name,
+    slug: def.slug,
+    name: def.name,
     status: "active",
-    durationMinutes,
-    totalQuestions,
-    totalMarks,
-    defaultMarks,
-    defaultNegative,
-    displayMode,
-    expectedCutoff,
-    sections: sectionsOf(subjects, defaultMarks, defaultNegative),
+    durationMinutes: p.minutes,
+    totalQuestions: p.questions,
+    totalMarks: p.totalMarks,
+    defaultMarks: p.marksCorrect,
+    defaultNegative: p.negative,
+    displayMode: p.displayMode,
+    expectedCutoff: p.cutoff ? cutoff(text, range) : null,
+    sections: sectionsOf(p.subjects, p.marksCorrect, p.negative),
   };
 }
 
-const mixed = (...subjects: string[]): [string, null][] => subjects.map((s) => [s, null]);
-
-export const EXAMS: ExamDoc[] = [
-  exam("imu-cet", "IMU-CET", 180, 200, 200, 1, 0.25, "sectioned",
-    [["Physics", 50], ["Maths", 50], ["English", 40], ["General Knowledge", 20], ["Quant & Reasoning", 20], ["Chemistry", 20]],
-    cutoff("60-65% (120-130 marks)", { minPercent: 60, maxPercent: 65, minMarks: 120, maxMarks: 130 })),
-  exam("fleet", "Fleet", 30, 50, 100, 2, 0, "mixed",
-    mixed("Physics", "Chemistry", "Maths", "English", "Geography", "General Awareness", "Static GK"),
-    cutoff("75%", { minPercent: 75, maxPercent: null, minMarks: 75, maxMarks: null })),
-  exam("msc", "MSC", 90, 50, 50, 1, 0, "sectioned",
-    [["English", 15], ["Physics", 13], ["Maths", 12], ["General Knowledge", 10]],
-    cutoff("47-49 marks", { minPercent: 94, maxPercent: 98, minMarks: 47, maxMarks: 49 })),
-  exam("anglo-eastern", "Anglo-Eastern", 120, 100, 100, 1, 0.33, "mixed",
-    mixed("Physics", "Chemistry", "Maths", "Geography", "English", "Quant"),
-    cutoff("60+ marks", { minPercent: 60, maxPercent: null, minMarks: 60, maxMarks: null })),
-  exam("torm", "TORM", 12, 50, 50, 1, 0, "sectioned", [["Reasoning", 50]],
-    cutoff("45+ marks", { minPercent: 90, maxPercent: null, minMarks: 45, maxMarks: null })),
-  exam("synergy", "Synergy", 180, 200, 200, 1, 0.25, "sectioned",
-    [["Physics", 34], ["Maths", 33], ["Chemistry", 33], ["Numerical Reasoning & DI", 25], ["Verbal Reasoning", 25],
-      ["Non-verbal Reasoning", 25], ["English", 25]],
-    cutoff("120+ marks", { minPercent: 60, maxPercent: null, minMarks: 120, maxMarks: null })),
-  {
-    slug: "great-eastern",
-    name: "Great Eastern",
-    status: "draft",
-    durationMinutes: null,
-    totalQuestions: null,
-    totalMarks: null,
-    defaultMarks: null,
-    defaultNegative: null,
-    displayMode: null,
-    expectedCutoff: null,
-    sections: [],
-  },
-];
+/** Patterns come from src/lib/exam-patterns.ts, the single source shared with the marketing pages. */
+export const EXAMS: ExamDoc[] = EXAM_DEFS.map(exam);
 
 export function instructionsFor(t: Pick<TestDoc, "totalQuestions" | "durationMinutes" | "displayMode" | "attemptsAllowed">): string[] {
   return [
@@ -201,7 +175,7 @@ const DEMOS = [
       ["Maths", "$\\sin 90^\\circ$ equals", ["$0$", "$\\frac{1}{2}$", "$1$", "Not defined"], "C", "$\\sin 90^\\circ = 1$."],
     ]),
   demoTest("DEMO-MIXED", "Demo: Mixed Mock Test", 3, "mixed",
-    sectionsOf(mixed("Physics", "Maths", "English", "General Knowledge"), 2, 0), [
+    sectionsOf([["Physics", null], ["Maths", null], ["English", null], ["General Knowledge", null]], 2, 0), [
       ["Physics", "Sound travels fastest through", ["Air", "Water", "Steel", "Vacuum"], "C", "Sound is fastest in solids."],
       ["Maths", "$2^5$ equals", ["10", "16", "32", "64"], "C", "$2^5 = 32$."],
       ["English", "Choose the correct spelling.", ["Recieve", "Receive", "Receeve", "Receve"], "B", "'i' before 'e' except after 'c'."],

@@ -20,6 +20,7 @@ import type {
   Update,
   Video,
 } from "./types";
+import { EXAM_DEFS, markingText } from "./exam-patterns";
 
 export const companies: Company[] = [
   { slug: "anglo-eastern", name: "Anglo-Eastern", officialUrl: "https://www.aema.edu.in/", logo: "/images/companies/anglo-eastern-mark.png" },
@@ -58,80 +59,20 @@ export const courses: Course[] = [
   },
 ];
 
-const mixed = (...names: string[]) => names.map((name) => ({ name, questions: null }));
-
-/** Exam patterns given by the business owner (December 2026). Great Eastern is still to come. */
-const patterns: Record<string, ExamPattern | null> = {
-  "imu-cet": {
-    questions: 200,
-    minutes: 180,
-    totalMarks: 200,
-    marking: "+1 for a correct answer, −0.25 for a wrong one",
-    sections: [
-      { name: "Physics", questions: 50 },
-      { name: "Mathematics", questions: 50 },
-      { name: "English", questions: 40 },
-      { name: "General Knowledge", questions: 20 },
-      { name: "Quantitative Aptitude & Reasoning", questions: 20 },
-      { name: "Chemistry", questions: 20 },
-    ],
-    cutoff: "120 to 130 marks (60–65%)",
-  },
-  fleet: {
-    questions: 50,
-    minutes: 30,
-    totalMarks: 100,
-    marking: "+2 for a correct answer, no negative marking",
-    sections: mixed("Physics", "Chemistry", "Mathematics", "English", "Geography", "General Awareness", "Static GK"),
-    cutoff: "75%",
-  },
-  msc: {
-    questions: 50,
-    minutes: 90,
-    totalMarks: 50,
-    marking: "+1 for a correct answer, no negative marking",
-    sections: [
-      { name: "English", questions: 15 },
-      { name: "Physics", questions: 13 },
-      { name: "Mathematics", questions: 12 },
-      { name: "General Knowledge", questions: 10 },
-    ],
-    cutoff: "47 to 49 marks",
-  },
-  "anglo-eastern": {
-    questions: 100,
-    minutes: 120,
-    totalMarks: 100,
-    marking: "+1 for a correct answer, −0.33 for a wrong one",
-    sections: mixed("Physics", "Chemistry", "Mathematics", "Geography", "English", "Quantitative Aptitude"),
-    cutoff: "60+ marks",
-  },
-  torm: {
-    questions: 50,
-    minutes: 12,
-    totalMarks: 50,
-    marking: "+1 for a correct answer, no negative marking",
-    sections: [{ name: "Reasoning", questions: 50 }],
-    cutoff: "45+ marks",
-  },
-  synergy: {
-    questions: 200,
-    minutes: 180,
-    totalMarks: 200,
-    marking: "+1 for a correct answer, −0.25 for a wrong one",
-    sections: [
-      { name: "Physics", questions: 34 },
-      { name: "Mathematics", questions: 33 },
-      { name: "Chemistry", questions: 33 },
-      { name: "Numerical Reasoning & Data Interpretation", questions: 25 },
-      { name: "Verbal Reasoning", questions: 25 },
-      { name: "Non-verbal Reasoning", questions: 25 },
-      { name: "English", questions: 25 },
-    ],
-    cutoff: "120+ marks",
-  },
-  "great-eastern": null,
-};
+/** Exam patterns for the marketing pages, from the single source in src/lib/exam-patterns.ts. */
+const patterns: Record<string, ExamPattern | null> = Object.fromEntries(
+  EXAM_DEFS.map(({ slug, pattern: p }) => [
+    slug,
+    p && {
+      questions: p.questions,
+      minutes: p.minutes,
+      totalMarks: p.totalMarks,
+      marking: markingText(p),
+      sections: p.subjects.map(([name, questions]) => ({ name, questions })),
+      cutoff: p.cutoff?.text ?? null,
+    },
+  ]),
+);
 const patternStatusOf = (slug: string): PatternStatus => (patterns[slug] ? "verified" : "verification-pending");
 
 export const exams: Exam[] = [
