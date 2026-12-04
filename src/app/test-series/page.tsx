@@ -65,7 +65,7 @@ export default async function TestSeriesPage() {
                 {all.map((p) => (
                   <tr key={p.slug}>
                     <td className="px-5 py-3">
-                      <Link href={`/study-material/${p.slug}`} className="hover:text-brand hover:underline">{p.title}</Link>
+                      <Link href={`/test-series/${p.slug}`} className="hover:text-brand hover:underline">{p.title}</Link>
                     </td>
                     <td className="px-5 py-3 text-center tabular-nums">{p.testsCount}</td>
                     <td className="px-5 py-3 text-right font-semibold tabular-nums text-ink">{formatInr(p.priceInr)}</td>

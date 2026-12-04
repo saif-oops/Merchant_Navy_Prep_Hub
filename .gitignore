@@ -48,3 +48,6 @@ credentials.json
 
 # keep the documented env template in git
 !.env.example
+
+# stray copies of connection strings
+MONGO_URL=*

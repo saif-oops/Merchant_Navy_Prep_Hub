@@ -18,6 +18,8 @@ import type { AnswerDoc, AttemptDoc, AttemptResult, QuestionDoc, QuestionResult,
 
 /** In-flight saves that arrive just after the deadline are still applied (times are clamped). */
 export const SAVE_GRACE_MS = 10_000;
+/** Browser timestamps follow the server clock; allow this much drift at the deadline. */
+const CLOCK_DRIFT_MS = 2_000;
 const MAX_VISITS_PER_QUESTION = 300;
 
 export const demoTestsEnabled = () => process.env.DEMO_TESTS === "true";
@@ -314,7 +316,13 @@ export async function applySave(a: AttemptDoc, raw: unknown): Promise<AttemptDoc
     const max = Math.min(now, a.deadlineAt.getTime());
     const answers = new Map(a.answers.map((x) => [x.qNo, { ...x, visits: [...x.visits] }]));
 
+    // A change made after time ran out is ignored (small allowance for clock drift), not moved back to the deadline.
+    const latest = a.deadlineAt.getTime() + CLOCK_DRIFT_MS;
     const sorted = changes
+      .filter((c) => {
+        const raw = typeof c?.changedAt === "string" ? Date.parse(c.changedAt) : NaN;
+        return Number.isFinite(raw) && raw <= latest;
+      })
       .map((c) => ({ c, t: parseTime(c?.changedAt, min, max) }))
       .filter((x): x is { c: NonNullable<typeof x.c>; t: number } => x.t !== null)
       .sort((x, y) => x.t - y.t);

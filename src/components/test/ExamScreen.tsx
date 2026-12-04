@@ -7,7 +7,7 @@ import { Pill } from "@/components/ui/primitives";
 import { cn } from "@/lib/format";
 import { OPTION_KEYS, type AttemptView, type OptionKey, type ResultSummary, type ViolationResponse, type ViolationType } from "@/lib/test-types";
 import { exitFullScreen, useAntiCheat } from "./anti-cheat";
-import { AttemptSync, readBackup, type SaveStatus } from "./attempt-sync";
+import { AttemptSync, SubmitLoggedOutError, readBackup, type SaveStatus } from "./attempt-sync";
 import { Watermark } from "./Watermark";
 import { fmt2, formatClock, groupsOf, type LocalAnswer } from "./exam-utils";
 import { Palette } from "./Palette";
@@ -92,7 +92,9 @@ export function ExamScreen({
         const result = await sync.submit(reason);
         exitFullScreen();
         onResult(result);
-      } catch {
+      } catch (e) {
+        // Logged out: AttemptSync has already sent the student to the login page; the server submits at the deadline.
+        if (e instanceof SubmitLoggedOutError) return;
         setSubmitError("Could not submit. Check your internet; we will keep trying.");
         setSubmitting(reason === "time-up" ? "time-up" : null);
         if (reason === "time-up") setTimeout(() => void submitRef.current("time-up"), 5000);
@@ -155,7 +157,7 @@ export function ExamScreen({
   };
   const change = (selected: OptionKey | null, marked: boolean) => {
     setAnswers((prev) => ({ ...prev, [current]: { ...prev[current], selected, marked, visited: true } }));
-    sync.record({ qNo: current, selected, markedForReview: marked, changedAt: new Date().toISOString() });
+    sync.record({ qNo: current, selected, markedForReview: marked, changedAt: new Date(Date.now() + sync.offsetMs).toISOString() });
   };
   const idx = order.indexOf(current);
   const next = () => idx < order.length - 1 && go(order[idx + 1]);
@@ -198,7 +200,7 @@ export function ExamScreen({
     [view.id, sync, onResult, onLoggedOut],
   );
 
-  const guard = useAntiCheat({ active: !ended && !dialog, onViolation: (t) => void reportViolation(t) });
+  const guard = useAntiCheat({ active: !ended, onViolation: (t) => void reportViolation(t) });
   const hideQuestions = guard.away || guard.shield || watermarkMissing;
 
   return (

@@ -38,9 +38,21 @@ export function enterFullScreen(): void {
   if (!fullScreenRequired() || document.fullscreenElement) return;
   const request = document.documentElement.requestFullscreen?.();
   if (!request) return markFullScreenUnavailable();
-  request.catch(() => markFullScreenUnavailable());
+  // Once the browser grants full screen it works here, even if the student presses Esc straight away.
+  let granted = false;
+  const onChange = () => {
+    if (document.fullscreenElement) granted = true;
+  };
+  document.addEventListener("fullscreenchange", onChange);
+  request.then(
+    () => {
+      granted = true;
+    },
+    () => markFullScreenUnavailable(),
+  );
   setTimeout(() => {
-    if (!document.fullscreenElement) markFullScreenUnavailable();
+    document.removeEventListener("fullscreenchange", onChange);
+    if (!granted && !document.fullscreenElement) markFullScreenUnavailable();
   }, FULL_SCREEN_TIMEOUT_MS);
 }
 
@@ -74,7 +86,7 @@ export interface AntiCheatState {
 
 /**
  * Anti-cheating measures for the test screen. Events are reported through `onViolation` while `active` is true
- * (pass false while the submit dialog is open or the test is ending). Copy, paste, selection, right-click and
+ * (pass false once the test is ending). Copy, paste, selection, right-click and
  * common shortcuts are blocked only while this hook is mounted.
  */
 export function useAntiCheat({ active, onViolation }: { active: boolean; onViolation: (type: ViolationType) => void }): AntiCheatState {
@@ -186,6 +198,33 @@ export function useAntiCheat({ active, onViolation }: { active: boolean; onViola
       for (const t of ["copy", "cut", "paste", "dragstart", "selectstart"]) document.removeEventListener(t, block, true);
     };
   }, [requireFs]);
+
+  // Keep the screen awake during the test, so a phone locking itself is not counted as leaving.
+  useEffect(() => {
+    type WakeLock = { release: () => Promise<void> };
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<WakeLock> } };
+    if (!nav.wakeLock) return;
+    let lock: WakeLock | null = null;
+    let done = false;
+    const acquire = () => {
+      if (done || document.visibilityState !== "visible") return;
+      nav.wakeLock!
+        .request("screen")
+        .then((l) => {
+          if (done) void l.release().catch(() => {});
+          else lock = l;
+        })
+        .catch(() => {});
+    };
+    acquire();
+    // The browser drops the lock when the page is hidden; take it again on return.
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      done = true;
+      document.removeEventListener("visibilitychange", acquire);
+      void lock?.release().catch(() => {});
+    };
+  }, []);
 
   const returnToFullScreen = useCallback(() => enterFullScreen(), []);
 

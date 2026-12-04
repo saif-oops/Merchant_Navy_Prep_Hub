@@ -21,8 +21,8 @@ const PRINT_CSS = `
   body > *:not(main):not([aria-hidden="true"]) { display: none !important; }
   .no-print, .report-review { display: none !important; }
   .report-shell { padding: 0 !important; max-width: none !important; }
-  .report-sheet { break-after: page; break-inside: avoid-page; box-shadow: none !important; border-radius: 0 !important; }
-  .report-sheet:last-of-type { break-after: auto; }
+  .report-sheet { break-inside: avoid-page; box-shadow: none !important; border-radius: 0 !important; }
+  .report-sheet + .report-sheet { break-before: page; }
 }`;
 
 type State = { kind: "loading" } | { kind: "error"; text: string } | { kind: "ready"; report: ReportData };

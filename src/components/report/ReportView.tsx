@@ -264,7 +264,7 @@ function LockedTime({ r, longTest }: { r: ReportData; longTest: boolean }) {
         Time Management Analysis
       </Band>
       <div className="relative overflow-hidden rounded-2xl p-5 ring-1 ring-line">
-        <div className="grid items-start gap-6 md:grid-cols-[260px_1fr]">
+        <div className="grid items-start gap-6 md:grid-cols-[260px_1fr] print:grid-cols-[260px_1fr]">
           {/* Decorative placeholder only: the real time split is not sent for free reports. */}
           <svg viewBox="0 0 260 260" className="mx-auto w-full max-w-[220px] blur-[3px]" aria-hidden>
             {[
@@ -337,13 +337,13 @@ function PageTwo({ r, longTest }: { r: ReportData; longTest: boolean }) {
     <>
       <div className="space-y-4">
         <Band icon={Clock}>Time Management Analysis</Band>
-        <div className="grid items-center gap-6 rounded-2xl p-5 ring-1 ring-line md:grid-cols-[260px_1fr]">
+        <div className="grid items-center gap-6 rounded-2xl p-5 ring-1 ring-line md:grid-cols-[260px_1fr] print:grid-cols-[260px_1fr]">
           <Donut slices={timeSlices(r.time.rows, r.time.unusedSeconds ?? 0, longTest)} centerTop={totalLabel} centerBottom="Total Duration" />
           <TimeTable r={r} rows={r.time.rows} longTest={longTest} />
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 print:grid-cols-2">
         <div className="space-y-4">
           <Band icon={BarChart3}>Marks vs Minute</Band>
           <Table head={[`Subject`, longTest ? "Time (min)" : "Time", "Marks", "Marks / Min"]}>
@@ -367,7 +367,7 @@ function PageTwo({ r, longTest }: { r: ReportData; longTest: boolean }) {
 
       <div className="space-y-4">
         <Band icon={Lightbulb}>Key Takeaways &amp; Recommendations for Improvement</Band>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
           <div className="rounded-2xl bg-red-50/70 p-5 ring-1 ring-red-100">
             <p className="flex items-center gap-2 font-display text-lg font-semibold text-red-700">
               <Target className="size-5" aria-hidden />
@@ -414,7 +414,7 @@ function PageThree({ r }: { r: ReportData }) {
             yTitle="Accuracy (%)"
             xTitle="Time interval"
           />
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-3 print:grid-cols-3">
             {[
               { icon: Crosshair, label: "Average Accuracy", value: `${n2(acc.average)}%`, sub: "" },
               { icon: TrendingUp, label: "Lowest Accuracy", value: acc.lowest ? `${n2(acc.lowest.accuracy!)}%` : "–", sub: acc.lowest?.label ?? "" },
@@ -435,7 +435,7 @@ function PageThree({ r }: { r: ReportData }) {
 
       <div className="space-y-4">
         <Band icon={BarChart3}>Historical Performance &amp; Growth Tracking</Band>
-        <div className="grid gap-4 rounded-2xl p-4 ring-1 ring-line lg:grid-cols-[1fr_260px]">
+        <div className="grid gap-4 rounded-2xl p-4 ring-1 ring-line lg:grid-cols-[1fr_260px] print:grid-cols-[1fr_260px]">
           <LineChart
             points={hist.points.map((p) => ({ label: p.label, value: p.marks, caption: n2(p.marks) }))}
             min={histMin}
@@ -469,7 +469,7 @@ function PageThree({ r }: { r: ReportData }) {
 
       <div className="space-y-4">
         <Band icon={Crosshair}>Master Strategy – Recommended Action Plan</Band>
-        <div className="grid gap-5 rounded-2xl p-5 ring-1 ring-line md:grid-cols-2" data-testid="report-strategy">
+        <div className="grid gap-5 rounded-2xl p-5 ring-1 ring-line md:grid-cols-2 print:grid-cols-2" data-testid="report-strategy">
           <div className="space-y-3 text-sm text-ink">
             {f.strategy.cutoffGap !== null && (
               <p className="flex items-start gap-2">
@@ -540,7 +540,7 @@ function Review({ r }: { r: ReportData }) {
               <RichText text={q.text} testCode={r.testCode} />
             </div>
             {q.image && <MediaImage testCode={r.testCode} file={q.image} className="mt-3" />}
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 print:grid-cols-2">
               {OPTION_KEYS.map((k) => {
                 const correct = k === q.correctOption;
                 const chosen = k === q.selected;
@@ -597,7 +597,7 @@ export function ReportView({ r }: { r: ReportData }) {
             </p>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:grid-cols-4">
           <StatCard icon={Trophy} label="Final Score" value={<>{n2(r.overall.marks)}<span className="text-lg text-ink-muted"> / {n2(r.totalMarks)}</span></>} testId="report-score" />
           <StatCard icon={Percent} label="Percentage" value={`${n2(r.overall.percentage)}%`} note="this is not percentile" testId="report-percentage" />
           <StatCard icon={Crosshair} label="Accuracy" value={`${n2(r.overall.accuracy)}%`} testId="report-accuracy" />

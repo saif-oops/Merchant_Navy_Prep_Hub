@@ -11,6 +11,13 @@ const backupKey = (id: string) => `mnph-attempt:${id}`;
 const nowIso = () => new Date().toISOString();
 const rid = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
 
+/** Thrown by submit() when the login has expired; the caller should stop retrying. */
+export class SubmitLoggedOutError extends Error {
+  constructor() {
+    super("logged-out");
+  }
+}
+
 export function readBackup(id: string): Backup | null {
   try {
     const raw = localStorage.getItem(backupKey(id));
@@ -148,6 +155,10 @@ export class AttemptSync {
       body: JSON.stringify({ ...this.payload(), reason }),
       signal: AbortSignal.timeout(20_000),
     });
+    if (res.status === 401) {
+      this.end("logged-out");
+      throw new SubmitLoggedOutError();
+    }
     const data = (await res.json()) as { ok: boolean; value?: ResultSummary };
     if (!res.ok || !data.ok || !data.value) throw new Error("submit failed");
     this.stop();
