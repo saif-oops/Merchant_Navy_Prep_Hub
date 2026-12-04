@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GuideTemplate } from "@/components/GuideTemplate";
-import { getCompanies, getCompany, getFreeTestsForExam, getProductsForExam } from "@/lib/data";
+import { getCompanies, getCompany, getExam, getFreeTestsForExam, getProductsForExam } from "@/lib/data";
 
 export async function generateStaticParams() {
   return (await getCompanies()).map((c) => ({ slug: c.slug }));
@@ -16,7 +16,11 @@ export default async function SponsorshipPage({ params }: PageProps<"/sponsorshi
   const company = await getCompany((await params).slug);
   if (!company) notFound();
 
-  const [freeTests, products] = await Promise.all([getFreeTestsForExam(company.slug), getProductsForExam(company.slug)]);
+  const [freeTests, products, exam] = await Promise.all([
+    getFreeTestsForExam(company.slug),
+    getProductsForExam(company.slug),
+    getExam(company.slug),
+  ]);
 
   return (
     <GuideTemplate
@@ -27,6 +31,8 @@ export default async function SponsorshipPage({ params }: PageProps<"/sponsorshi
       logo={company.logo ? { src: company.logo, alt: `${company.name} logo` } : null}
       freeTests={freeTests}
       products={products}
+      pattern={exam?.pattern}
+      patternName={`${company.name} selection test`}
     >
       <p>
         {company.name} is named here only to describe its selection test. Merchant Navy Prep Hub is not affiliated with{" "}

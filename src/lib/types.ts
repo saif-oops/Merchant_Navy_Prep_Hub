@@ -29,8 +29,23 @@ export interface Course {
   summary: string;
 }
 
+/** Exam pattern as given by the business owner. */
+export interface ExamPattern {
+  questions: number;
+  minutes: number;
+  totalMarks: number;
+  /** e.g. "+1 for a correct answer, −0.25 for a wrong one". */
+  marking: string;
+  /** Subjects with their question counts; `questions` is null when the subjects are mixed through the paper. */
+  sections: { name: string; questions: number | null }[];
+  /** Expected cut-off in words, e.g. "120 to 130 marks (60–65%)". */
+  cutoff: string | null;
+}
+
 export interface Exam {
   slug: string;
+  /** Null until the pattern is known. */
+  pattern: ExamPattern | null;
   name: string;
   /** Organisation that conducts the exam. */
   conductedBy: string;
@@ -118,12 +133,6 @@ export interface BlogPost {
   /** ISO date of publication. */
   publishedOn: string | null;
   body: string[];
-}
-
-export interface PolicyOutline {
-  slug: string;
-  title: string;
-  covers: string[];
 }
 
 export type VideoStatus = "coming-soon" | "published";

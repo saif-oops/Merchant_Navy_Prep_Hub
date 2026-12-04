@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { ExamPatternCard } from "@/components/ExamPatternCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { Breadcrumb, Container, Fact, LogoPlate, Notice, PageHero, TO_BE_ANNOUNCED, panel } from "@/components/ui/primitives";
 import { getExam, getFreeTestsForExam, getIncludedProducts, getProduct, getProducts } from "@/lib/data";
@@ -100,7 +101,9 @@ export default async function ProductPage({ params }: PageProps<"/test-series/[s
             </section>
           )}
 
-          {exam && (
+          {exam?.pattern && <ExamPatternCard name={exam.name} pattern={exam.pattern} />}
+
+          {exam && !exam.pattern && (
             <Notice title="About the exam pattern">
               <p>
                 These tests are modelled on publicly available information about the {exam.name}. We are verifying the

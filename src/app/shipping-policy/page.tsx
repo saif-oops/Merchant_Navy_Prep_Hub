@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
-import { PolicyPage } from "@/components/PolicyPage";
+import { PolicyPage, policyMetadata } from "@/components/PolicyPage";
 
-export const metadata: Metadata = { title: "Shipping & Delivery Policy" };
+export const metadata = policyMetadata("shipping-policy");
 
 export default function Page() {
   return <PolicyPage slug="shipping-policy" />;

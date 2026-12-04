@@ -16,8 +16,8 @@ export const site = {
   mode: (process.env.NEXT_PUBLIC_SITE_MODE === "live" ? "live" : "preview") as SiteMode,
   copyrightYear: 2026,
   contact: {
-    email: null as string | null,
-    phone: null as string | null,
+    email: "merchantnavyprephub@gmail.com" as string | null,
+    phone: "+91 92351 09357" as string | null,
     whatsapp: null as string | null,
     address: null as string | null,
   },
@@ -30,6 +30,10 @@ export const site = {
   disclaimer:
     "Merchant Navy Prep Hub is an independent preparation platform. It is not affiliated with the Indian Maritime University, the Directorate General of Shipping or any shipping company named on this site. Logos are trademarks of their respective owners and are shown only to identify the exam each test prepares for. Always confirm dates and eligibility on official websites.",
 };
+
+export const mailtoHref = (email: string) => `mailto:${email}`;
+/** tel: link from a display number such as "+91 92351 09357". */
+export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 export interface NavItem {
   label: string;

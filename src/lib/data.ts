@@ -15,7 +15,6 @@ import type {
   FreeTest,
   FreeTestView,
   PlannedBook,
-  PolicyOutline,
   Product,
   ProductView,
   Update,
@@ -157,11 +156,6 @@ export async function getExam(slug: string): Promise<Exam | null> {
   return sample.exams.find((e) => e.slug === slug) ?? null;
 }
 
-export async function getPolicy(slug: string): Promise<PolicyOutline> {
-  const policy = sample.policies.find((p) => p.slug === slug);
-  if (!policy) throw new Error(`Unknown policy ${slug}`);
-  return policy;
-}
 
 export async function getVideos(): Promise<Video[]> {
   return sample.videos;

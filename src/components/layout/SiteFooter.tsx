@@ -1,35 +1,47 @@
 import Link from "next/link";
-import { ArrowUpRight, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/primitives";
-import { footerNav, site } from "@/lib/site";
+import { footerNav, mailtoHref, site, telHref } from "@/lib/site";
 import { Logo } from "./SiteHeader";
 
 const socialLabels = { youtube: "YouTube", instagram: "Instagram", telegram: "Telegram" } as const;
 
+const legalLinks = [
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
+  { label: "Refunds", href: "/refund-policy" },
+  { label: "Disclaimer", href: "/disclaimer" },
+];
+
 export function SiteFooter() {
   const socials = (Object.keys(site.social) as (keyof typeof site.social)[]).filter((k) => site.social[k]);
-  const { email, phone, whatsapp, address } = site.contact;
+  const { email, phone, whatsapp } = site.contact;
   const contact = [
-    email && { icon: Mail, text: email },
-    phone && { icon: Phone, text: phone },
-    whatsapp && { icon: MessageCircle, text: whatsapp },
-    address && { icon: MapPin, text: address },
-  ].filter(Boolean) as { icon: typeof Mail; text: string }[];
+    email && { icon: Mail, label: "Email", text: email, href: mailtoHref(email) },
+    phone && { icon: Phone, label: "Call", text: phone, href: telHref(phone) },
+    whatsapp && { icon: MessageCircle, label: "WhatsApp", text: whatsapp, href: `https://wa.me/${whatsapp.replace(/\D/g, "")}` },
+  ].filter(Boolean) as { icon: typeof Mail; label: string; text: string; href: string }[];
 
   return (
     <footer className="relative overflow-hidden border-t border-line bg-surface-2">
-      <Container className="pt-16 pb-10">
+      <Container className="pt-16 pb-8">
         <div className="gloss-navy sheen relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[2rem] p-8 sm:flex-row sm:items-center sm:p-10">
           <div className="orb absolute -right-10 -bottom-20 size-56 rounded-full opacity-60" aria-hidden />
           <div className="relative">
             <p className="max-w-xl font-display text-2xl font-semibold text-white sm:text-3xl">
-              Prepare with our study material. Our IMU-CET book is launching soon.
+              Start with a free mock test. See exactly where you stand.
             </p>
+            <p className="mt-2 text-sm text-ice/80">IMU-CET and sponsorship test series, with detailed reports. Our IMU-CET book is launching soon.</p>
           </div>
-          <ButtonLink href="/study-material" variant="white" size="lg" className="relative">
-            Explore study material <ArrowUpRight className="size-4" aria-hidden />
-          </ButtonLink>
+          <div className="relative flex flex-wrap gap-3">
+            <ButtonLink href="/mock-tests" variant="white" size="lg">
+              Free mock test <ArrowUpRight className="size-4" aria-hidden />
+            </ButtonLink>
+            <ButtonLink href="/test-series" variant="glass" size="lg">
+              Test series
+            </ButtonLink>
+          </div>
         </div>
 
         <div className="mt-14 grid gap-12 lg:grid-cols-[1.1fr_2fr]">
@@ -38,24 +50,27 @@ export function SiteFooter() {
               <Logo height={52} />
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-muted">
-              Study material, our IMU-CET book and guidance for India&apos;s Merchant Navy aspirants.
+              Mock tests, study material, admission updates and guidance for India&apos;s Merchant Navy aspirants.
             </p>
-            <div className="mt-4 text-sm text-ink-muted">
-              {contact.length > 0 ? (
-                <ul className="space-y-1.5">
-                  {contact.map(({ icon: Icon, text }) => (
-                    <li key={text} className="flex items-center gap-2">
-                      <Icon className="size-4 text-brand" aria-hidden />
-                      {text}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Contact details will be published before launch.</p>
-              )}
-            </div>
+            {contact.length > 0 && (
+              <ul className="mt-6 space-y-3">
+                {contact.map(({ icon: Icon, label, text, href }) => (
+                  <li key={label}>
+                    <a href={href} className="group inline-flex items-center gap-3 text-sm">
+                      <span className="flex size-9 items-center justify-center rounded-full bg-white text-brand ring-1 ring-line transition-colors group-hover:bg-brand group-hover:text-white">
+                        <Icon className="size-4" aria-hidden />
+                      </span>
+                      <span>
+                        <span className="block text-xs text-ink-muted">{label}</span>
+                        <span className="font-semibold text-ink group-hover:text-brand">{text}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             {socials.length > 0 && (
-              <ul className="mt-4 flex gap-4">
+              <ul className="mt-5 flex gap-4">
                 {socials.map((key) => (
                   <li key={key}>
                     <a href={site.social[key] ?? undefined} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-ink hover:text-brand">
@@ -70,11 +85,11 @@ export function SiteFooter() {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
             {footerNav.map((group) => (
               <nav key={group.title} aria-label={group.title}>
-                <h2 className="font-display text-sm font-semibold text-ink">{group.title}</h2>
+                <h2 className="font-display text-sm font-semibold tracking-wide text-ink uppercase">{group.title}</h2>
                 <ul className="mt-4 space-y-2.5 text-sm">
                   {group.links.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="text-ink-muted transition-colors hover:text-ink">
+                      <Link href={link.href} className="text-ink-muted transition-colors hover:text-brand">
                         {link.label}
                       </Link>
                     </li>
@@ -86,9 +101,20 @@ export function SiteFooter() {
         </div>
 
         <p className="mt-14 max-w-4xl text-xs leading-relaxed text-ink-muted">{site.disclaimer}</p>
-        <p className="mt-3 text-xs text-ink-muted">
-          © {site.copyrightYear} {site.name}. All rights reserved.
-        </p>
+        <div className="mt-6 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {site.copyrightYear} {site.name}. All rights reserved.
+          </p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {legalLinks.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="hover:text-brand">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Container>
 
       <p

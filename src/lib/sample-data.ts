@@ -12,8 +12,9 @@ import type {
   Company,
   Course,
   Exam,
+  ExamPattern,
   FreeTest,
-  PolicyOutline,
+  PatternStatus,
   Product,
   PlannedBook,
   Update,
@@ -57,6 +58,82 @@ export const courses: Course[] = [
   },
 ];
 
+const mixed = (...names: string[]) => names.map((name) => ({ name, questions: null }));
+
+/** Exam patterns given by the business owner (December 2026). Great Eastern is still to come. */
+const patterns: Record<string, ExamPattern | null> = {
+  "imu-cet": {
+    questions: 200,
+    minutes: 180,
+    totalMarks: 200,
+    marking: "+1 for a correct answer, −0.25 for a wrong one",
+    sections: [
+      { name: "Physics", questions: 50 },
+      { name: "Mathematics", questions: 50 },
+      { name: "English", questions: 40 },
+      { name: "General Knowledge", questions: 20 },
+      { name: "Quantitative Aptitude & Reasoning", questions: 20 },
+      { name: "Chemistry", questions: 20 },
+    ],
+    cutoff: "120 to 130 marks (60–65%)",
+  },
+  fleet: {
+    questions: 50,
+    minutes: 30,
+    totalMarks: 100,
+    marking: "+2 for a correct answer, no negative marking",
+    sections: mixed("Physics", "Chemistry", "Mathematics", "English", "Geography", "General Awareness", "Static GK"),
+    cutoff: "75%",
+  },
+  msc: {
+    questions: 50,
+    minutes: 90,
+    totalMarks: 50,
+    marking: "+1 for a correct answer, no negative marking",
+    sections: [
+      { name: "English", questions: 15 },
+      { name: "Physics", questions: 13 },
+      { name: "Mathematics", questions: 12 },
+      { name: "General Knowledge", questions: 10 },
+    ],
+    cutoff: "47 to 49 marks",
+  },
+  "anglo-eastern": {
+    questions: 100,
+    minutes: 120,
+    totalMarks: 100,
+    marking: "+1 for a correct answer, −0.33 for a wrong one",
+    sections: mixed("Physics", "Chemistry", "Mathematics", "Geography", "English", "Quantitative Aptitude"),
+    cutoff: "60+ marks",
+  },
+  torm: {
+    questions: 50,
+    minutes: 12,
+    totalMarks: 50,
+    marking: "+1 for a correct answer, no negative marking",
+    sections: [{ name: "Reasoning", questions: 50 }],
+    cutoff: "45+ marks",
+  },
+  synergy: {
+    questions: 200,
+    minutes: 180,
+    totalMarks: 200,
+    marking: "+1 for a correct answer, −0.25 for a wrong one",
+    sections: [
+      { name: "Physics", questions: 34 },
+      { name: "Mathematics", questions: 33 },
+      { name: "Chemistry", questions: 33 },
+      { name: "Numerical Reasoning & Data Interpretation", questions: 25 },
+      { name: "Verbal Reasoning", questions: 25 },
+      { name: "Non-verbal Reasoning", questions: 25 },
+      { name: "English", questions: 25 },
+    ],
+    cutoff: "120+ marks",
+  },
+  "great-eastern": null,
+};
+const patternStatusOf = (slug: string): PatternStatus => (patterns[slug] ? "verified" : "verification-pending");
+
 export const exams: Exam[] = [
   {
     slug: "imu-cet",
@@ -64,7 +141,8 @@ export const exams: Exam[] = [
     conductedBy: "Indian Maritime University",
     officialUrl: "https://www.imu.edu.in/",
     companySlug: null,
-    patternStatus: "verification-pending",
+    pattern: patterns["imu-cet"],
+    patternStatus: patternStatusOf("imu-cet"),
     logo: "/images/companies/imu-cet.png",
   },
   ...companies.map<Exam>((c) => ({
@@ -73,7 +151,8 @@ export const exams: Exam[] = [
     conductedBy: c.name,
     officialUrl: c.officialUrl,
     companySlug: c.slug,
-    patternStatus: "verification-pending",
+    pattern: patterns[c.slug] ?? null,
+    patternStatus: patternStatusOf(c.slug),
     logo: c.logo,
   })),
 ];
@@ -84,27 +163,27 @@ export const freeTests: FreeTest[] = [
     testCode: "IMUCET-FREE-01",
     title: "IMU-CET Free Mock Test 1",
     examSlug: "imu-cet",
-    questions: null,
-    durationMinutes: null,
-    patternStatus: "verification-pending",
+    questions: patterns["imu-cet"]!.questions,
+    durationMinutes: patterns["imu-cet"]!.minutes,
+    patternStatus: "verified",
   },
   {
     slug: "imu-cet-free-2",
     testCode: "IMUCET-FREE-02",
     title: "IMU-CET Free Mock Test 2",
     examSlug: "imu-cet",
-    questions: null,
-    durationMinutes: null,
-    patternStatus: "verification-pending",
+    questions: patterns["imu-cet"]!.questions,
+    durationMinutes: patterns["imu-cet"]!.minutes,
+    patternStatus: "verified",
   },
   {
     slug: "anglo-eastern-free-1",
     testCode: "ANGLO-FREE-01",
     title: "Anglo-Eastern Free Mock Test",
     examSlug: "anglo-eastern",
-    questions: null,
-    durationMinutes: null,
-    patternStatus: "verification-pending",
+    questions: patterns["anglo-eastern"]!.questions,
+    durationMinutes: patterns["anglo-eastern"]!.minutes,
+    patternStatus: "verified",
   },
 ];
 
@@ -266,64 +345,6 @@ export const posts: BlogPost[] = [
   },
 ];
 
-export const policies: PolicyOutline[] = [
-  {
-    slug: "privacy",
-    title: "Privacy Policy",
-    covers: [
-      "What personal data we collect at registration and why",
-      "Consent for updates by WhatsApp, SMS and email, and how to withdraw it",
-      "Parental consent for students under 18",
-      "How long data is kept and how to ask for deletion",
-      "Contact details of the Grievance Officer",
-    ],
-  },
-  {
-    slug: "terms",
-    title: "Terms & Conditions",
-    covers: [
-      "Account rules, including no sharing of accounts",
-      "Use of mock tests and study material",
-      "Prices, taxes and access validity",
-      "Limits of liability",
-    ],
-  },
-  {
-    slug: "refund-policy",
-    title: "Refund & Cancellation Policy",
-    covers: [
-      "When a digital product can be refunded",
-      "How to request a refund and how long it takes",
-      "Cancellation of book orders once books are available",
-    ],
-  },
-  {
-    slug: "shipping-policy",
-    title: "Shipping & Delivery Policy",
-    covers: [
-      "Digital products: access in your dashboard after payment",
-      "Physical books (when available): delivery areas, timelines and tracking",
-    ],
-  },
-  {
-    slug: "disclaimer",
-    title: "Disclaimer",
-    covers: [
-      "Independence from IMU, DG Shipping and shipping companies",
-      "No guarantee of admission, sponsorship or placement",
-      "Checking dates and eligibility on official websites",
-    ],
-  },
-  {
-    slug: "grievance",
-    title: "Grievance Redressal",
-    covers: [
-      "Name and contact details of the Grievance Officer",
-      "How to raise a complaint",
-      "Acknowledgement and resolution timelines",
-    ],
-  },
-];
 
 /**
  * Explainer videos. None are published yet; cards show their topic tags.

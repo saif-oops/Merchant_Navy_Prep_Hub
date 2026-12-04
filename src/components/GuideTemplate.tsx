@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { BundleCard, FreeTestCard, SeriesCard } from "@/components/cards/cards";
 import { SeriesCarousel } from "@/components/cards/SeriesCarousel";
+import { ExamPatternCard } from "@/components/ExamPatternCard";
 import { Breadcrumb, Container, LogoPlate, Notice, PageHero, SectionIntro, panel } from "@/components/ui/primitives";
-import type { FreeTestView, ProductView } from "@/lib/types";
+import type { ExamPattern, FreeTestView, ProductView } from "@/lib/types";
 
 /** Shared layout for course, exam and sponsorship-company guide pages. */
 export function GuideTemplate({
@@ -14,6 +15,8 @@ export function GuideTemplate({
   logo,
   freeTests = [],
   products = [],
+  pattern = null,
+  patternName,
   children,
 }: {
   title: string;
@@ -23,6 +26,9 @@ export function GuideTemplate({
   logo?: { src: string; alt: string } | null;
   freeTests?: FreeTestView[];
   products?: ProductView[];
+  /** Exam pattern to show, when it is known. */
+  pattern?: ExamPattern | null;
+  patternName?: string;
   children?: ReactNode;
 }) {
   const singles = products.filter((p) => p.kind === "test-series");
@@ -35,11 +41,12 @@ export function GuideTemplate({
         <Breadcrumb items={[{ label: "Guidance", href: "/guidance" }, { label: title }]} />
       </PageHero>
       <Container className="space-y-16 py-16">
+        {pattern && <ExamPatternCard name={patternName ?? title} pattern={pattern} />}
         <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
           <Notice title="Full guide in preparation">
             <p>
-              Eligibility, selection process, exam pattern and important dates will be added here after they are checked
-              against official sources.
+              Eligibility, selection process{pattern ? "" : ", exam pattern"} and important dates will be added here after they
+              are checked against official sources.
             </p>
             {children}
           </Notice>

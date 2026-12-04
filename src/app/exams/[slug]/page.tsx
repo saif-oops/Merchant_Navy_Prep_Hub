@@ -31,6 +31,7 @@ export default async function ExamPage({ params }: PageProps<"/exams/[slug]">) {
       logo={exam.logo ? { src: exam.logo, alt: `${exam.conductedBy} logo` } : null}
       freeTests={freeTests}
       products={products}
+      pattern={exam.pattern}
     />
   );
 }
