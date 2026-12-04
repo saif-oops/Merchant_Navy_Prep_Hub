@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GuideTemplate } from "@/components/GuideTemplate";
 import { getExam, getFreeTestsForExam, getProductsForExam } from "@/lib/data";
+import { patternSummary } from "@/lib/format";
 
 /** Exam guides. Company selection tests live under /sponsorship. */
 const examSlugs = ["imu-cet"];
@@ -12,7 +13,11 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/exams/[slug]">): Promise<Metadata> {
   const exam = await getExam((await params).slug);
-  return exam ? { title: `${exam.name} guide and mock tests` } : {};
+  if (!exam) return {};
+  return {
+    title: `${exam.name} guide and mock tests`,
+    description: `${exam.name} exam pattern${exam.pattern ? ` (${patternSummary(exam.pattern)})` : ""}, free and paid mock tests with detailed reports.`,
+  };
 }
 
 export default async function ExamPage({ params }: PageProps<"/exams/[slug]">) {

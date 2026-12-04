@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { ExamPattern } from "./types";
 
 /** Merge Tailwind class names, letting later classes win. */
 export function cn(...inputs: ClassValue[]) {
@@ -23,4 +24,11 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", {
 /** "2026-11-30" → "30 Nov 2026". */
 export function formatDate(isoDate: string): string {
   return dateFormat.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+/** "200 questions, 3 hours, −0.25 per wrong answer" for page descriptions. */
+export function patternSummary(p: ExamPattern): string {
+  const time = p.minutes % 60 === 0 ? `${p.minutes / 60} hour${p.minutes === 60 ? "" : "s"}` : `${p.minutes} minutes`;
+  const negative = /−([\d.]+)/.exec(p.marking)?.[1];
+  return `${p.questions} questions, ${time}, ${negative ? `−${negative} per wrong answer` : "no negative marking"}`;
 }

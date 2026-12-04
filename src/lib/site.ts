@@ -14,6 +14,11 @@ export const site = {
    * Set NEXT_PUBLIC_SITE_MODE=live only once the backend is connected.
    */
   mode: (process.env.NEXT_PUBLIC_SITE_MODE === "live" ? "live" : "preview") as SiteMode,
+  /**
+   * Public address of the site, for the sitemap, robots.txt and share previews.
+   * Set NEXT_PUBLIC_SITE_URL (e.g. https://www.merchantnavyprephub.com) once the domain is bought.
+   */
+  url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   copyrightYear: 2026,
   contact: {
     email: "merchantnavyprephub@gmail.com" as string | null,

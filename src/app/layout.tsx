@@ -21,6 +21,8 @@ export const metadata: Metadata = {
     template: `%s | ${site.name}`,
   },
   description: site.description,
+  metadataBase: new URL(site.url),
+  openGraph: { siteName: site.name, locale: "en_IN", type: "website" },
   // Keep the preview build out of search results until launch.
   robots: site.mode === "preview" ? { index: false, follow: false } : undefined,
 };

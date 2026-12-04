@@ -2,14 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GuideTemplate } from "@/components/GuideTemplate";
 import { getCompanies, getCompany, getExam, getFreeTestsForExam, getProductsForExam } from "@/lib/data";
+import { patternSummary } from "@/lib/format";
 
 export async function generateStaticParams() {
   return (await getCompanies()).map((c) => ({ slug: c.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/sponsorship/[slug]">): Promise<Metadata> {
-  const company = await getCompany((await params).slug);
-  return company ? { title: `${company.name} sponsorship guide and mock tests` } : {};
+  const { slug } = await params;
+  const [company, exam] = await Promise.all([getCompany(slug), getExam(slug)]);
+  if (!company) return {};
+  return {
+    title: `${company.name} sponsorship guide and mock tests`,
+    description: `${company.name} cadet sponsorship selection test${
+      exam?.pattern ? `: ${patternSummary(exam.pattern)}` : ""
+    }. Practise with exam-pattern mock tests and detailed reports.`,
+  };
 }
 
 export default async function SponsorshipPage({ params }: PageProps<"/sponsorship/[slug]">) {
