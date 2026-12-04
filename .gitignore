@@ -51,3 +51,6 @@ credentials.json
 
 # stray copies of connection strings
 MONGO_URL=*
+
+# files waiting to be deleted by hand
+/_to_delete/

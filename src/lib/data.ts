@@ -1,11 +1,13 @@
 /**
  * Data layer. Every page gets its data from these functions.
  *
- * Today they read sample data. In the backend phase their bodies are replaced
+ * Today they read ./catalogue (real products and exams) and ./placeholder-content (sample articles).
+ * In the backend phase their bodies are replaced
  * with API calls that return the same shapes (see ./types.ts), so pages and
  * components do not change.
  */
-import * as sample from "./sample-data";
+import * as catalogue from "./catalogue";
+import * as placeholder from "./placeholder-content";
 import type {
   BlogPost,
   CartProduct,
@@ -23,7 +25,7 @@ import type {
 
 /** Logo of the exam a single series prepares for, with readable alt text. */
 function logoFor(examSlug: string | null): { src: string; alt: string } | null {
-  const exam = sample.exams.find((e) => e.slug === examSlug);
+  const exam = catalogue.exams.find((e) => e.slug === examSlug);
   if (!exam?.logo) return null;
   const owner = exam.companySlug ? exam.conductedBy : "Indian Maritime University";
   return { src: exam.logo, alt: `${owner} logo` };
@@ -55,12 +57,12 @@ function sumOfParts(product: Product, all: Product[]): number {
 }
 
 export async function getProducts(): Promise<ProductView[]> {
-  return sample.products.map((p) => toView(p, sample.products));
+  return catalogue.products.map((p) => toView(p, catalogue.products));
 }
 
 export async function getProduct(slug: string): Promise<ProductView | null> {
-  const product = sample.products.find((p) => p.slug === slug);
-  return product ? toView(product, sample.products) : null;
+  const product = catalogue.products.find((p) => p.slug === slug);
+  return product ? toView(product, catalogue.products) : null;
 }
 
 export async function getBundles(): Promise<ProductView[]> {
@@ -100,79 +102,79 @@ function leafSlugs(product: Product, all: Product[]): string[] {
 }
 
 function toFreeTestView(test: FreeTest): FreeTestView {
-  const exam = sample.exams.find((e) => e.slug === test.examSlug);
+  const exam = catalogue.exams.find((e) => e.slug === test.examSlug);
   return { ...test, examName: exam?.name ?? test.examSlug, logo: exam?.logo ?? null };
 }
 
 export async function getFreeTests(): Promise<FreeTestView[]> {
-  return sample.freeTests.map(toFreeTestView);
+  return catalogue.freeTests.map(toFreeTestView);
 }
 
 export async function getFreeTestsForExam(examSlug: string): Promise<FreeTestView[]> {
-  return sample.freeTests.filter((t) => t.examSlug === examSlug).map(toFreeTestView);
+  return catalogue.freeTests.filter((t) => t.examSlug === examSlug).map(toFreeTestView);
 }
 
 /** IMU-CET and the six companies with their logos, for the "exams covered" band. */
 export async function getExamBrands(): Promise<{ slug: string; name: string; logo: string | null }[]> {
   return [
-    { slug: "imu-cet", name: "IMU-CET", logo: sample.exams.find((e) => e.slug === "imu-cet")?.logo ?? null },
-    ...sample.companies.map((c) => ({ slug: c.slug, name: c.name, logo: c.logo })),
+    { slug: "imu-cet", name: "IMU-CET", logo: catalogue.exams.find((e) => e.slug === "imu-cet")?.logo ?? null },
+    ...catalogue.companies.map((c) => ({ slug: c.slug, name: c.name, logo: c.logo })),
   ];
 }
 
 export async function getUpdates(): Promise<Update[]> {
-  return sample.updates;
+  return placeholder.updates;
 }
 
 export async function getUpdate(slug: string): Promise<Update | null> {
-  return sample.updates.find((u) => u.slug === slug) ?? null;
+  return placeholder.updates.find((u) => u.slug === slug) ?? null;
 }
 
 export async function getPosts(): Promise<BlogPost[]> {
-  return sample.posts;
+  return placeholder.posts;
 }
 
 export async function getPost(slug: string): Promise<BlogPost | null> {
-  return sample.posts.find((p) => p.slug === slug) ?? null;
+  return placeholder.posts.find((p) => p.slug === slug) ?? null;
 }
 
 export async function getCompanies(): Promise<Company[]> {
-  return sample.companies;
+  return catalogue.companies;
 }
 
 export async function getCompany(slug: string): Promise<Company | null> {
-  return sample.companies.find((c) => c.slug === slug) ?? null;
+  return catalogue.companies.find((c) => c.slug === slug) ?? null;
 }
 
 export async function getCourses(): Promise<Course[]> {
-  return sample.courses;
+  return catalogue.courses;
 }
 
 export async function getCourse(slug: string): Promise<Course | null> {
-  return sample.courses.find((c) => c.slug === slug) ?? null;
+  return catalogue.courses.find((c) => c.slug === slug) ?? null;
 }
 
 export async function getExam(slug: string): Promise<Exam | null> {
-  return sample.exams.find((e) => e.slug === slug) ?? null;
+  return catalogue.exams.find((e) => e.slug === slug) ?? null;
 }
 
 
 export async function getVideos(): Promise<Video[]> {
-  return sample.videos;
+  return placeholder.videos;
 }
 
 export async function getPlannedBooks(): Promise<PlannedBook[]> {
-  return sample.plannedBooks;
+  return catalogue.plannedBooks;
 }
 
 /** Catalogue for the cart: price and which single series each product covers. */
 export async function getCartCatalogue(): Promise<CartProduct[]> {
-  return sample.products.map((p) => ({
+  return catalogue.products.map((p) => ({
     slug: p.slug,
     title: p.title,
     priceInr: p.priceInr,
     testsCount: p.testsCount,
     kind: p.kind,
-    covers: leafSlugs(p, sample.products),
+    covers: leafSlugs(p, catalogue.products),
   }));
 }
