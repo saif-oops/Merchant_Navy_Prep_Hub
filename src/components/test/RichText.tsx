@@ -1,16 +1,21 @@
 "use client";
 
 import katex from "katex";
+// Chemistry: $\ce{Fe4[Fe(CN)6]3}$, $\ce{H2SO4}$, $\ce{A -> B}$.
+import "katex/contrib/mhchem";
 import "katex/dist/katex.min.css";
 import { Fragment } from "react";
 import { cn } from "@/lib/format";
 
 const TOKEN = /(\$[^$]+\$|\[img:[\w-]+\.(?:png|jpe?g|webp|gif|svg)\])/i;
 
-/** Text with LaTeX between $...$ and images as [img:file.png], served through the access-checked media route. */
+/**
+ * Text with LaTeX between $...$ (chemistry with \ce{...}) and images as [img:file.png], served through the
+ * access-checked media route. Line breaks typed in the Excel cell (Alt+Enter) are kept.
+ */
 export function RichText({ text, testCode, className }: { text: string; testCode: string; className?: string }) {
   return (
-    <span className={cn("leading-relaxed", className)}>
+    <span className={cn("leading-relaxed whitespace-pre-line", className)}>
       {text.split(TOKEN).map((part, i) => {
         if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
           const html = katex.renderToString(part.slice(1, -1), { throwOnError: false, output: "html" });
