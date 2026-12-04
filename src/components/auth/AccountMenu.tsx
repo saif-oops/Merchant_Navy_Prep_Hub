@@ -93,7 +93,7 @@ export function AccountMenu({ className }: { className?: string }) {
           Log out
         </button>
         {logoutError && (
-          <p role="alert" className="px-3 pt-1 pb-2 text-sm font-medium text-red-600">
+          <p role="alert" className="px-3 pt-1 pb-2 text-sm font-medium text-danger">
             Could not log out, please try again.
           </p>
         )}

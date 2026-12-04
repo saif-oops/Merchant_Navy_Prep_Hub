@@ -50,7 +50,7 @@ function VideoCard({ video, duplicate }: { video: Video; duplicate: boolean }) {
     <>
       <Thumbnail video={video} />
       <h3 className="mt-5 font-display text-lg leading-snug font-medium text-white sm:text-[1.3rem]">{video.title}</h3>
-      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-ice/55">
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-ice/75">
         {meta.map((m, i) => (
           <span key={m} className="flex items-center gap-2">
             {i > 0 && <span aria-hidden>•</span>}

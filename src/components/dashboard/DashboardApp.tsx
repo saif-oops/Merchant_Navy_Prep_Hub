@@ -143,7 +143,7 @@ function ProfileCard({ data, onSaved }: { data: DashboardData; onSaved: (p: Stud
             Email
             <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="dash-email-input" />
           </label>
-          {error && <p role="alert" className="text-sm font-medium text-red-600 sm:col-span-2">{error}</p>}
+          {error && <p role="alert" className="text-sm font-medium text-danger sm:col-span-2">{error}</p>}
           <div className="flex gap-2 sm:col-span-2">
             <Button variant="primary" size="sm" onClick={save} disabled={busy} data-testid="dash-save-profile">
               {busy ? "Saving..." : "Save"}

@@ -37,7 +37,7 @@ export function ExamHeader({
       <SaveIndicator status={saveStatus} />
       <p
         data-testid="violation-count"
-        className={cn("flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold", violations.count ? "bg-red-600/90" : "bg-white/15")}
+        className={cn("flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold", violations.count ? "bg-danger/90" : "bg-white/15")}
         title="Warnings: leaving the tab or full screen, screenshots, right-click"
       >
         <ShieldAlert className="size-3.5" aria-hidden />
@@ -45,7 +45,7 @@ export function ExamHeader({
       </p>
       <div
         data-testid="exam-countdown"
-        className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 font-display text-lg font-semibold tabular-nums", low ? "bg-red-600" : "bg-white/15")}
+        className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 font-display text-lg font-semibold tabular-nums", low ? "bg-danger" : "bg-white/15")}
         aria-label="Time left"
       >
         <Clock className="size-4" aria-hidden />

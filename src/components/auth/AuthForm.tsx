@@ -67,7 +67,7 @@ function Field({
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-1.5 flex items-center gap-1 text-sm font-medium text-red-600">
+        <p id={`${id}-error`} className="mt-1.5 flex items-center gap-1 text-sm font-medium text-danger">
           <AlertCircle className="size-4 shrink-0" aria-hidden />
           {error}
         </p>
@@ -270,7 +270,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
                 aria-invalid={!!errors.name || undefined}
                 aria-describedby={describe(ids.name, errors.name)}
                 placeholder="Your full name"
-                className={cn(inputBase, errors.name ? "border-red-500" : "border-line-strong")}
+                className={cn(inputBase, errors.name ? "border-danger" : "border-line-strong")}
               />
             </Field>
           )}
@@ -296,7 +296,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
               aria-invalid={!!errors.phone || undefined}
               aria-describedby={describe(ids.phone, errors.phone, true)}
               placeholder="98765 43210"
-              className={cn(inputBase, "pl-[5.1rem]", errors.phone ? "border-red-500" : "border-line-strong")}
+              className={cn(inputBase, "pl-[5.1rem]", errors.phone ? "border-danger" : "border-line-strong")}
             />
           </Field>
 
@@ -312,7 +312,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
                   aria-invalid={!!errors.email || undefined}
                   aria-describedby={describe(ids.email, errors.email)}
                   placeholder="name@example.com"
-                  className={cn(inputBase, errors.email ? "border-red-500" : "border-line-strong")}
+                  className={cn(inputBase, errors.email ? "border-danger" : "border-line-strong")}
                 />
               </Field>
 
@@ -327,7 +327,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
                     inputBase,
                     "appearance-none pr-10",
                     form.course ? "text-ink" : "text-ink-muted/70",
-                    errors.course ? "border-red-500" : "border-line-strong",
+                    errors.course ? "border-danger" : "border-line-strong",
                   )}
                 >
                   <option value="" disabled>
@@ -409,7 +409,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: Mode }) {
               disabled={busy}
             />
             {errors.otp && (
-              <p id={`${ids.otpNote}-err`} role="alert" className="mt-2 flex items-center gap-1 text-sm font-medium text-red-600">
+              <p id={`${ids.otpNote}-err`} role="alert" className="mt-2 flex items-center gap-1 text-sm font-medium text-danger">
                 <AlertCircle className="size-4 shrink-0" aria-hidden />
                 {errors.otp}
               </p>

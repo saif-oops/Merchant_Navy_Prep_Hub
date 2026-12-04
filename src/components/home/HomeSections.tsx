@@ -179,13 +179,13 @@ function HeroScene({
       {/* Card: package price */}
       <div className="animate-float absolute right-[1%] bottom-[12%] w-[42%] [animation-delay:-1s] sm:bottom-[22%] sm:w-[38%]">
         <div className="gloss-brand rounded-[1.2em] p-[1.1em] text-white" style={{ transform: "rotateY(-20deg) rotateX(10deg) translateZ(60px)" }}>
-          <p className="text-[0.85em] font-semibold text-white/85">{complete.testsCount} mock tests</p>
+          <p className="text-[0.85em] font-semibold text-white">{complete.testsCount} mock tests</p>
           {/* Display price set by the owner for the hero; the asterisks point to conditions */}
           <p className="mt-[0.2em] font-display text-[1.9em] leading-none font-bold">
             {formatInr(HERO_PRICE_INR)}
             <Star />
           </p>
-          <p className="mt-[0.3em] text-[0.85em] text-white/85">
+          <p className="mt-[0.3em] text-[0.85em] font-medium text-white">
             Complete package
             <Star />
           </p>
@@ -265,7 +265,7 @@ export function ExamMarquee({ brands }: { brands: { slug: string; name: string; 
   return (
     <section aria-label="Exams covered" className="border-y border-line bg-gradient-to-r from-ice via-white to-ice py-6">
       <div className="flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_10%,#000_90%,transparent)]">
-        <ul className="animate-marquee flex shrink-0 items-center gap-10 pr-10">
+        <ul className="animate-marquee flex shrink-0 items-center gap-10 pr-10 hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
           {row.map((brand, i) => (
             <li
               key={`${brand.slug}-${i}`}

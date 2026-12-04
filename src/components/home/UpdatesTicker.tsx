@@ -25,6 +25,13 @@ export function UpdatesTicker({ updates, className }: { updates: Pick<Update, "s
   useEffect(() => {
     if (paused || count < 2) return;
     const id = window.setInterval(() => {
+      // With reduced motion there is no slide, so no transitionend to reset after the copy of the first
+      // update: step straight through the real updates instead (the list would otherwise go blank).
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setAnimate(false);
+        setIndex((i) => (i + 1) % count);
+        return;
+      }
       setAnimate(true);
       setIndex((i) => i + 1);
     }, INTERVAL_MS);

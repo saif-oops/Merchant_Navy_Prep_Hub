@@ -58,7 +58,7 @@ export function SubmitDialog({
             </tbody>
           </table>
         </div>
-        {error && <p role="alert" className="mt-4 text-sm font-medium text-red-600">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-sm font-medium text-danger">{error}</p>}
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={busy} data-testid="submit-cancel-button">Back to test</Button>
           <Button variant="primary" onClick={onConfirm} disabled={busy} data-testid="submit-confirm-button">

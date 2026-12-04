@@ -282,7 +282,7 @@ function MobileAccount({ onNavigate }: { onNavigate: () => void }) {
           My dashboard
         </Link>
         {logoutError && (
-          <p role="alert" className="mt-1 text-sm font-medium text-red-600">
+          <p role="alert" className="mt-1 text-sm font-medium text-danger">
             Could not log out, please try again.
           </p>
         )}

@@ -15,7 +15,7 @@ function FormFallback() {
 
 export default function LoginPage() {
   return (
-    <div className="relative overflow-hidden bg-[#f3f7fb]">
+    <div className="relative overflow-hidden bg-surface-2">
       {/* Soft blurred colour blobs in the logo blues */}
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <div className="absolute -top-32 -left-24 size-[34rem] rounded-full bg-sky/45 blur-[110px]" />

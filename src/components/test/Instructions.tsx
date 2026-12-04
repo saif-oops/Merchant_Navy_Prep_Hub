@@ -86,7 +86,7 @@ export function Instructions({ test, busy, error, onStart }: { test: TestOvervie
           />
           I have read and understood the instructions
         </label>
-        {error && <p role="alert" className="mt-4 text-sm font-medium text-red-600">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-sm font-medium text-danger">{error}</p>}
         <Button variant="primary" size="lg" className="sheen mt-6" disabled={!agreed || busy} onClick={onStart} data-testid="start-test-button">
           {fullScreen ? <Expand className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
           {busy ? "Starting..." : fullScreen ? "Enter full screen and start" : "Start test"}

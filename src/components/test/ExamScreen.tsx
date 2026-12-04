@@ -205,7 +205,7 @@ export function ExamScreen({
   const hideQuestions = guard.away || guard.shield || watermarkMissing;
 
   return (
-    <div data-testid="exam-screen" className="fixed inset-0 z-[70] flex flex-col bg-[#f3f7fb] select-none">
+    <div data-testid="exam-screen" className="fixed inset-0 z-[70] flex flex-col bg-surface-2 select-none">
       <style>{PRINT_BLOCK_CSS}</style>
       <Watermark name={view.studentName} phoneLast4={view.studentPhoneLast4} at={view.startedAt} onTamper={setWatermarkMissing} />
       <ExamHeader
@@ -395,7 +395,7 @@ export function ExamScreen({
           <div className="glass rounded-3xl bg-white/95 p-8 text-center" data-testid="time-up-overlay">
             <Loader2 className="mx-auto size-8 animate-spin text-brand" aria-hidden />
             <p className="mt-3 font-display text-xl font-semibold text-ink">Time is up. Submitting your test...</p>
-            {submitError && <p className="mt-2 text-sm text-red-600">{submitError}</p>}
+            {submitError && <p className="mt-2 text-sm text-danger">{submitError}</p>}
           </div>
         </div>
       )}

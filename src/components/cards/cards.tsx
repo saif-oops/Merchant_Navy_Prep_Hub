@@ -76,7 +76,7 @@ function Stat({ icon, value, label, onBrand }: { icon: React.ReactNode; value: s
       </span>
       <span>
         <span className="block font-display text-lg leading-tight font-semibold">{value}</span>
-        <span className={cn("block text-xs", onBrand ? "text-white/80" : "text-ink-muted")}>{label}</span>
+        <span className={cn("block text-xs", onBrand ? "text-white/95" : "text-ink-muted")}>{label}</span>
       </span>
     </div>
   );
@@ -171,7 +171,7 @@ export function BundleCard({ product, tone = "white" }: { product: ProductView; 
         <div className={cn("mt-6 border-t pt-5", onBrand ? "border-white/25" : "border-line")}>
           <p className="font-display text-4xl font-semibold sm:text-5xl">{formatInr(product.priceInr)}</p>
           {product.separateTotalInr !== null && product.savingsInr !== null && product.savingsInr > 0 && (
-            <p className={cn("mt-1 text-sm", onBrand ? "text-white/85" : "text-ink-muted")}>
+            <p className={cn("mt-1 text-sm", onBrand ? "text-white/95" : "text-ink-muted")}>
               <span className="line-through">{formatInr(product.separateTotalInr)}</span> if bought separately · save{" "}
               <strong className={onBrand ? "text-white" : "text-brand"}>{formatInr(product.savingsInr)}</strong>
             </p>
