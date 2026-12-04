@@ -49,6 +49,14 @@ export function Hero({
               Our book · launching soon
             </ButtonLink>
           </div>
+          {/* Explains the asterisks on the hero price card. */}
+          <p className="animate-rise mt-4 text-xs text-ink-muted">
+            *{" "}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-brand">
+              Terms &amp; conditions apply
+            </Link>
+            .
+          </p>
         </div>
 
         <HeroScene complete={complete} firstFreeTest={firstFreeTest} packageCount={packageCount} firstBook={firstBook} />

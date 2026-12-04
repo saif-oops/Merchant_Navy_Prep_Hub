@@ -221,8 +221,8 @@ export const plannedBooks: PlannedBook[] = [
     summary: "Our printed IMU-CET preparation book, based on the latest IMU-CET exam pattern.",
     highlights: [
       "Based on the latest IMU-CET exam pattern",
-      "Designed by PGT teachers and verified by officers",
-      "Enough questions to clear the IMU-CET exam",
+      "Covers all six IMU-CET subjects, chapter by chapter",
+      "Practice questions with worked solutions",
     ],
     cover: {
       src: "/images/books/gateway-to-imucet-v2.webp",
