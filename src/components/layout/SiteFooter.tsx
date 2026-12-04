@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
+import { Globe } from "@/components/ui/Globe";
 import { Container } from "@/components/ui/primitives";
 import { footerNav, mailtoHref, site, telHref } from "@/lib/site";
 import { Logo } from "./SiteHeader";
@@ -27,19 +28,22 @@ export function SiteFooter() {
     <footer className="relative overflow-hidden border-t border-line bg-surface-2">
       <Container className="pt-16 pb-8">
         <div className="gloss-navy sheen relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[2rem] p-8 sm:flex-row sm:items-center sm:p-10">
-          <div className="orb absolute -right-10 -bottom-20 size-56 rounded-full opacity-60" aria-hidden />
+          <Globe id="footer-globe" className="absolute -right-10 -bottom-20 size-56 opacity-70" />
           <div className="relative">
             <p className="max-w-xl font-display text-2xl font-semibold text-white sm:text-3xl">
-              Start with a free mock test. See exactly where you stand.
+              Practise with our test series. Study with our IMU-CET book.
             </p>
-            <p className="mt-2 text-sm text-ice/80">IMU-CET and sponsorship test series, with detailed reports. Our IMU-CET book is launching soon.</p>
+            <p className="mt-2 max-w-xl text-sm text-ice/80">
+              Exam-pattern mock tests for IMU-CET and six sponsorship companies, with detailed reports. Our printed IMU-CET
+              book is launching soon.
+            </p>
           </div>
           <div className="relative flex flex-wrap gap-3">
-            <ButtonLink href="/mock-tests" variant="white" size="lg">
-              Free mock test <ArrowUpRight className="size-4" aria-hidden />
+            <ButtonLink href="/test-series" variant="white" size="lg">
+              Test series <ArrowUpRight className="size-4" aria-hidden />
             </ButtonLink>
-            <ButtonLink href="/test-series" variant="glass" size="lg">
-              Test series
+            <ButtonLink href="/books" variant="glass" size="lg">
+              IMU-CET book
             </ButtonLink>
           </div>
         </div>
