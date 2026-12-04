@@ -2,12 +2,25 @@
 
 Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · Tailwind CSS 4.
 
+> **This is not the Next.js in most tutorials.** Next.js 16 changed APIs and conventions (`proxy.ts` instead of middleware, Cache Components, typed `PageProps`/`RouteContext`). Read `node_modules/next/dist/docs/` before changing framework code (see `AGENTS.md`).
+
+## Getting started
+
 ```bash
 npm install
-npm run dev      # http://localhost:3000
-npm run build    # production build (also type-checks)
-npm run lint
+cp .env.example .env.local   # then fill in MONGO_URL, OTP_HASH_SECRET, ...
+npm run dev                  # http://localhost:3000
 ```
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Development server (Turbopack). |
+| `npm run build` | Production build. |
+| `npm run start` | Serve the production build. |
+| `npm run lint` | ESLint (run before every push). |
+| `npm run typecheck` | TypeScript check without building. |
+
+Every setting is listed and explained in `.env.example`. With `OTP_PROVIDER=console`, `SITE_MODE=preview` and `ALLOW_TEST_OTP=true`, the OTP is always `123456` (local and preview only). `SEED_TESTS=true` inserts the exams, planned tests and demo tests into an empty database.
 
 ## Design
 
@@ -15,21 +28,47 @@ npm run lint
 - **3D and glossy styling:** glass cards (`.glass`), glossy blue and navy surfaces (`.gloss-brand`, `.gloss-navy`), a water-glass sphere (`.orb`), raised icon tiles (`.icon-3d`), hover shine (`.sheen`) and 3D hover lift (`.lift`). The homepage hero shows the logo badge as a tilted coin on the sphere with floating cards. All motion stops when the visitor prefers reduced motion.
 - **Layout ideas from sheryians.com:** framed key word in the headline, floating pill navigation, bento grid, scrolling marquee, package cards that stack as you scroll, large outlined footer wordmark. No colours, text or images were taken from that site.
 - **Icons:** Lucide only (`lucide-react`), see lucide.dev.
-- **Exam and company logos** (IMU-CET, Anglo-Eastern, Synergy, Great Eastern, MSC, Fleet, TORM) are in `public/images/companies/`, supplied by the owner. They keep their own colours, sit on white `LogoPlate` tiles, and are set in `src/lib/sample-data.ts`. They are third-party trademarks: get permission before public launch.
+- **Exam and company logos** (IMU-CET, Anglo-Eastern, Synergy, Great Eastern, MSC, Fleet, TORM) are in `public/images/companies/`, supplied by the owner. They keep their own colours, sit on white `LogoPlate` tiles, and are set in `src/lib/catalogue.ts`. They are third-party trademarks: get permission before public launch.
 - Type: Space Grotesk (headings) and Inter (body).
 
 ## Status
 
-This is a **preview**. No sign-in, payments or tests work yet, and the buttons say so. The backend comes after the frontend.
+| Area | State |
+|---|---|
+| Phone + OTP login, registration, Google Sheet copy | Done |
+| Mock test engine (timer, autosave, scoring, demo tests) | Done |
+| Fair-test rules (watermark, full screen, warnings, auto-submit) | Done |
+| Performance reports (free and full), PDF download | Done |
+| Student dashboard | Done |
+| About, Contact, policies, exam patterns on the site | Done |
+| Admin panel + Excel question upload (Phase 5) | Not built |
+| Payments with Razorpay (Phase 6) | Not built; checkout shows "opens at launch" |
+| Book orders (Phase 7) | Not built |
+
+## Before going live
+
+1. Change the MongoDB Atlas password and remove the `0.0.0.0/0` IP access entry.
+2. `SITE_MODE=live` and `NEXT_PUBLIC_SITE_MODE=live`.
+3. `OTP_PROVIDER=messagecentral` (or `msg91`) with real keys; remove `ALLOW_TEST_OTP`.
+4. `TRUSTED_IP_HEADER` set to the host's client-IP header (Vercel: `x-real-ip`). Live mode refuses OTP login without it.
+5. `DEMO_TESTS` and `SEED_TESTS` removed; `ADMIN_PHONES` set to the owner's number.
+6. Grievance Officer name and business address added in `src/lib/site.ts`; policies reviewed by a lawyer or CA.
+7. Real articles replace the sample updates and blog posts.
 
 ## How the code is organised
 
 | Path | Purpose |
 |---|---|
 | `src/lib/types.ts` | Data shapes shared with the future backend. |
-| `src/lib/data.ts` | The only place pages get data from. Reads sample data today. |
-| `src/lib/sample-data.ts` | Sample content. Prices and test counts are the owner's figures; unknown values are `null`. |
-| `src/lib/site.ts` | Site settings: preview/live mode, contact details, navigation. Empty values are hidden. |
+| `src/lib/data.ts` | The only place pages get data from. |
+| `src/lib/catalogue.ts` | Real catalogue: products and prices (owner's figures), companies, courses, exams, free tests, books. |
+| `src/lib/placeholder-content.ts` | Sample updates, blog posts and videos, labelled "sample" on the site. |
+| `src/lib/exam-patterns.ts` | The single source of every exam pattern, used by the test engine and the marketing pages. |
+| `src/lib/policies.ts` | Full text of the policy pages (refund 7 days, access 12 months). |
+| `src/lib/site.ts` | Site settings: preview/live mode, official email and phone, navigation. Empty values are hidden. |
+| `src/lib/server/` | Server-only code: database, sessions, OTP, rate limits, Google Sheet, test engine, reports, dashboard. |
+| `src/app/api/` | Route handlers (auth, tests, attempts, reports, dashboard, test media). |
+| `src/components/test`, `report`, `dashboard` | Test screen, performance report, student dashboard. |
 | `src/components/ui` | Buttons and shared building blocks. |
 | `src/components/layout` | Header and footer. |
 | `src/components/home` | Homepage sections. |
@@ -59,7 +98,7 @@ Page design: light background with blurred logo-blue blobs, a glass card of fixe
 
 ## Mock test engine
 
-- **Data (MongoDB):** `exams`, `tests`, `questions`, `attempts`. Seeded on first database connection by `src/lib/server/test-seed.ts`. Seeding is insert-only and never overwrites edited documents. Seeded content: the six exam patterns (cutoffs labelled *unofficial*), Great Eastern as `draft`, and the 43 tests. Every test stays `draft` until it has questions and is set to `live`.
+- **Data (MongoDB):** `exams`, `tests`, `questions`, `attempts`. Seeded by `src/lib/server/test-seed.ts` when the server connects with `SEED_TESTS=true` (patterns from `src/lib/exam-patterns.ts`). Seeding is insert-only and never overwrites edited documents. Seeded content: the six exam patterns (cutoffs labelled *unofficial*), Great Eastern as `draft`, and the 43 tests. Every test stays `draft` until it has questions and is set to `live`.
 - **Demo tests:** `DEMO-SECTIONED` and `DEMO-MIXED` are shown only when `DEMO_TESTS=true`. Remove that variable (or set it to anything else) to hide them.
 - **Screen:** `/test/<code>` (`src/components/test/`). Steps: instructions → CBT screen (palette, section tabs, KaTeX) → simple result.
 - **API:**
@@ -75,11 +114,11 @@ Page design: light background with blurred logo-blue blobs, a glass card of fixe
 
 ## Book (launching soon)
 
-There is one printed book, *Gateway to IMUCET Exam* (Edition 1), based on the latest IMU-CET exam pattern. Its details live in `plannedBooks` in `src/lib/sample-data.ts` (no price yet). The cover photo was supplied by the owner; its white background was removed and it is saved as `public/images/books/gateway-to-imucet-v2.webp`. `src/components/books/BookCover.tsx` shows it on the homepage, the Books page and in the hero. When the book goes on sale, it will become a product with a price and an order button.
+There is one printed book, *Gateway to IMUCET Exam* (Edition 1), based on the latest IMU-CET exam pattern. Its details live in `plannedBooks` in `src/lib/catalogue.ts` (no price yet). The cover photo was supplied by the owner; its white background was removed and it is saved as `public/images/books/gateway-to-imucet-v2.webp`. `src/components/books/BookCover.tsx` shows it on the homepage, the Books page and in the hero. When the book goes on sale, it will become a product with a price and an order button.
 
 ## Videos ("Watch and learn" on the homepage)
 
-The five videos live in `videos` in `src/lib/sample-data.ts`. None are published yet, so each card says "Video coming soon".
+The five videos live in `videos` in `src/lib/placeholder-content.ts`. None are published yet, so each card says "Video coming soon".
 To publish one, set `status: "published"`, `youtubeUrl` and `duration` on it; the card then links to YouTube.
 To use your own thumbnail, put the image in `public/images/videos/` and point `thumbnail` at it (update `photoCredit` or remove the Unsplash credit line).
 Current thumbnails are free-licence Unsplash photos; the headline text is drawn over them by the site, not baked into the image.

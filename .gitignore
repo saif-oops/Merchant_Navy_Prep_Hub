@@ -54,3 +54,6 @@ MONGO_URL=*
 
 # files waiting to be deleted by hand
 /_to_delete/
+
+# local test accounts (real phone numbers)
+memory/test_credentials.md
