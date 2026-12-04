@@ -1,15 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, Clock, CloudOff, Eraser, Expand, LayoutGrid, Loader2, Send, ShieldAlert, Check, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, Eraser, Expand, Loader2, ShieldAlert, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Pill } from "@/components/ui/primitives";
 import { cn } from "@/lib/format";
 import { OPTION_KEYS, type AttemptView, type OptionKey, type ResultSummary, type ViolationResponse, type ViolationType } from "@/lib/test-types";
 import { exitFullScreen, useAntiCheat } from "./anti-cheat";
 import { AttemptSync, SubmitLoggedOutError, readBackup, type SaveStatus } from "./attempt-sync";
+import { ExamHeader } from "./ExamHeader";
 import { Watermark } from "./Watermark";
-import { fmt2, formatClock, groupsOf, type LocalAnswer } from "./exam-utils";
+import { fmt2, groupsOf, type LocalAnswer } from "./exam-utils";
 import { Palette } from "./Palette";
 import { MediaImage, RichText } from "./RichText";
 import { SubmitDialog } from "./SubmitDialog";
@@ -207,36 +208,17 @@ export function ExamScreen({
     <div data-testid="exam-screen" className="fixed inset-0 z-[70] flex flex-col bg-[#f3f7fb] select-none">
       <style>{PRINT_BLOCK_CSS}</style>
       <Watermark name={view.studentName} phoneLast4={view.studentPhoneLast4} at={view.startedAt} onTamper={setWatermarkMissing} />
-      <header className="gloss-navy flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-white sm:px-6">
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-base font-semibold sm:text-lg" data-testid="exam-title">{view.title}</p>
-          <p className="truncate text-xs text-ice/80" data-testid="exam-student-name">{view.studentName}</p>
-        </div>
-        <SaveIndicator status={saveStatus} />
-        <p
-          data-testid="violation-count"
-          className={cn("flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold", violations.count ? "bg-red-600/90" : "bg-white/15")}
-          title="Warnings: leaving the tab or full screen, screenshots, right-click"
-        >
-          <ShieldAlert className="size-3.5" aria-hidden />
-          {violations.count}/{violations.max}
-        </p>
-        <div
-          data-testid="exam-countdown"
-          className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 font-display text-lg font-semibold tabular-nums", low ? "bg-red-600" : "bg-white/15")}
-          aria-label="Time left"
-        >
-          <Clock className="size-4" aria-hidden />
-          {remaining === null ? "--:--" : formatClock(remaining)}
-        </div>
-        <button type="button" onClick={() => setPaletteOpen(true)} className="rounded-full bg-white/15 p-2 lg:hidden" aria-label="Open question palette" data-testid="palette-open-button">
-          <LayoutGrid className="size-5" />
-        </button>
-        <Button variant="white" size="sm" onClick={() => setDialog(true)} disabled={ended} data-testid="exam-submit-button">
-          <Send className="size-4" aria-hidden />
-          Submit
-        </Button>
-      </header>
+      <ExamHeader
+        title={view.title}
+        studentName={view.studentName}
+        saveStatus={saveStatus}
+        violations={violations}
+        remaining={remaining}
+        low={low}
+        ended={ended}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onSubmit={() => setDialog(true)}
+      />
 
       {warning && (
         <div role="alert" data-testid="exam-time-warning" className="flex items-center gap-2 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 sm:px-6">
@@ -421,17 +403,3 @@ export function ExamScreen({
   );
 }
 
-function SaveIndicator({ status }: { status: SaveStatus }) {
-  const map = {
-    saved: { icon: Check, text: "Saved" },
-    saving: { icon: Loader2, text: "Saving..." },
-    offline: { icon: CloudOff, text: "Offline, will retry" },
-  } as const;
-  const { icon: Icon, text } = map[status];
-  return (
-    <p data-testid="save-status" data-status={status} className={cn("flex items-center gap-1.5 text-xs", status === "offline" ? "text-red-200" : "text-ice/80")} aria-live="polite">
-      <Icon className={cn("size-3.5", status === "saving" && "animate-spin")} aria-hidden />
-      {text}
-    </p>
-  );
-}
