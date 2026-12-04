@@ -157,7 +157,7 @@ export function ExamScreen({
   };
   const change = (selected: OptionKey | null, marked: boolean) => {
     setAnswers((prev) => ({ ...prev, [current]: { ...prev[current], selected, marked, visited: true } }));
-    sync.record({ qNo: current, selected, markedForReview: marked, changedAt: new Date(Date.now() + sync.offsetMs).toISOString() });
+    sync.record({ qNo: current, selected, markedForReview: marked, changedAt: sync.serverNowIso() });
   };
   const idx = order.indexOf(current);
   const next = () => idx < order.length - 1 && go(order[idx + 1]);

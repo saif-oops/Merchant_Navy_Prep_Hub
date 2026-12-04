@@ -60,6 +60,11 @@ export class AttemptSync {
     this.offsetMs = Date.parse(serverNow) - Date.now();
   }
 
+  /** The current time on the server's clock, for stamping answer changes. */
+  serverNowIso() {
+    return new Date(Date.now() + this.offsetMs).toISOString();
+  }
+
   hasPending() {
     return this.changes.size > 0 || this.visits.size > 0;
   }
