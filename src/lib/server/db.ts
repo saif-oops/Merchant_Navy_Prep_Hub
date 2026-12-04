@@ -115,7 +115,9 @@ async function connect(): Promise<Collections> {
     c.attempts.createIndex({ studentId: 1, testCode: 1, attemptNo: 1 }, { unique: true }),
     c.attempts.createIndex({ status: 1, deadlineAt: 1 }),
   ]);
-  await seedTests(c);
+  // Exams, the planned tests and the demo tests are written only when SEED_TESTS=true (local and preview),
+  // never as a side effect of the live site starting. Seeding only inserts what is missing.
+  if (process.env.SEED_TESTS === "true") await seedTests(c);
   return c;
 }
 
