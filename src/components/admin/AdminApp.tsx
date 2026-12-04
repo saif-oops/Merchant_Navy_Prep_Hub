@@ -44,7 +44,9 @@ export function AdminApp() {
     void api<AdminTestRow[]>("/api/admin/tests").then((r) => {
       if (cancelled) return;
       if (r.ok) setLoad({ kind: "ready", tests: r.value });
-      else setLoad({ kind: r.status === 404 || r.status === 401 ? "denied" : "error" });
+      // Not logged in (or the session expired): log in first, then come back here.
+      else if (r.status === 401) window.location.replace("/login?next=/admin");
+      else setLoad({ kind: r.status === 404 ? "denied" : "error" });
     });
     return () => {
       cancelled = true;
@@ -77,7 +79,7 @@ export function AdminApp() {
       <Container className="pt-40 pb-24 text-center">
         <ShieldAlert className="mx-auto size-10 text-steel" aria-hidden />
         <h1 className="mt-3 font-display text-3xl font-semibold text-ink">Page not found</h1>
-        <p className="mt-2 text-ink-muted">This page is only for the site&apos;s administrators.</p>
+        <p className="mt-2 text-ink-muted">This page is only for the site&apos;s administrators. Log in with an admin number.</p>
         <ButtonLink href="/" className="mt-6">
           Back to home
         </ButtonLink>
