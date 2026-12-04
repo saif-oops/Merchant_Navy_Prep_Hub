@@ -20,21 +20,25 @@ function arc(cx: number, cy: number, r: number, start: number, end: number) {
   return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
 }
 
+function donutParts(slices: DonutSlice[], total: number) {
+  const out: (DonutSlice & { start: number; end: number; mid: number; sweep: number })[] = [];
+  let angle = -Math.PI / 2;
+  for (const s of slices) {
+    if (s.value <= 0) continue;
+    const sweep = (s.value / total) * Math.PI * 2;
+    const start = angle;
+    angle += sweep;
+    out.push({ ...s, start, end: angle, mid: start + sweep / 2, sweep });
+  }
+  return out;
+}
+
 export function Donut({ slices, centerTop, centerBottom, size = 260 }: { slices: DonutSlice[]; centerTop: string; centerBottom: string; size?: number }) {
   const total = slices.reduce((t, s) => t + s.value, 0) || 1;
   const c = size / 2;
   const r = size * 0.36;
   const stroke = size * 0.22;
-  let angle = -Math.PI / 2;
-  const parts = slices
-    .filter((s) => s.value > 0)
-    .map((s) => {
-      const sweep = (s.value / total) * Math.PI * 2;
-      const start = angle;
-      angle += sweep;
-      const mid = start + sweep / 2;
-      return { ...s, start, end: angle, mid, sweep };
-    });
+  const parts = donutParts(slices, total);
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="h-auto w-full max-w-[260px]" role="img" aria-label={`${centerTop} ${centerBottom}`}>
       {parts.length === 1 ? (
