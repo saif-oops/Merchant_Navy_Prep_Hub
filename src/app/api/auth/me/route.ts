@@ -19,6 +19,7 @@ export async function PATCH(req: NextRequest) {
   const email = str(body.email).trim();
   const error = validateName(name) ?? validateEmail(email);
   if (error) return fail(error, 400);
+  if (name.length > 100 || email.length > 200) return fail("Name or email is too long.", 400);
   const { students } = await getDb();
   const updated = await students.findOneAndUpdate({ _id: student._id }, { $set: { name, email } }, { returnDocument: "after" });
   if (!updated) return fail("Could not save your details.", 500);

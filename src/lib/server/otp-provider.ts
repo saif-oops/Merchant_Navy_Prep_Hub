@@ -150,6 +150,11 @@ const messageCentralProvider = (): OtpProvider => {
 
 /** The provider chosen by env OTP_PROVIDER. Throws if it is misconfigured. */
 export function getOtpProvider(): OtpProvider {
+  // Without a trusted client-IP header there is no per-network limit, so codes could be guessed across many
+  // numbers at once and SMS spent freely. Never run the live site like that.
+  if (process.env.SITE_MODE === "live" && !process.env.TRUSTED_IP_HEADER?.trim()) {
+    throw new OtpConfigError("SITE_MODE=live needs TRUSTED_IP_HEADER (the hosting platform's client-IP header).");
+  }
   switch (process.env.OTP_PROVIDER) {
     case "console":
       return consoleProvider();

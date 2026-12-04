@@ -10,12 +10,16 @@ import {
   type OtpPurpose,
 } from "@/lib/auth";
 import { getDb, type StudentDoc } from "@/lib/server/db";
-import { getOtpProvider } from "@/lib/server/otp-provider";
-import { fail, readJson, str } from "@/lib/server/request";
+import { getOtpProvider, isTestOtpActive } from "@/lib/server/otp-provider";
+import { reserve } from "@/lib/server/rate-limit";
+import { clientIp, fail, readJson, str } from "@/lib/server/request";
 import { createSession, isAdminPhone, toProfile } from "@/lib/server/session";
 import { queueRegistration, syncQueuedRegistrations } from "@/lib/server/sheet-sync";
 
 const MAX_ATTEMPTS = 5;
+/** Code checks per network per hour, so one attacker cannot guess codes across many numbers. */
+const IP_VERIFY_LIMIT = 30;
+const IP_VERIFY_WINDOW_MS = 60 * 60 * 1000;
 const TOO_MANY = "Too many wrong attempts. Please request a new OTP.";
 
 export async function POST(req: NextRequest) {
@@ -38,6 +42,11 @@ export async function POST(req: NextRequest) {
     if (err) return fail(err, 400);
     if (name.length > 100 || email.length > 200) return fail("Registration details are too long.", 400);
     profile = { name, email, course: course as CourseValue };
+  }
+
+  const ip = clientIp(req);
+  if (ip && !(await reserve(`verify-ip:${ip}`, IP_VERIFY_LIMIT, IP_VERIFY_WINDOW_MS))) {
+    return fail("Too many attempts from your network. Please try again in an hour.", 429, "rate-limited");
   }
 
   const { otpRequests, students } = await getDb();
@@ -73,7 +82,8 @@ export async function POST(req: NextRequest) {
   }
 
   const now = new Date();
-  const role = isAdminPhone(phone) ? "admin" : "student";
+  // Never hand out admin while the shared preview code (123456) can log anyone in.
+  const role = isAdminPhone(phone) && !isTestOtpActive() ? "admin" : "student";
   let student: StudentDoc | null;
 
   if (purpose === "register") {
