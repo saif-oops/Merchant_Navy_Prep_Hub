@@ -100,8 +100,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <p className="mt-14 max-w-4xl text-xs leading-relaxed text-ink-muted">{site.disclaimer}</p>
-        <div className="mt-6 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {site.copyrightYear} {site.name}. All rights reserved.
           </p>
