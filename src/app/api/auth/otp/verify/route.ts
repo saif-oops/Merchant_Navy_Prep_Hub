@@ -82,8 +82,9 @@ export async function POST(req: NextRequest) {
   }
 
   const now = new Date();
-  // Never hand out admin while the shared preview code (123456) can log anyone in.
-  const role = isAdminPhone(phone) && !isTestOtpActive() ? "admin" : "student";
+  // Never hand out admin while the shared preview code (123456) can log anyone in,
+  // except on a developer's own computer (next dev), so the admin panel can be tried locally.
+  const role = isAdminPhone(phone) && (!isTestOtpActive() || process.env.NODE_ENV === "development") ? "admin" : "student";
   let student: StudentDoc | null;
 
   if (purpose === "register") {

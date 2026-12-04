@@ -1,5 +1,5 @@
 import "server-only";
-import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
+import { MongoClient, type Binary, type Collection, type Db, type ObjectId } from "mongodb";
 import type { CourseValue, OtpPurpose } from "@/lib/auth";
 import type { ExamDoc, TestDoc, QuestionDoc, AttemptDoc } from "./test-models";
 import { seedTests } from "./test-seed";
@@ -70,6 +70,17 @@ export interface SheetQueueDoc {
   createdAt: Date;
 }
 
+/** A question or solution image uploaded from the admin panel. */
+export interface MediaDoc {
+  _id?: ObjectId;
+  testCode: string;
+  file: string;
+  contentType: string;
+  data: Binary;
+  size: number;
+  uploadedAt: Date;
+}
+
 export interface Collections {
   students: Collection<StudentDoc>;
   otpRequests: Collection<OtpRequestDoc>;
@@ -80,6 +91,7 @@ export interface Collections {
   tests: Collection<TestDoc>;
   questions: Collection<QuestionDoc>;
   attempts: Collection<AttemptDoc>;
+  media: Collection<MediaDoc>;
 }
 
 const g = globalThis as unknown as { __mnphDb?: Promise<Collections> };
@@ -101,6 +113,7 @@ async function connect(): Promise<Collections> {
     tests: db.collection<TestDoc>("tests"),
     questions: db.collection<QuestionDoc>("questions"),
     attempts: db.collection<AttemptDoc>("attempts"),
+    media: db.collection<MediaDoc>("media"),
   };
   await Promise.all([
     c.students.createIndex({ phone: 1 }, { unique: true }),
@@ -114,6 +127,7 @@ async function connect(): Promise<Collections> {
     c.questions.createIndex({ testCode: 1, qNo: 1 }, { unique: true }),
     c.attempts.createIndex({ studentId: 1, testCode: 1, attemptNo: 1 }, { unique: true }),
     c.attempts.createIndex({ status: 1, deadlineAt: 1 }),
+    c.media.createIndex({ testCode: 1, file: 1 }, { unique: true }),
   ]);
   // Exams, the planned tests and the demo tests are written only when SEED_TESTS=true (local and preview),
   // never as a side effect of the live site starting. Seeding only inserts what is missing.
