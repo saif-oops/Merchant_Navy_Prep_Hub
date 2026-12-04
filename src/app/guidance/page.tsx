@@ -14,7 +14,7 @@ function GuideLink({ href, title, text, logo }: { href: string; title: string; t
   return (
     <Link
       href={href}
-      className="group flex h-full items-start justify-between gap-3 glass lift rounded-3xl p-6"
+      className="group flex h-full items-start justify-between gap-3 glass glass-tint lift rounded-3xl p-6"
     >
       <span>
         {logo && <LogoPlate src={logo} alt={`${title} logo`} size="md" className="mb-4" />}

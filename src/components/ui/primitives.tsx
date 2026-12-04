@@ -8,7 +8,7 @@ import type { ContentStatus, PatternStatus } from "@/lib/types";
 export const TO_BE_ANNOUNCED = "To be announced";
 
 /** Frosted card surface used across the site. */
-export const panel = "glass rounded-3xl";
+export const panel = "glass glass-tint rounded-3xl";
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn("mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8", className)}>{children}</div>;

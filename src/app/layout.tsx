@@ -3,6 +3,7 @@ import { Anton, Inter, Space_Grotesk } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartProvider } from "@/components/cart/CartProvider";
+import { ScrollReveal } from "@/components/layout/ScrollReveal";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getCartCatalogue } from "@/lib/data";
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </main>
         <SiteFooter />
         <CartDrawer />
+        <ScrollReveal />
         </CartProvider>
         </AuthProvider>
       </body>

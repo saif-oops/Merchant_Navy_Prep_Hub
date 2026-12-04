@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BundleCard } from "@/components/cards/cards";
 import { SeriesCarousel } from "@/components/cards/SeriesCarousel";
 import { Container, PageHero, SectionIntro } from "@/components/ui/primitives";
-import { getBundles, getFreeTests, getProducts, getSingleSeries } from "@/lib/data";
-import { formatInr } from "@/lib/format";
+import { getBundles, getSingleSeries } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Test Series",
@@ -13,12 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TestSeriesPage() {
-  const [bundles, singles, all, freeTests] = await Promise.all([
-    getBundles(),
-    getSingleSeries(),
-    getProducts(),
-    getFreeTests(),
-  ]);
+  const [bundles, singles] = await Promise.all([getBundles(), getSingleSeries()]);
 
   return (
     <>
@@ -38,42 +31,6 @@ export default async function TestSeriesPage() {
         <section aria-labelledby="series-title">
           <SectionIntro id="series-title" title="Individual test series" align="left" />
           <SeriesCarousel products={singles} />
-        </section>
-
-        <section aria-labelledby="price-title">
-          <SectionIntro id="price-title" title="Everything in one table" align="left" />
-          <div className="overflow-x-auto rounded-3xl border border-line">
-            <table className="w-full min-w-[520px] text-left text-sm">
-              <caption className="sr-only">All mock test products and prices</caption>
-              <thead className="bg-ice text-ink">
-                <tr>
-                  <th scope="col" className="px-5 py-3.5 font-semibold">Product</th>
-                  <th scope="col" className="px-5 py-3.5 text-center font-semibold">Mock tests</th>
-                  <th scope="col" className="px-5 py-3.5 text-right font-semibold">Price</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line text-ink-muted">
-                {freeTests.map((t) => (
-                  <tr key={t.slug}>
-                    <td className="px-5 py-3">
-                      <Link href="/mock-tests" className="hover:text-brand hover:underline">{t.title}</Link>
-                    </td>
-                    <td className="px-5 py-3 text-center tabular-nums">1</td>
-                    <td className="px-5 py-3 text-right font-semibold text-brand">Free</td>
-                  </tr>
-                ))}
-                {all.map((p) => (
-                  <tr key={p.slug}>
-                    <td className="px-5 py-3">
-                      <Link href={`/test-series/${p.slug}`} className="hover:text-brand hover:underline">{p.title}</Link>
-                    </td>
-                    <td className="px-5 py-3 text-center tabular-nums">{p.testsCount}</td>
-                    <td className="px-5 py-3 text-right font-semibold tabular-nums text-ink">{formatInr(p.priceInr)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </section>
       </Container>
     </>

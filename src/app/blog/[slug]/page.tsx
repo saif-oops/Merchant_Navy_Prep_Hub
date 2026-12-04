@@ -39,7 +39,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             </Notice>
           )}
         </article>
-        <div className="mt-12 max-w-prose rounded-3xl glass p-8">
+        <div className="mt-12 max-w-prose rounded-3xl glass glass-tint p-8">
           <p className="font-display text-2xl font-semibold text-ink">Ready to test yourself?</p>
           <p className="mt-1 text-sm text-ink-muted">Take a free IMU-CET or Anglo-Eastern mock test after registering.</p>
           <ButtonLink href="/mock-tests" className="mt-5">

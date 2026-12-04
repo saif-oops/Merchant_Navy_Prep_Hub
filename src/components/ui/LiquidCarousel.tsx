@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { Pause, Play } from "lucide-react";
+import { type PointerEvent, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/format";
 
 /**
@@ -52,7 +51,11 @@ interface Slot {
 }
 
 const INTERVAL_MS = 5000;
+/** After a finger leaves the carousel, wait this long before it moves again. */
+const TOUCH_RESUME_MS = 4000;
 const MOVE = "880ms cubic-bezier(0.65, 0, 0.25, 1)";
+/** Light glass: white at the top, fading to a pale sky tint (white mixed with the logo sky) at the bottom. */
+const glassFill = "bg-[linear-gradient(180deg,#fff_0%,#fff_45%,#e0ebf4_100%)]";
 
 function useReducedMotion() {
   return useSyncExternalStore(
@@ -145,9 +148,28 @@ export function LiquidCarousel({
   const [active, setActive] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [stopped, setStopped] = useState(false);
+  // Phones have no hover: touching the carousel holds it still, like a mouse resting on it.
+  const [touched, setTouched] = useState(false);
+  const touchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reducedMotion = useReducedMotion();
-  const paused = stopped || hovered || focused || reducedMotion;
+  const paused = hovered || focused || touched || reducedMotion;
+
+  useEffect(
+    () => () => {
+      if (touchTimer.current) clearTimeout(touchTimer.current);
+    },
+    [],
+  );
+  const touchStart = (e: PointerEvent) => {
+    if (e.pointerType === "mouse") return;
+    if (touchTimer.current) clearTimeout(touchTimer.current);
+    setTouched(true);
+  };
+  const touchEnd = (e: PointerEvent) => {
+    if (e.pointerType === "mouse") return;
+    if (touchTimer.current) clearTimeout(touchTimer.current);
+    touchTimer.current = setTimeout(() => setTouched(false), TOUCH_RESUME_MS);
+  };
 
   useEffect(() => {
     const el = boxRef.current;
@@ -185,8 +207,11 @@ export function LiquidCarousel({
       aria-roledescription="carousel"
       aria-label={label}
       className={cn("relative", className)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
+      onPointerDown={touchStart}
+      onPointerUp={touchEnd}
+      onPointerCancel={touchEnd}
       onFocus={() => setFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
@@ -201,14 +226,21 @@ export function LiquidCarousel({
           <filter id={filterId} x="-20%" y="-20%" width="140%" height="160%">
             <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur" />
             <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="goo" />
-            <feDropShadow
-              in="goo"
-              dx="0"
-              dy={dark ? 10 : 22}
-              stdDeviation={dark ? 12 : 20}
-              floodColor="#021e4e"
-              floodOpacity={dark ? 0.5 : 0.22}
-            />
+            {dark ? (
+              <feDropShadow in="goo" dx="0" dy="10" stdDeviation="12" floodColor="#021e4e" floodOpacity="0.5" />
+            ) : (
+              <>
+                {/* Thin steel rim around the liquid shape, so white glass stays visible on a white page */}
+                <feMorphology in="goo" operator="dilate" radius="1.5" result="edge" />
+                <feFlood floodColor="#164f88" floodOpacity="0.3" />
+                <feComposite in2="edge" operator="in" result="rim" />
+                <feDropShadow in="rim" dx="0" dy="22" stdDeviation="20" floodColor="#021e4e" floodOpacity="0.3" result="body" />
+                <feMerge>
+                  <feMergeNode in="body" />
+                  <feMergeNode in="goo" />
+                </feMerge>
+              </>
+            )}
           </filter>
         </defs>
       </svg>
@@ -216,14 +248,17 @@ export function LiquidCarousel({
       <div ref={boxRef} className="relative w-full" style={{ height: sizes.center.h }}>
         {/* Glass layer: one filtered drawing of every box and bridge */}
         <div
-          className={cn("pointer-events-none absolute inset-0", dark ? "opacity-[0.13]" : "opacity-[0.78]")}
+          className={cn(
+            "pointer-events-none absolute inset-0",
+            dark && "opacity-[0.13]",
+          )}
           style={{ filter: `url(#${filterId})` }}
           aria-hidden
         >
           {bridges.map((b) => (
             <div
               key={b.x}
-              className="absolute bg-white"
+              className={cn("absolute", dark ? "bg-white" : glassFill)}
               style={{
                 left: b.x,
                 width: b.w,
@@ -238,7 +273,7 @@ export function LiquidCarousel({
             return (
               <div
                 key={item.key}
-                className="absolute bg-white"
+                className={cn("absolute", dark ? "bg-white" : glassFill)}
                 style={{
                   left: s.x,
                   top: s.y,
@@ -374,17 +409,6 @@ export function LiquidCarousel({
             );
           })}
         </div>
-        <button
-          type="button"
-          onClick={() => setStopped((v) => !v)}
-          aria-label={stopped ? "Start moving the cards" : "Stop moving the cards"}
-          className={cn(
-            "flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors",
-            dark ? "text-ice/80 hover:bg-white/10" : "text-steel hover:bg-steel/10",
-          )}
-        >
-          {stopped ? <Play className="size-3.5" aria-hidden /> : <Pause className="size-3.5" aria-hidden />}
-        </button>
       </div>
     </div>
   );
