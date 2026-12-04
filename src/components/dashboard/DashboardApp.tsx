@@ -178,6 +178,8 @@ export function DashboardApp() {
   const { signIn } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [failed, setFailed] = useState(false);
+  /** Bumped by "Try again" to load the dashboard again. */
+  const [loadNo, setLoadNo] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -192,14 +194,24 @@ export function DashboardApp() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, loadNo]);
 
   if (failed) {
     return (
       <Container className="pt-36 pb-24 sm:pt-40">
         <div className={`${panel} mx-auto max-w-xl p-8 text-center`}>
           <CircleSlash className="mx-auto size-10 text-steel" aria-hidden />
-          <p className="mt-3 font-display text-xl font-semibold text-ink">Could not load your dashboard. Check your internet and refresh.</p>
+          <p className="mt-3 font-display text-xl font-semibold text-ink">Could not load your dashboard. Check your internet and try again.</p>
+          <Button
+            variant="primary"
+            className="mt-6"
+            onClick={() => {
+              setFailed(false);
+              setLoadNo((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
         </div>
       </Container>
     );

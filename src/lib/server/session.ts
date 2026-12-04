@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import type { StudentProfile } from "@/lib/auth";
 import { getDb, type StudentDoc } from "./db";
@@ -7,6 +7,14 @@ import { getDb, type StudentDoc } from "./db";
 export const SESSION_COOKIE = "mnph_session";
 const SESSION_DAYS = 30;
 const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+
+/**
+ * Sessions are stored by a SHA-256 hash of the cookie value, never the value itself,
+ * so a leaked copy of the database cannot be used to log in as anyone.
+ */
+export function sessionId(token: string): string {
+  return createHash("sha256").update(token).digest("base64url");
+}
 
 export function toProfile(s: StudentDoc): StudentProfile {
   return { name: s.name, phone: s.phone, email: s.email, course: s.course, purchases: s.purchases };
@@ -24,7 +32,7 @@ export async function createSession(res: NextResponse, student: StudentDoc, user
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
   await sessions.insertOne({
-    _id: token,
+    _id: sessionId(token),
     studentId: student._id,
     createdAt: now,
     expiresAt: new Date(now.getTime() + SESSION_MS),
@@ -54,7 +62,7 @@ export async function getSessionStudent(req: NextRequest): Promise<StudentDoc | 
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const { sessions, students } = await getDb();
-  const session = await sessions.findOne({ _id: token, expiresAt: { $gt: new Date() } });
+  const session = await sessions.findOne({ _id: sessionId(token), expiresAt: { $gt: new Date() } });
   if (!session) return null;
   return students.findOne({ _id: session.studentId });
 }

@@ -30,6 +30,8 @@ type State = { kind: "loading" } | { kind: "error"; text: string } | { kind: "re
 export function ReportApp({ attemptId, usedNote }: { attemptId: string; usedNote: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
+  /** Bumped by "Try again" to load the report again. */
+  const [loadNo, setLoadNo] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,12 +41,12 @@ export function ReportApp({ attemptId, usedNote }: { attemptId: string; usedNote
       const data = (await res.json().catch(() => ({}))) as { value?: ReportData; error?: string };
       if (cancelled) return;
       if (data.value) setState({ kind: "ready", report: data.value });
-      else setState({ kind: "error", text: data.error ?? "Could not load the report. Check your internet and refresh." });
-    })().catch(() => !cancelled && setState({ kind: "error", text: "Could not load the report. Check your internet and refresh." }));
+      else setState({ kind: "error", text: data.error ?? "Could not load the report. Check your internet and try again." });
+    })().catch(() => !cancelled && setState({ kind: "error", text: "Could not load the report. Check your internet and try again." }));
     return () => {
       cancelled = true;
     };
-  }, [attemptId, router]);
+  }, [attemptId, router, loadNo]);
 
   if (state.kind === "loading") return <PageLoading />;
   if (state.kind === "error") {
@@ -53,7 +55,18 @@ export function ReportApp({ attemptId, usedNote }: { attemptId: string; usedNote
         <div className={`${panel} mx-auto max-w-xl p-8 text-center`} data-testid="report-error">
           <CircleSlash className="mx-auto size-10 text-steel" aria-hidden />
           <p className="mt-3 font-display text-xl font-semibold text-ink">{state.text}</p>
-          <ButtonLink href="/dashboard" variant="primary" className="mt-6">Go to my dashboard</ButtonLink>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setState({ kind: "loading" });
+                setLoadNo((n) => n + 1);
+              }}
+            >
+              Try again
+            </Button>
+            <ButtonLink href="/dashboard" variant="outline">Go to my dashboard</ButtonLink>
+          </div>
         </div>
       </Container>
     );
