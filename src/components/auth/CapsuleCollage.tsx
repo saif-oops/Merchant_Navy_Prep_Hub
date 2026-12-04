@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { Globe } from "@/components/ui/Globe";
 import { cn } from "@/lib/format";
 
 /** Solid capsule backdrops, all from the logo palette. */
@@ -78,12 +77,6 @@ export const COLLAGE_HEIGHT = Math.max(...columns.map((c) => c.top + c.items.red
 export function CapsuleCollage() {
   return (
     <div className="relative mx-auto flex w-max gap-[22px]" style={{ height: COLLAGE_HEIGHT }}>
-      {/* Dark globe spinning slowly behind the photos */}
-      <Globe
-        tone="dark"
-        id="login-globe"
-        className="pointer-events-none absolute top-[46%] left-1/2 size-[560px] -translate-x-1/2 -translate-y-1/2 opacity-90 [--globe-turn:36s]"
-      />
       {/* Decorative dots */}
       <span className="absolute top-[4%] -left-8 size-4 rounded-full bg-brand-bright shadow-[0_0_0_6px_rgb(43_147_222/0.15)]" aria-hidden />
       <span className="absolute top-[46%] left-[31%] size-3 rounded-full bg-sky" aria-hidden />
@@ -91,7 +84,7 @@ export function CapsuleCollage() {
       <span className="absolute top-[1%] right-[12%] size-3 rounded-full bg-navy" aria-hidden />
 
       {columns.map((col, i) => (
-        <div key={i} className="relative flex w-[118px] shrink-0 flex-col" style={{ paddingTop: col.top, gap: GAP }}>
+        <div key={i} className="flex w-[118px] shrink-0 flex-col" style={{ paddingTop: col.top, gap: GAP }}>
           {col.items.map((c) => (
             <div key={c.src} style={{ height: c.h }}>
               <CapsulePhoto c={c} className="h-full" sizes="120px" />
