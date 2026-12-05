@@ -7,6 +7,11 @@ import { getDb, type SheetRow, type StudentDoc } from "./db";
 const LOCK_MS = 60_000;
 const QUEUE_TRIES = 3;
 
+/** Sheets treats a value starting with = + - @ (or a tab/return) as a formula; a leading ' keeps it as text. */
+export function sheetText(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+}
+
 /** "DD-MM-YYYY HH:mm" in India time. */
 function indiaTime(d: Date): string {
   const p = Object.fromEntries(
@@ -91,9 +96,9 @@ export async function queueRegistration(student: StudentDoc): Promise<boolean> {
   const row: SheetRow = {
     id: randomUUID(),
     registeredAt: indiaTime(student.createdAt),
-    name: student.name,
+    name: sheetText(student.name),
     phone: student.phone,
-    email: student.email,
+    email: sheetText(student.email),
     course: courseLabel(student.course),
   };
   const { sheetQueue, students } = await getDb();

@@ -4,7 +4,7 @@ import { fail } from "@/lib/server/request";
 import { getSessionStudent } from "@/lib/server/session";
 import { loadImage } from "@/lib/server/media";
 import { hasAccess, loadTest } from "@/lib/server/test-engine";
-import { findTest } from "@/lib/server/admin";
+import { findTest, isAdminStudent } from "@/lib/server/admin";
 
 /**
  * Question images for students with access; solution images only after they submitted an attempt.
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/test-media/[
   if (!ext) return fail("Not found.", 404);
   const student = await getSessionStudent(req);
   if (!student) return fail("Please log in.", 401);
-  const isAdmin = student.role === "admin";
+  const isAdmin = isAdminStudent(student);
   if (isAdmin) {
     if (!(await findTest(code))) return fail("Not found.", 404);
   } else {
