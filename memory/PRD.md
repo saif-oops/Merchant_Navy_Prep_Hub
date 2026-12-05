@@ -17,13 +17,18 @@ Repo: github.com/saif-oops/Merchant_Navy_Prep_Hub (branch `main`). Last updated:
 
 ## Environment (see `.env.example` for every setting)
 - `SITE_MODE` + `NEXT_PUBLIC_SITE_MODE` = `live`; `NEXT_PUBLIC_SITE_URL` = public address
-- `OTP_PROVIDER` (`msg91` or `messagecentral`; `console` only with `SITE_MODE=preview` + `ALLOW_TEST_OTP=true`), provider keys, `OTP_HASH_SECRET`
+- `EMAIL_PROVIDER` (`gmail` with `GMAIL_USER` + `GMAIL_APP_PASSWORD`, or `resend` with `RESEND_API_KEY` + `EMAIL_FROM`; `console` only with `SITE_MODE=preview` + `ALLOW_TEST_OTP=true`), `OTP_HASH_SECRET`
+- Phone OTP (`OTP_PROVIDER`, provider keys) is not used by the login screen; kept for a later switch to SMS
 - `TRUSTED_IP_HEADER` (live mode refuses OTP without it), `ADMIN_PHONES`
 - `GOOGLE_SHEET_WEBHOOK_URL`, `GOOGLE_SHEET_SECRET`
 - `SEED_TESTS`, `DEMO_TESTS`: local/preview only
 
 ## Done
-- **Login:** phone + OTP. One OTP per phone + purpose, 5 min expiry, 5 tries. Limits: 3 sends per number per 10 min, 10 per IP per hour, 30 checks per IP per hour (MongoDB, TTL). Sessions stored by SHA-256 of the cookie.
+- **Login (Dec 2026):** register with name, phone, email, course and password; a 6-digit code emailed to the student confirms the account (email verified, phone not verified). Log in with phone or email + password. Forgot password: code by email, then a new password (logs out every device). Admin can give a one-time password from `/admin`.
+  - scrypt password hashes; email codes as HMAC, 10 min, 5 tries, one per email + purpose (`email_codes`, TTL)
+  - limits in MongoDB: 5 login tries per account per 15 min, 30 failed logins per IP per hour, 3 codes per email/phone per 10 min
+  - at most 2 devices logged in at once; sessions stored by SHA-256 of the cookie
+  - older phone-OTP routes stay in the code for a later switch to SMS
 - **Registrations** copied to Google Sheet through a retry queue (`/api/internal/sheet-sync`).
 - **Mock test engine:**
   - collections: exams, tests, questions, attempts, media
@@ -45,7 +50,7 @@ Repo: github.com/saif-oops/Merchant_Navy_Prep_Hub (branch `main`). Last updated:
    - admin access must re-check `ADMIN_PHONES` on every request
    - escape `= + - @` in Google Sheet rows
    - full CSP + HSTS
-2. Login decision: keep phone OTP, or collect the phone and log in by Google/email (optionally verify the phone once). Add Turnstile captcha + a daily SMS cap.
-3. SMS provider with DLT registration (entity ID, sender ID, OTP template).
+2. Gmail App Password for `merchantnavyprephub@gmail.com` (EMAIL_PROVIDER=gmail); later move to Resend on the own domain.
+3. Turnstile captcha on Register and Forgot password. Later, with DLT: verify the phone once at registration.
 4. Publish on Emergent, link the domain, upload IMUCET-FREE-01 through the live `/admin`.
 5. Later: IMU-CET Free Mock Test 2, Anglo-Eastern free test, Razorpay payments, book orders, real articles and updates, Great Eastern cut-off, policies reviewed by a lawyer/CA.

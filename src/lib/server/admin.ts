@@ -5,19 +5,18 @@ import type { AdminTestRow } from "@/lib/admin-types";
 import { getDb, type StudentDoc } from "./db";
 import { checkImages, saveImages, storedImageNames, type UploadImage } from "./media";
 import { completenessProblems, readQuestionRows, validateRows, type ImportIssue } from "./question-import";
-import { isTestOtpActive } from "./otp-provider";
-import { getSessionStudent, isAdminPhone } from "./session";
+import { adminAllowedHere, getSessionStudent, isAdminPhone } from "./session";
 import type { QuestionDoc, TestDoc } from "./test-models";
 
 /** The signed-in admin, or null. Admin routes answer 404 to everyone else so they are not discoverable. */
 /**
  * Admin = the stored role AND the phone is still in ADMIN_PHONES, checked on every request,
  * so removing a number from ADMIN_PHONES takes effect at once, even for open sessions.
- * Never admin while the shared test OTP can log anyone in (except on a developer's own computer).
+ * Never admin while the shared test code can log anyone in (except on a developer's own computer).
  */
 export function isAdminStudent(student: StudentDoc | null): boolean {
   if (!student || student.role !== "admin" || !isAdminPhone(student.phone)) return false;
-  return !isTestOtpActive() || process.env.NODE_ENV === "development";
+  return adminAllowedHere();
 }
 
 export async function requireAdmin(req: NextRequest): Promise<StudentDoc | null> {

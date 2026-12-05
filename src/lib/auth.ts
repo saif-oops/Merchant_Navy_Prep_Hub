@@ -1,9 +1,10 @@
 /**
- * Sign-in contract shared by the screens and the future backend.
+ * Sign-in contract shared by the screens and the server.
  *
- * `authService` calls the server routes. The server re-validates everything,
- * sends the OTP through the provider chosen by OTP_PROVIDER, stores accounts
- * in MongoDB and keeps the session in an http-only cookie.
+ * Students register with their details and a password; a 6-digit code sent to their email confirms it.
+ * They log in with their phone number or email and the password; a forgotten password is reset with a
+ * code sent to the email. The server re-validates everything, stores accounts in MongoDB and keeps the
+ * session in an http-only cookie. (Phone OTP routes still exist for a later switch to SMS.)
  */
 
 export const COURSES = [
@@ -64,6 +65,46 @@ export function validateEmail(email: string): string | null {
   return null;
 }
 
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+
+/** Passwords that are guessed first; refused whatever their length. */
+const COMMON_PASSWORDS = new Set([
+  "12345678", "123456789", "1234567890", "87654321", "11111111", "00000000", "12341234", "11223344",
+  "password", "password1", "password123", "passw0rd", "qwerty123", "qwertyuiop", "asdfghjkl", "iloveyou",
+  "abcd1234", "abc12345", "1q2w3e4r", "welcome1", "admin123", "india123", "letmein1", "sunshine",
+  "merchantnavy", "merchant123", "navy1234", "imucet123", "imucet2027", "sailor123",
+]);
+
+/** Rules for a new password. `phone` and `email` are the student's own, which may not be used as the password. */
+export function validatePassword(password: string, own: { phone?: string; email?: string } = {}): string | null {
+  if (!password) return "Choose a password.";
+  if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
+  if (password.length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters.`;
+  const lower = password.toLowerCase();
+  if (COMMON_PASSWORDS.has(lower) || /^(.)\1+$/.test(password)) return "This password is too easy to guess. Choose another.";
+  const phone = own.phone ? normalisePhone(own.phone) : "";
+  if (phone && lower.includes(phone)) return "Do not use your phone number in the password.";
+  const emailName = own.email?.split("@")[0]?.toLowerCase();
+  if (emailName && emailName.length >= 4 && lower === emailName) return "Do not use your email name as the password.";
+  return null;
+}
+
+/** "Phone number or email" field: a phone if it is all digits (spaces and +91 allowed), otherwise an email. */
+export function parseLoginId(input: string): { phone: string } | { email: string } | null {
+  const v = input.trim();
+  if (!v) return null;
+  if (/^[+\d\s-]+$/.test(v)) return validatePhone(v) ? null : { phone: normalisePhone(v) };
+  return validateEmail(v) ? null : { email: v.toLowerCase() };
+}
+
+/** "sa****@gmail.com" */
+export function maskEmail(email: string): string {
+  const [name, domain] = email.split("@");
+  if (!domain) return email;
+  return `${name.slice(0, Math.min(2, name.length))}${"*".repeat(Math.max(2, name.length - 2))}@${domain}`;
+}
+
 export function validateCourse(course: string): string | null {
   return COURSES.some((c) => c.value === course) ? null : "Choose your course.";
 }
@@ -82,7 +123,7 @@ export function courseLabel(value: CourseValue): string {
 /* Service: calls the server routes in src/app/api/auth                */
 /* ------------------------------------------------------------------ */
 
-/** Test code used only by the "console" OTP provider (needs ALLOW_TEST_OTP=true, never in live mode). */
+/** Fixed test code for the "console" OTP and email senders (needs ALLOW_TEST_OTP=true, never in live mode). */
 export const PREVIEW_OTP = "123456";
 
 type ErrorCode = "not-registered" | "already-registered";
@@ -105,7 +146,48 @@ async function call<T>(url: string, body: unknown): Promise<Result<T>> {
   }
 }
 
+export interface CodeSent {
+  /** Masked email the code went to (empty when nothing is revealed). */
+  sentTo: string;
+  /** True only when the server uses the fixed test code (console sender). */
+  testCode: boolean;
+}
+
+export interface RegisterDetails {
+  name: string;
+  phone: string;
+  email: string;
+  course: CourseValue;
+  password: string;
+}
+
 export const authService = {
+  /** Registration step 1: check the details and email a 6-digit code. */
+  registerStart(d: RegisterDetails): Promise<Result<CodeSent>> {
+    return call("/api/auth/register/start", { ...d, phone: normalisePhone(d.phone), email: d.email.trim().toLowerCase() });
+  },
+
+  /** Registration step 2: the code creates the account and starts a session. */
+  registerVerify(email: string, code: string): Promise<Result<StudentProfile>> {
+    return call("/api/auth/register/verify", { email: email.trim().toLowerCase(), code });
+  },
+
+  /** Log in with the phone number or email and the password. */
+  login(id: string, password: string): Promise<Result<StudentProfile>> {
+    return call("/api/auth/login", { id: id.trim(), password });
+  },
+
+  /** Forgot password step 1: email a reset code to the account's email. */
+  forgotPassword(id: string): Promise<Result<CodeSent>> {
+    return call("/api/auth/password/forgot", { id: id.trim() });
+  },
+
+  /** Forgot password step 2: the code and a new password; logs out other devices and starts a session. */
+  resetPassword(id: string, code: string, password: string): Promise<Result<StudentProfile>> {
+    return call("/api/auth/password/reset", { id: id.trim(), code, password });
+  },
+
+
   /** Step 1: ask for an OTP to be sent to the phone. */
   /** `testCode` is true only when the server uses the fixed test code (console provider). */
   requestOtp(phone: string, purpose: OtpPurpose): Promise<Result<{ sentTo: string; testCode: boolean }>> {

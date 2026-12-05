@@ -6,7 +6,7 @@ import { Container } from "@/components/ui/primitives";
 
 export const metadata: Metadata = {
   title: "Log in or register",
-  description: "Log in or register with your mobile number and an OTP to take mock tests and buy test series.",
+  description: "Log in with your phone number or email and password, or register to take mock tests and buy test series.",
 };
 
 function FormFallback() {
@@ -25,18 +25,18 @@ export default function LoginPage() {
       </div>
 
       <Container className="relative pt-32 pb-20 sm:pt-36 lg:pt-52 lg:pb-40">
-        {/* Fixed height on large screens, tall enough for Register, so the card and collage look the same on both tabs */}
-        <div className="glass relative grid rounded-[2.5rem] lg:h-[730px] lg:grid-cols-[minmax(0,480px)_1fr]">
+        {/* Same minimum height on both tabs (fits Register); grows if error messages need more room. The photos spill above and below. */}
+        <div className="glass relative grid rounded-[2.5rem] lg:min-h-[720px] lg:grid-cols-[minmax(0,480px)_1fr]">
           {/* Form */}
-          <div className="relative z-10 p-6 sm:p-10 lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-10">
+          <div className="relative z-10 p-6 sm:p-10 lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-8">
             <div className="mb-8 lg:hidden">
               <CapsuleStrip />
             </div>
-            <h1 className="font-display text-[2.2rem] leading-tight font-bold tracking-tight text-ink sm:text-[2.6rem]">
+            <h1 className="font-display text-[2rem] leading-tight font-bold tracking-tight text-ink sm:text-[2.3rem]">
               Welcome aboard
             </h1>
-            <p className="mt-2 mb-5 text-[17px] text-ink/75">
-              Log in or register with your mobile number.
+            <p className="mt-1 mb-4 text-base text-ink/75">
+              Log in or create your account.
             </p>
             <Suspense fallback={<FormFallback />}>
               <AuthForm />
@@ -46,7 +46,7 @@ export default function LoginPage() {
           {/* Capsule photos, spilling above and below the card like the reference */}
           <div className="relative hidden lg:block">
             {/* Anchored to the card top: middle column rises above the card, outer columns run past the bottom */}
-            <div className="absolute inset-x-0 -top-[84px]">
+            <div className="absolute inset-x-0 -top-[56px]">
               <CapsuleCollage />
             </div>
           </div>

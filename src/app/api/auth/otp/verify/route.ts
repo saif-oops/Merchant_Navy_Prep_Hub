@@ -10,10 +10,10 @@ import {
   type OtpPurpose,
 } from "@/lib/auth";
 import { getDb, type StudentDoc } from "@/lib/server/db";
-import { getOtpProvider, isTestOtpActive } from "@/lib/server/otp-provider";
+import { getOtpProvider } from "@/lib/server/otp-provider";
 import { reserve } from "@/lib/server/rate-limit";
 import { clientIp, fail, readJson, str } from "@/lib/server/request";
-import { createSession, isAdminPhone, toProfile } from "@/lib/server/session";
+import { createSession, roleFor, toProfile } from "@/lib/server/session";
 import { queueRegistration, syncQueuedRegistrations } from "@/lib/server/sheet-sync";
 
 const MAX_ATTEMPTS = 5;
@@ -82,9 +82,7 @@ export async function POST(req: NextRequest) {
   }
 
   const now = new Date();
-  // Never hand out admin while the shared preview code (123456) can log anyone in,
-  // except on a developer's own computer (next dev), so the admin panel can be tried locally.
-  const role = isAdminPhone(phone) && (!isTestOtpActive() || process.env.NODE_ENV === "development") ? "admin" : "student";
+  const role = roleFor(phone);
   let student: StudentDoc | null;
 
   if (purpose === "register") {

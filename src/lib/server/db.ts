@@ -19,6 +19,36 @@ export interface StudentDoc {
   /** Set when the Google Sheet row could not even be queued; the next sync moves it to the queue. */
   sheetPending?: boolean;
   sheetRow?: SheetRow;
+  /** scrypt hash (see password.ts). Missing for accounts made with phone OTP before passwords: they set one with "Forgot password". */
+  passwordHash?: string;
+  /** True once the student confirmed the email with a code (registration or password reset). */
+  emailVerified?: boolean;
+  passwordChangedAt?: Date;
+}
+
+export type CodePurpose = "register" | "reset";
+
+/** Registration details kept with the email code until the student confirms it. */
+export interface PendingRegistration {
+  name: string;
+  phone: string;
+  email: string;
+  course: CourseValue;
+  passwordHash: string;
+}
+
+export interface EmailCodeDoc {
+  _id?: ObjectId;
+  email: string;
+  purpose: CodePurpose;
+  /** HMAC of the code; the code itself is never stored. */
+  codeHash: string;
+  /** Random per-send value; a resend replaces it, so an older code can no longer be used. */
+  nonce: string;
+  expiresAt: Date;
+  attempts: number;
+  createdAt: Date;
+  pending: PendingRegistration | null;
 }
 
 export interface OtpRequestDoc {
@@ -84,6 +114,7 @@ export interface MediaDoc {
 export interface Collections {
   students: Collection<StudentDoc>;
   otpRequests: Collection<OtpRequestDoc>;
+  emailCodes: Collection<EmailCodeDoc>;
   rateLimits: Collection<RateLimitDoc>;
   sessions: Collection<SessionDoc>;
   sheetQueue: Collection<SheetQueueDoc>;
@@ -106,6 +137,7 @@ async function connect(): Promise<Collections> {
   const c: Collections = {
     students: db.collection<StudentDoc>("students"),
     otpRequests: db.collection<OtpRequestDoc>("otp_requests"),
+    emailCodes: db.collection<EmailCodeDoc>("email_codes"),
     rateLimits: db.collection<RateLimitDoc>("rate_limits"),
     sessions: db.collection<SessionDoc>("sessions"),
     sheetQueue: db.collection<SheetQueueDoc>("sheet_sync_queue"),
@@ -117,6 +149,14 @@ async function connect(): Promise<Collections> {
   };
   await Promise.all([
     c.students.createIndex({ phone: 1 }, { unique: true }),
+    // Email is a login name, so it must be unique. Older test data may hold duplicates: then log and carry on
+    // (registration still refuses an email that is already in use).
+    c.students
+      .createIndex({ email: 1 }, { unique: true, name: "email_unique" })
+      .catch((err) => console.error("[db] could not make students.email unique; remove duplicate emails:", String(err))),
+    c.emailCodes.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    c.emailCodes.createIndex({ email: 1, purpose: 1 }, { unique: true, name: "email_purpose_unique" }),
+    c.sessions.createIndex({ studentId: 1, createdAt: -1 }),
     c.otpRequests.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     c.otpRequests.createIndex({ phone: 1, purpose: 1 }, { unique: true, name: "phone_purpose_unique" }),
     c.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),

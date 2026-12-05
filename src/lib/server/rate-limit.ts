@@ -44,6 +44,12 @@ export async function reserve(key: string, limit: number, windowMs: number): Pro
   throw new Error(`Rate limit update kept conflicting for ${key}`);
 }
 
+/** Forget every hit for `key` (e.g. failed logins after a successful one). */
+export async function clearLimit(key: string): Promise<void> {
+  const { rateLimits } = await getDb();
+  await rateLimits.deleteOne({ _id: key });
+}
+
 /** Give a hit back (used when the SMS could not be sent). */
 export async function release(r: Reservation | null): Promise<void> {
   if (!r) return;

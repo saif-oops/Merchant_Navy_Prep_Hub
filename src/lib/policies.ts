@@ -60,7 +60,7 @@ export const policies: Record<PolicySlug, Policy> = {
               "When you take a test: your answers, time spent on each question, marked-for-review flags and any fair-test warnings (for example leaving the test window).",
               "When you buy: the product, amount, date and payment reference. We never see or store your card, UPI PIN or bank login; these are handled by the payment gateway.",
               "For book orders (when books go on sale): your delivery name, address, pin code and phone number.",
-              "For security: the IP address and browser of login requests, used to stop misuse of one-time passwords.",
+              "For security: the IP address and browser of login requests, used to stop password guessing and misuse of email codes.",
             ],
           },
         ],
@@ -70,7 +70,7 @@ export const policies: Record<PolicySlug, Policy> = {
         body: [
           {
             list: [
-              "To create your account and log you in with a one-time password (OTP).",
+              "To create your account, confirm your email with a one-time code, and log you in with your password.",
               "To run your tests, save your answers and build your performance reports.",
               "To give you access to what you bought and to deliver books.",
               "To answer your questions and complaints.",
@@ -93,7 +93,7 @@ export const policies: Record<PolicySlug, Policy> = {
           "We share only what each service needs to do its job for us:",
           {
             list: [
-              "SMS and OTP providers, to send your login code.",
+              "Email providers (such as Google), to send your registration and password reset codes.",
               "Our cloud database and hosting providers, which store the site's data on secure servers.",
               "Google Workspace, where a copy of each registration (name, phone, email, course) is kept for our team.",
               "Payment gateways, to process payments.",
@@ -124,7 +124,7 @@ export const policies: Record<PolicySlug, Policy> = {
       {
         heading: "Keeping data safe",
         body: [
-          "Data travels over encrypted connections. One-time passwords are stored only as secure fingerprints and expire within minutes, and access to the database is limited to the people who run the site. No system is perfectly secure; if a breach affects your data, we will tell you and the authorities as the law requires.",
+          "Data travels over encrypted connections. Passwords and one-time codes are stored only as secure fingerprints (codes also expire within minutes), and access to the database is limited to the people who run the site. No system is perfectly secure; if a breach affects your data, we will tell you and the authorities as the law requires.",
         ],
       },
       {
@@ -153,9 +153,9 @@ export const policies: Record<PolicySlug, Policy> = {
         body: [
           {
             list: [
-              "One account per person, linked to one mobile number. You log in with a one-time password sent to that number.",
+              "One account per person, linked to one mobile number and one email. You log in with your phone number or email and your password, and can be logged in on at most two devices at a time.",
               "Your account is for your own use only. Sharing it, or letting someone else take tests for you, is not allowed; we may suspend accounts that are shared.",
-              "Keep the information in your account correct. You can change your name and email in your dashboard.",
+              "Keep your password to yourself and the information in your account correct. You can change your name in your dashboard; to change your phone number or email, write to us.",
             ],
           },
         ],

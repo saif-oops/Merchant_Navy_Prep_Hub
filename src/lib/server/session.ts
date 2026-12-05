@@ -2,11 +2,15 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import type { StudentProfile } from "@/lib/auth";
-import { getDb, type StudentDoc } from "./db";
+import { getDb, type Role, type StudentDoc } from "./db";
+import { isTestEmailActive } from "./email";
+import { isTestOtpActive } from "./otp-provider";
 
 export const SESSION_COOKIE = "mnph_session";
 const SESSION_DAYS = 30;
 const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+/** One account stays logged in on at most this many devices; a new login signs out the oldest. */
+export const MAX_DEVICES = 2;
 
 /**
  * Sessions are stored by a SHA-256 hash of the cookie value, never the value itself,
@@ -27,6 +31,19 @@ export function isAdminPhone(phone: string): boolean {
     .includes(phone);
 }
 
+/**
+ * Nobody gets the admin role while the shared test code (123456) can log anyone in,
+ * except under `next dev` on a developer's own computer.
+ */
+export function adminAllowedHere(): boolean {
+  return !(isTestOtpActive() || isTestEmailActive()) || process.env.NODE_ENV === "development";
+}
+
+/** Role for a login: admin only for numbers in ADMIN_PHONES, and only where admin is allowed. */
+export function roleFor(phone: string): Role {
+  return isAdminPhone(phone) && adminAllowedHere() ? "admin" : "student";
+}
+
 export async function createSession(res: NextResponse, student: StudentDoc, userAgent: string) {
   const { sessions } = await getDb();
   const token = randomBytes(32).toString("base64url");
@@ -38,6 +55,11 @@ export async function createSession(res: NextResponse, student: StudentDoc, user
     expiresAt: new Date(now.getTime() + SESSION_MS),
     userAgent: userAgent.slice(0, 300),
   });
+  const older = await sessions
+    .find({ studentId: student._id }, { projection: { _id: 1 }, sort: { createdAt: -1 } })
+    .skip(MAX_DEVICES)
+    .toArray();
+  if (older.length) await sessions.deleteMany({ _id: { $in: older.map((s) => s._id) } });
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -45,6 +67,12 @@ export async function createSession(res: NextResponse, student: StudentDoc, user
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   });
+}
+
+/** Sign the student out everywhere (after a password change or an admin reset). */
+export async function endAllSessions(studentId: StudentDoc["_id"]): Promise<void> {
+  const { sessions } = await getDb();
+  await sessions.deleteMany({ studentId });
 }
 
 export function clearSessionCookie(res: NextResponse) {

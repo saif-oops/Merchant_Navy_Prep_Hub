@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Download, Eye, FileSpreadsheet, Globe, Lock, RefreshCw, Search, ShieldAlert, Upload, X } from "lucide-react";
+import { CheckCircle2, Copy, Download, Eye, FileSpreadsheet, Globe, KeyRound, Lock, RefreshCw, Search, ShieldAlert, Upload, X } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Container, panel } from "@/components/ui/primitives";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
@@ -246,7 +246,86 @@ export function AdminApp() {
         />
       )}
       {previewing && <PreviewDialog test={previewing} onClose={() => setPreviewing(null)} />}
+
+      <PasswordReset />
     </Container>
+  );
+}
+
+/* ---------------- student password reset ---------------- */
+
+type ResetResult = { name: string; email: string; phone: string; password: string };
+
+/** For students whose reset email never arrives (wrong email): give a one-time password to share with them. */
+function PasswordReset() {
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ResetResult | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const reset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!window.confirm(`Give a new one-time password to +91 ${phone}? The student is logged out on every device.`)) return;
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    setCopied(false);
+    const r = await api<ResetResult>("/api/admin/students/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+    });
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    setResult(r.value);
+    setPhone("");
+  };
+
+  return (
+    <section className={cn(panel, "p-6")} aria-labelledby="pw-reset-title">
+      <h2 id="pw-reset-title" className="flex items-center gap-2 font-display text-xl font-semibold text-ink">
+        <KeyRound className="size-5 text-brand" aria-hidden /> Student password reset
+      </h2>
+      <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+        Only when a student cannot get the reset email (for example, a wrong email). Check that the request really comes from
+        that student, then share the one-time password with them privately. They can change it later with &quot;Forgot password&quot;.
+      </p>
+      <form onSubmit={reset} className="mt-4 flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm text-ink-muted">
+          Phone
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
+            inputMode="numeric"
+            placeholder="10-digit number"
+            className="w-44 rounded-full border border-line-strong bg-white px-3 py-2 text-ink"
+          />
+        </label>
+        <Button type="submit" variant="outline" size="sm" disabled={busy || phone.length !== 10}>
+          {busy ? "Resetting..." : "Give one-time password"}
+        </Button>
+      </form>
+      {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
+      {result && (
+        <div role="status" className="mt-4 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
+          <p>
+            New password for <strong>{result.name}</strong> (+91 {result.phone}, {result.email}):
+          </p>
+          <p className="mt-2 flex items-center gap-3">
+            <code className="rounded-lg bg-white px-3 py-1.5 font-mono text-lg font-semibold text-ink ring-1 ring-emerald-200">{result.password}</code>
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard?.writeText(result.password).then(() => setCopied(true))}
+              className="flex items-center gap-1 font-semibold text-emerald-800 hover:underline"
+            >
+              <Copy className="size-4" aria-hidden /> {copied ? "Copied" : "Copy"}
+            </button>
+          </p>
+          <p className="mt-2 text-xs">It is shown only now. It is not saved anywhere in plain text.</p>
+        </div>
+      )}
+    </section>
   );
 }
 

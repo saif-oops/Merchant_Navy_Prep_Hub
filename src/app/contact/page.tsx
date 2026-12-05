@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 const topics = [
   {
     icon: KeyRound,
-    title: "Login and OTP",
-    text: "Not getting the code, or changed your number? Tell us your registered mobile number.",
+    title: "Login and password",
+    text: "Forgot your password and not getting the reset email, or changed your number or email? Tell us your registered mobile number.",
   },
   {
     icon: MonitorCheck,

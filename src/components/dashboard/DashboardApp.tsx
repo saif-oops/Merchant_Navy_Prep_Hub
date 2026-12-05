@@ -21,7 +21,7 @@ import { LineChart } from "@/components/report/charts";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Container, Pill, panel } from "@/components/ui/primitives";
 import { PageLoading } from "@/components/PageLoading";
-import { validateEmail, validateName, type StudentProfile } from "@/lib/auth";
+import { validateName, type StudentProfile } from "@/lib/auth";
 import type { DashboardData, DashboardTest } from "@/lib/dashboard-types";
 
 const n2 = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -95,17 +95,16 @@ function TestRow({ t }: { t: DashboardTest }) {
 function ProfileCard({ data, onSaved }: { data: DashboardData; onSaved: (p: StudentProfile) => void }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(data.profile.name);
-  const [email, setEmail] = useState(data.profile.email);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    const problem = validateName(name) ?? validateEmail(email);
+    const problem = validateName(name);
     if (problem) return setError(problem);
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email }) });
+      const res = await fetch("/api/auth/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
       const out = (await res.json()) as { value?: StudentProfile; error?: string };
       if (!out.value) return setError(out.error ?? "Could not save. Please try again.");
       onSaved(out.value);
@@ -138,16 +137,12 @@ function ProfileCard({ data, onSaved }: { data: DashboardData; onSaved: (p: Stud
             Full name
             <input className={field} value={name} onChange={(e) => setName(e.target.value)} data-testid="dash-name-input" />
           </label>
-          <label className="text-sm font-medium text-ink">
-            Email
-            <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="dash-email-input" />
-          </label>
           {error && <p role="alert" className="text-sm font-medium text-danger sm:col-span-2">{error}</p>}
           <div className="flex gap-2 sm:col-span-2">
             <Button variant="primary" size="sm" onClick={save} disabled={busy} data-testid="dash-save-profile">
               {busy ? "Saving..." : "Save"}
             </Button>
-            <Button variant="glass" size="sm" onClick={() => { setEditing(false); setName(data.profile.name); setEmail(data.profile.email); setError(null); }}>
+            <Button variant="glass" size="sm" onClick={() => { setEditing(false); setName(data.profile.name); setError(null); }}>
               Cancel
             </Button>
           </div>
@@ -167,7 +162,7 @@ function ProfileCard({ data, onSaved }: { data: DashboardData; onSaved: (p: Stud
           ))}
         </dl>
       )}
-      {!editing && <p className="mt-4 text-xs text-ink-muted">Your phone number is your login and cannot be changed here.</p>}
+      {!editing && <p className="mt-4 text-xs text-ink-muted">Your phone number and email are your login and cannot be changed here. To change them, email us.</p>}
     </Section>
   );
 }
