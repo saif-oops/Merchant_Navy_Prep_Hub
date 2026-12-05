@@ -7,7 +7,7 @@ import { mailtoHref, site, telHref } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contact Us",
-  description: `Contact ${site.name} about mock tests, purchases, refunds or your account by email or phone.`,
+  description: `Contact ${site.name} about mock tests, purchases, refunds or your account by email.`,
 };
 
 const topics = [
@@ -41,10 +41,10 @@ export default function ContactPage() {
     <>
       <PageHero
         title="Contact us"
-        intro="Questions about mock tests, purchases or your account? Write or call; we are happy to help."
+        intro="Questions about mock tests, purchases or your account? Email us and we will help."
       />
       <Container className="space-y-14 py-16">
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className={`grid gap-5 ${email && phone ? "md:grid-cols-2" : "max-w-xl"}`}>
           {email && (
             <a href={mailtoHref(email)} className={`${panel} lift group flex items-start gap-5 p-7`}>
               <span className="gloss-brand flex size-12 shrink-0 items-center justify-center rounded-2xl text-white">

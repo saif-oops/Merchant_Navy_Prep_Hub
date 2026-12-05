@@ -6,7 +6,6 @@ import {
   BarChart3,
   BookOpen,
   CircleSlash,
-  ClipboardList,
   FileText,
   Hourglass,
   LifeBuoy,
@@ -56,8 +55,8 @@ function TestRow({ t }: { t: DashboardTest }) {
     "coming-soon": <Pill tone="dashed">Coming soon</Pill>,
   }[t.state];
   return (
-    <li className="flex flex-wrap items-center gap-3 border-t border-line py-3 first:border-0" data-testid={`dash-test-${t.code}`}>
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3 first:border-0" data-testid={`dash-test-${t.code}`}>
+      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
         <p className="font-semibold text-ink">{t.title}</p>
         <p className="text-xs text-ink-muted">
           {t.durationMinutes} min · {n2(t.totalMarks)} marks
@@ -255,27 +254,43 @@ export function DashboardApp() {
         testId="dash-series"
         action={<ButtonLink href="/test-series" variant="outline" size="sm"><ShoppingBag className="size-4" aria-hidden />Buy test series</ButtonLink>}
       >
-        {data.series.length === 0 ? (
-          <p className="text-ink-muted">You have not bought a test series yet. Paid series include full reports with time analysis and a study plan.</p>
-        ) : (
-          <div className="space-y-5">
-            {data.series.map((s) => (
-              <div key={s.slug} className="rounded-2xl bg-white/70 px-4 py-2 ring-1 ring-line">
-                <p className="pt-2 font-display text-lg font-semibold text-ink">{s.title}</p>
-                <ul>{s.tests.map((t) => <TestRow key={t.code} t={t} />)}</ul>
-              </div>
-            ))}
-          </div>
-        )}
+        {(() => {
+          const groups = [
+            { key: "free", title: "Free mock tests", tests: data.freeTests },
+            ...data.series.map((s) => ({ key: s.slug, title: s.title, tests: s.tests })),
+          ];
+          const all = groups.flatMap((g) => g.tests).filter((t) => t.state !== "coming-soon");
+          const taken = all.filter((t) => t.state === "submitted").length;
+          return (
+            <div className="space-y-5">
+              <p className="text-sm text-ink-muted" data-testid="dash-series-summary">
+                You have taken <strong className="text-ink">{taken}</strong> of {all.length} available test{all.length === 1 ? "" : "s"}.
+              </p>
+              {groups.map((g) => {
+                const done = g.tests.filter((t) => t.state === "submitted").length;
+                const open = g.tests.filter((t) => t.state !== "coming-soon").length;
+                return (
+                  <div
+                    key={g.key}
+                    id={g.key === "free" ? "free-tests" : undefined}
+                    data-testid={g.key === "free" ? "dash-free" : undefined}
+                    className="scroll-mt-32 rounded-2xl bg-white/70 px-4 py-2 ring-1 ring-line"
+                  >
+                    <div className="flex items-baseline justify-between gap-3 pt-2">
+                      <p className="font-display text-lg font-semibold text-ink">{g.title}</p>
+                      <p className="shrink-0 text-xs text-ink-muted tabular-nums">{done}/{open} taken</p>
+                    </div>
+                    <ul>{g.tests.map((t) => <TestRow key={t.code} t={t} />)}</ul>
+                  </div>
+                );
+              })}
+              {data.series.length === 0 && (
+                <p className="text-sm text-ink-muted">Paid test series include full reports with time analysis and a study plan.</p>
+              )}
+            </div>
+          );
+        })()}
       </Section>
-
-      <div id="free-tests" className="scroll-mt-32">
-        <Section icon={ClipboardList} title="Free mock tests" testId="dash-free">
-          <ul className="rounded-2xl bg-white/70 px-4 py-1 ring-1 ring-line">
-            {data.freeTests.map((t) => <TestRow key={t.code} t={t} />)}
-          </ul>
-        </Section>
-      </div>
 
       <Section icon={FileText} title="My reports" testId="dash-reports">
         {data.reports.length === 0 ? (

@@ -34,7 +34,9 @@ export const ACK_HOURS = 48;
 export const RESOLVE_DAYS = 15;
 
 const email = site.contact.email ?? "";
-const phone = site.contact.phone ?? "";
+const phone = site.contact.phone;
+/** "email@x" or "email@x or +91 ..." when a phone number is listed. */
+const emailOrPhone = (verb: string) => (phone ? `${verb} ${email} or call ${phone}` : `${verb} ${email}`);
 
 export const policies: Record<PolicySlug, Policy> = {
   privacy: {
@@ -256,7 +258,7 @@ export const policies: Record<PolicySlug, Policy> = {
       {
         heading: "How to ask for a refund",
         body: [
-          `Email ${email} from your registered email, or call ${phone}. Tell us your registered mobile number, the product name and the payment date or reference.`,
+          `${phone ? `Email ${email} from your registered email, or call ${phone}` : `Email ${email} from your registered email`}. Tell us your registered mobile number, the product name and the payment date or reference.`,
         ],
       },
       {
@@ -293,7 +295,7 @@ export const policies: Record<PolicySlug, Policy> = {
             list: [
               "Access appears in your dashboard as soon as the payment is confirmed, usually within a few minutes.",
               `Log in with your registered mobile number to start your tests. Access lasts ${ACCESS_MONTHS} months from the date of purchase.`,
-              `If you have paid but cannot see your purchase after 2 hours, email ${email} or call ${phone} with your payment reference.`,
+              `If you have paid but cannot see your purchase after 2 hours, ${emailOrPhone("email")} with your payment reference.`,
             ],
           },
         ],
@@ -358,7 +360,7 @@ export const policies: Record<PolicySlug, Policy> = {
       {
         heading: "Raise a complaint",
         body: [
-          `If you have a problem with a purchase, a test, your account, your data or anything on this site, contact our Grievance Officer at ${email} or ${phone}.`,
+          `If you have a problem with a purchase, a test, your account, your data or anything on this site, contact our Grievance Officer at ${phone ? `${email} or ${phone}` : email}.`,
           "To help us resolve it quickly, include:",
           {
             list: [

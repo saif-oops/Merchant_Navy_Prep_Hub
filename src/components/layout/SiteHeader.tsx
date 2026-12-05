@@ -23,11 +23,6 @@ export function Logo({ height = 44 }: { height?: number }) {
 export function SiteHeader() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-50">
-      {site.mode === "preview" && (
-        <div className="pointer-events-auto bg-navy px-4 py-1.5 text-center text-xs text-ice">
-          Preview build — not for public release. Dates, exam patterns and articles are sample content.
-        </div>
-      )}
       <div className="px-3 pt-3 sm:px-6 sm:pt-4 lg:px-8">
         <div className="glass pointer-events-auto relative mx-auto flex max-w-[1240px] items-center justify-between gap-3 rounded-full py-2 pr-2 pl-4 sm:pl-5">
           <Link href="/" aria-label={`${site.name} home`} className="shrink-0">

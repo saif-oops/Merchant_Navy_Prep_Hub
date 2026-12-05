@@ -22,7 +22,7 @@ export const site = {
   copyrightYear: 2026,
   contact: {
     email: "merchantnavyprephub@gmail.com" as string | null,
-    phone: "+91 92351 09357" as string | null,
+    phone: null as string | null,
     whatsapp: null as string | null,
     address: null as string | null,
   },

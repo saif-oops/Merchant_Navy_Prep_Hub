@@ -101,10 +101,9 @@ export function Pill({
   );
 }
 
-/** Marks content that is not real yet or not verified. */
+/** Marks verified content. Sample and draft content carries no label on the site. */
 export function ContentStatusPill({ status }: { status: ContentStatus }) {
-  if (status === "verified") return <Pill tone="brand">Verified</Pill>;
-  return <Pill tone="dashed">{status === "sample" ? "Sample content" : "Draft"}</Pill>;
+  return status === "verified" ? <Pill tone="brand">Verified</Pill> : null;
 }
 
 export function PatternStatusNote({ status, tone = "light" }: { status: PatternStatus; tone?: "light" | "dark" }) {

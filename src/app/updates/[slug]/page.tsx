@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
-import { Breadcrumb, Container, ContentStatusPill, Fact, Notice, PageHero, Pill, panel } from "@/components/ui/primitives";
+import { Breadcrumb, Container, ContentStatusPill, Fact, PageHero, Pill, panel } from "@/components/ui/primitives";
 import { getUpdate, getUpdates } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
@@ -35,11 +35,6 @@ export default async function UpdatePage({ params }: PageProps<"/updates/[slug]"
           {update.body.map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
-          {update.status !== "verified" && (
-            <Notice title="Not yet verified">
-              <p>This is sample content. It will be replaced with details checked against the official notice.</p>
-            </Notice>
-          )}
         </article>
 
         <aside aria-label="Source" className={`${panel} h-fit p-6`}>
