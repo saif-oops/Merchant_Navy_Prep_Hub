@@ -171,10 +171,6 @@ export const EXAM_DEFS: ExamDef[] = [
   },
 ];
 
-export function examDef(slug: string): ExamDef | null {
-  return EXAM_DEFS.find((e) => e.slug === slug) ?? null;
-}
-
 /** "+1 for a correct answer, −0.25 for a wrong one" / "+2 for a correct answer, no negative marking". */
 export function markingText(p: ExamPatternDef): string {
   const plus = `+${p.marksCorrect} for a correct answer`;

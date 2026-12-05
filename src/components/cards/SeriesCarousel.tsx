@@ -32,7 +32,7 @@ const cardSizes: CarouselSizes = {
   radius: 32,
 };
 
-/** Individual test series cards in the liquid-glass carousel. */
+/** Individual test series cards: swipeable cards on phones, the liquid-glass carousel on larger screens. */
 export function SeriesCarousel({
   products,
   label = "Individual test series",
@@ -43,18 +43,29 @@ export function SeriesCarousel({
   className?: string;
 }) {
   return (
-    <LiquidCarousel
-      label={label}
-      className={className}
-      sizes={cardSizes}
-      items={products.map((p) => ({
-        key: p.slug,
-        label: p.title,
-        full: <SeriesCard product={p} bare />,
-        compact: <SidePill product={p} />,
-        compactFar: <SidePill product={p} far />,
-      }))}
-    />
+    <div className={className}>
+      {/* Phones and small tablets: plain cards to swipe through. The liquid carousel is for larger screens. */}
+      <ul aria-label={label} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pt-1 pb-4 sm:-mx-6 sm:px-6 md:hidden">
+        {products.map((p) => (
+          <li key={p.slug} className="w-[85%] max-w-sm shrink-0 snap-center">
+            <SeriesCard product={p} />
+          </li>
+        ))}
+      </ul>
+      <div className="hidden md:block">
+        <LiquidCarousel
+          label={label}
+          sizes={cardSizes}
+          items={products.map((p) => ({
+            key: p.slug,
+            label: p.title,
+            full: <SeriesCard product={p} bare />,
+            compact: <SidePill product={p} />,
+            compactFar: <SidePill product={p} far />,
+          }))}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -67,40 +78,51 @@ const tileSizes: CarouselSizes = {
   radius: 22,
 };
 
-/** The single series tiles on the navy packages panel, as a liquid-glass carousel. */
+/** One single series as a link: logo, name, number of tests and price. */
+function SingleSeriesLink({ product: p, className }: { product: ProductView; className?: string }) {
+  return (
+    <Link href={`/test-series/${p.slug}`} className={cn("group flex items-center justify-between gap-3 px-5", className)}>
+      <span className="flex items-center gap-3">
+        {p.logos[0] && <LogoPlate src={p.logos[0].src} alt={p.logos[0].alt} size="xs" className="h-10 w-14" />}
+        <span>
+          <span className="block font-semibold text-white">{shortName(p)}</span>
+          <span className="text-xs text-ice/70">{p.testsCount} tests</span>
+        </span>
+      </span>
+      <span className="flex items-center gap-2 font-display text-lg font-semibold text-white">
+        {formatInr(p.priceInr)}
+        <ArrowUpRight className="size-4 text-sky transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+      </span>
+    </Link>
+  );
+}
+
+/** The single series on the navy packages panel: a list on phones, a liquid-glass carousel on larger screens. */
 export function SingleSeriesTiles({ products }: { products: ProductView[] }) {
   return (
-    <LiquidCarousel
-      label="Single series"
-      tone="dark"
-      sizes={tileSizes}
-      items={products.map((p) => ({
-        key: p.slug,
-        label: p.title,
-        full: (
-          <Link
-            href={`/test-series/${p.slug}`}
-            className="group flex size-full items-center justify-between gap-3 px-5"
-          >
-            <span className="flex items-center gap-3">
-              {p.logos[0] && <LogoPlate src={p.logos[0].src} alt={p.logos[0].alt} size="xs" className="h-10 w-14" />}
-              <span>
-                <span className="block font-semibold text-white">{shortName(p)}</span>
-                <span className="text-xs text-ice/70">{p.testsCount} tests</span>
-              </span>
-            </span>
-            <span className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-              {formatInr(p.priceInr)}
-              <ArrowUpRight
-                className="size-4 text-sky transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                aria-hidden
-              />
-            </span>
-          </Link>
-        ),
-        compact: p.logos[0] ? <LogoPlate src={p.logos[0].src} alt="" size="xs" className="h-9 w-14" /> : null,
-        compactFar: p.logos[0] ? <LogoPlate src={p.logos[0].src} alt="" size="xs" className="h-7 w-10" /> : null,
-      }))}
-    />
+    <>
+      {/* Phones and small tablets: a plain list. The liquid carousel is for larger screens. */}
+      <ul aria-label="Single series" className="space-y-2 md:hidden">
+        {products.map((p) => (
+          <li key={p.slug}>
+            <SingleSeriesLink product={p} className="min-h-[72px] rounded-2xl bg-white/10 ring-1 ring-white/15 hover:bg-white/15" />
+          </li>
+        ))}
+      </ul>
+      <div className="hidden md:block">
+        <LiquidCarousel
+          label="Single series"
+          tone="dark"
+          sizes={tileSizes}
+          items={products.map((p) => ({
+            key: p.slug,
+            label: p.title,
+            full: <SingleSeriesLink product={p} className="size-full" />,
+            compact: p.logos[0] ? <LogoPlate src={p.logos[0].src} alt="" size="xs" className="h-9 w-14" /> : null,
+            compactFar: p.logos[0] ? <LogoPlate src={p.logos[0].src} alt="" size="xs" className="h-7 w-10" /> : null,
+          }))}
+        />
+      </div>
+    </>
   );
 }

@@ -199,14 +199,15 @@ export function LiquidCarousel({
     bridges.push({ x: start - 10, w: right.x - start + 20 });
   }
 
-  const move = (props: string[]) => (reducedMotion ? "none" : props.map((p) => `${p} ${MOVE}`).join(", "));
+  // No movement until the real width is known, so the first layout does not slide in from a too-wide guess.
+  const move = (props: string[]) => (reducedMotion || !width ? "none" : props.map((p) => `${p} ${MOVE}`).join(", "));
 
   return (
     <div
       role="region"
       aria-roledescription="carousel"
       aria-label={label}
-      className={cn("relative", className)}
+      className={cn("relative overflow-x-clip", className)}
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
       onPointerDown={touchStart}

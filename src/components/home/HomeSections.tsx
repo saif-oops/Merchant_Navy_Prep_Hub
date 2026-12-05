@@ -149,7 +149,6 @@ function HeroScene({
               <BarChart3 className="size-[1.15em] text-brand" />
               Performance<span className="hidden sm:inline"> analysis</span>
             </p>
-            <span className="text-[0.8em] font-medium text-steel">Sample</span>
           </div>
           <div className="mt-[0.8em] flex h-[4.5em] items-end gap-[0.5em]">
             {[55, 80, 40, 68, 90].map((h, i) => (
@@ -335,7 +334,7 @@ export function Routes({ courses }: { courses: Course[] }) {
 /* Packages                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Glossy navy panel with package cards that stack as you scroll (large screens). */
+/** Glossy navy panel with the package cards and the single series. */
 export function Packages({ bundles, singles }: { bundles: ProductView[]; singles: ProductView[] }) {
   return (
     <section aria-labelledby="packages-title" className="px-2 pt-14 sm:pt-20 sm:px-4">
@@ -353,9 +352,7 @@ export function Packages({ bundles, singles }: { bundles: ProductView[]; singles
           />
           <div className="space-y-6">
             {bundles.map((bundle, i) => (
-              <div key={bundle.slug} className="lg:sticky" style={{ top: `calc(7.5rem + ${i * 1.5}rem)` }}>
-                <BundleCard product={bundle} tone={i === 0 ? "brand" : "white"} />
-              </div>
+              <BundleCard key={bundle.slug} product={bundle} tone={i === 0 ? "brand" : "white"} />
             ))}
           </div>
 
@@ -369,23 +366,3 @@ export function Packages({ bundles, singles }: { bundles: ProductView[]; singles
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Books                                                               */
-/* ------------------------------------------------------------------ */
-
-export function BooksBand() {
-  return (
-    <div className="gloss-brand sheen relative overflow-hidden rounded-[2rem] p-8 text-white sm:p-12">
-      <Compass className="pointer-events-none absolute -right-16 -bottom-16 size-80 text-white/10" aria-hidden />
-      <div className="relative flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
-        <div>
-          <p className="font-display text-4xl font-semibold sm:text-5xl">Coming Soon.</p>
-          <p className="mt-2 text-lg text-white/90 sm:text-xl">Till then, go through our study materials.</p>
-        </div>
-        <ButtonLink href="/study-material" variant="white" size="lg">
-          Go to study material <ArrowRight className="size-4" aria-hidden />
-        </ButtonLink>
-      </div>
-    </div>
-  );
-}

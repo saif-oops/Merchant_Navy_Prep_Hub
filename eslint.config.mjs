@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local scratch folder (not in git).
+    "_to_delete/**",
   ]),
 ]);
 

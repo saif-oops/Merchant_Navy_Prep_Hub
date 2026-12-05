@@ -56,7 +56,7 @@ export function LockedTime({ r, longTest }: { r: ReportData; longTest: boolean }
         Time Management Analysis
       </Band>
       <div className="relative overflow-hidden rounded-2xl p-5 ring-1 ring-line">
-        <div className="grid items-start gap-6 md:grid-cols-[260px_1fr] print:grid-cols-[260px_1fr]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[260px_minmax(0,1fr)] print:grid-cols-[260px_1fr]">
           {/* Decorative placeholder only: the real time split is not sent for free reports. */}
           <svg viewBox="0 0 260 260" className="mx-auto w-full max-w-[220px] blur-[3px]" aria-hidden>
             {[
@@ -83,7 +83,7 @@ export function LockedTime({ r, longTest }: { r: ReportData; longTest: boolean }
             </div>
           </div>
         </div>
-        <div className="absolute inset-x-0 bottom-0 flex h-[62%] flex-col items-center justify-end bg-gradient-to-b from-white/0 via-navy/55 to-navy/85 px-4 pb-6 text-center">
+        <div className="absolute inset-x-0 bottom-0 flex h-[72%] flex-col items-center justify-end bg-gradient-to-b from-white/0 via-navy/85 to-navy/95 px-4 pb-6 text-center backdrop-blur-[3px] md:h-[62%] md:via-navy/60 md:to-navy/85 md:backdrop-blur-none [mask-image:linear-gradient(to_bottom,transparent,black_18%)]">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 shadow-lg">
             <Lock className="size-7 text-navy" aria-hidden />
           </span>

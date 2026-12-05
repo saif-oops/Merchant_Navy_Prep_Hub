@@ -77,11 +77,11 @@ export function Band({ icon: Icon, children, aside }: { icon: typeof Clock; chil
 export function Table({ head, children, className }: { head: ReactNode[]; children: ReactNode; className?: string }) {
   return (
     <div className={cn("overflow-x-auto rounded-2xl ring-1 ring-line", className)}>
-      <table className="w-full min-w-[420px] text-sm">
+      <table className="w-full text-sm sm:min-w-[420px]">
         <thead>
           <tr className="gloss-navy text-white">
             {head.map((h, i) => (
-              <th key={i} className={cn("px-3 py-2.5 font-semibold", i === 0 ? "text-left" : "text-center")}>
+              <th key={i} className={cn("px-2 py-2.5 font-semibold sm:px-3", i === 0 ? "text-left" : "text-center")}>
                 {h}
               </th>
             ))}
@@ -93,9 +93,9 @@ export function Table({ head, children, className }: { head: ReactNode[]; childr
   );
 }
 
-export const td = "border-t border-line px-3 py-2 text-center";
+export const td = "border-t border-line px-2 py-2 text-center sm:px-3";
 
-export const tdFirst = "border-t border-line px-3 py-2 text-left font-semibold text-ink";
+export const tdFirst = "border-t border-line px-2 py-2 text-left font-semibold text-ink sm:px-3";
 
 /* ---------------- page 1 ---------------- */
 

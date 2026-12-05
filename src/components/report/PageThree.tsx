@@ -47,7 +47,7 @@ export function PageThree({ r }: { r: ReportData }) {
 
       <div className="space-y-4">
         <Band icon={BarChart3}>Historical Performance &amp; Growth Tracking</Band>
-        <div className="grid gap-4 rounded-2xl p-4 ring-1 ring-line lg:grid-cols-[1fr_260px] print:grid-cols-[1fr_260px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl p-4 ring-1 ring-line lg:grid-cols-[minmax(0,1fr)_260px] print:grid-cols-[1fr_260px]">
           <LineChart
             points={hist.points.map((p) => ({ label: p.label, value: p.marks, caption: n2(p.marks) }))}
             min={histMin}
@@ -81,7 +81,7 @@ export function PageThree({ r }: { r: ReportData }) {
 
       <div className="space-y-4">
         <Band icon={Crosshair}>Master Strategy – Recommended Action Plan</Band>
-        <div className="grid gap-5 rounded-2xl p-5 ring-1 ring-line md:grid-cols-2 print:grid-cols-2" data-testid="report-strategy">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 rounded-2xl p-5 ring-1 ring-line md:grid-cols-2 print:grid-cols-2" data-testid="report-strategy">
           <div className="space-y-3 text-sm text-ink">
             {f.strategy.cutoffGap !== null && (
               <p className="flex items-start gap-2">

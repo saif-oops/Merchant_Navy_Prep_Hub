@@ -12,13 +12,13 @@ export function PageTwo({ r, longTest }: { r: ReportData; longTest: boolean }) {
     <>
       <div className="space-y-4">
         <Band icon={Clock}>Time Management Analysis</Band>
-        <div className="grid items-center gap-6 rounded-2xl p-5 ring-1 ring-line md:grid-cols-[260px_1fr] print:grid-cols-[260px_1fr]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 rounded-2xl p-5 ring-1 ring-line md:grid-cols-[260px_minmax(0,1fr)] print:grid-cols-[260px_1fr]">
           <Donut slices={timeSlices(r.time.rows, r.time.unusedSeconds ?? 0, longTest)} centerTop={totalLabel} centerBottom="Total Duration" />
           <TimeTable r={r} rows={r.time.rows} longTest={longTest} />
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 print:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2 print:grid-cols-2">
         <div className="space-y-4">
           <Band icon={BarChart3}>Marks vs Minute</Band>
           <Table head={[`Subject`, longTest ? "Time (min)" : "Time", "Marks", "Marks / Min"]}>
@@ -42,7 +42,7 @@ export function PageTwo({ r, longTest }: { r: ReportData; longTest: boolean }) {
 
       <div className="space-y-4">
         <Band icon={Lightbulb}>Key Takeaways &amp; Recommendations for Improvement</Band>
-        <div className="grid gap-4 md:grid-cols-2 print:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 print:grid-cols-2">
           <div className="rounded-2xl bg-red-50/70 p-5 ring-1 ring-red-100">
             <p className="flex items-center gap-2 font-display text-lg font-semibold text-red-700">
               <Target className="size-5" aria-hidden />
