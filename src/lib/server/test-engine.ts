@@ -171,6 +171,7 @@ export async function testOverview(student: StudentDoc, test: TestDoc): Promise<
   const inProgress = list.find((a) => a.status === "in-progress") ?? null;
   const lastSubmitted = list.find((a) => a.status === "submitted") ?? null;
   const live = test.status === "live" && questionCount > 0;
+  // Demo tests (development only) can be retaken any number of times.
   return {
     code: test.code,
     title: test.title,
@@ -185,7 +186,7 @@ export async function testOverview(student: StudentDoc, test: TestDoc): Promise<
     attemptsAllowed: test.attemptsAllowed,
     attemptsUsed: list.length,
     maxViolations: test.maxViolations,
-    access: !live ? "unavailable" : !access ? "buy" : inProgress || list.length < test.attemptsAllowed ? "ok" : "used",
+    access: !live ? "unavailable" : !access ? "buy" : inProgress || test.isDemo || list.length < test.attemptsAllowed ? "ok" : "used",
     productSlug: test.productSlug,
     inProgressAttemptId: inProgress ? String(inProgress._id) : null,
     lastSubmittedAttemptId: lastSubmitted ? String(lastSubmitted._id) : null,

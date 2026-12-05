@@ -197,7 +197,7 @@ export async function setTestStatus(test: TestDoc, live: boolean): Promise<{ ok:
     return { ok: true, status };
   }
   const exam = await exams.findOne({ slug: test.examSlug }, { projection: { status: 1 } });
-  if (exam?.status !== "active") return { ok: false, error: "The exam pattern for this test is still a draft." };
+  if (!test.isDemo && exam?.status !== "active") return { ok: false, error: "The exam pattern for this test is still a draft." };
   const qs = await questions.find({ testCode: test.code }, { projection: { qNo: 1, subject: 1 } }).toArray();
   const problems = completenessProblems(test, qs);
   if (problems.length) return { ok: false, error: `Not ready to publish: ${problems.join(" ")}` };

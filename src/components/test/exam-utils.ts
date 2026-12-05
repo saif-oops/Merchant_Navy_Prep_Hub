@@ -18,13 +18,22 @@ export const STATUS_LABEL: Record<QStatus, string> = {
 
 export const STATUS_ORDER: QStatus[] = ["answered", "not-answered", "marked", "answered-marked", "not-visited"];
 
-/** Palette colours from the site's tokens. */
+/** Palette colours: the usual CBT colours (green answered, red not answered, violet marked). */
 export const STATUS_CLASS: Record<QStatus, string> = {
   "not-visited": "bg-white text-ink-muted ring-1 ring-inset ring-line-strong",
-  "not-answered": "bg-red-50 text-red-700 ring-1 ring-inset ring-red-300",
-  answered: "gloss-brand text-white",
-  marked: "bg-navy text-white",
-  "answered-marked": "bg-navy text-white ring-2 ring-inset ring-sky",
+  "not-answered": "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-300",
+  answered: "bg-emerald-500 text-white",
+  marked: "bg-violet-600 text-white",
+  "answered-marked": "bg-violet-600 text-white",
+};
+
+/** Solid colour for each status, used by progress bars and the track under the header. */
+export const STATUS_BAR: Record<QStatus, string> = {
+  "not-visited": "bg-slate-300",
+  "not-answered": "bg-rose-400",
+  answered: "bg-emerald-500",
+  marked: "bg-violet-500",
+  "answered-marked": "bg-violet-500",
 };
 
 export function statusOf(a: LocalAnswer | undefined): QStatus {

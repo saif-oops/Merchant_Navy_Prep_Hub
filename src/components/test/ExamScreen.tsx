@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, Eraser, Expand, Loader2, ShieldAlert, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Pill } from "@/components/ui/primitives";
 import { cn } from "@/lib/format";
 import { OPTION_KEYS, type AttemptView, type OptionKey, type ResultSummary, type ViolationResponse, type ViolationType } from "@/lib/test-types";
 import { exitFullScreen, useAntiCheat } from "./anti-cheat";
@@ -165,6 +164,7 @@ export function ExamScreen({
 
   const ended = submitting !== null;
   const low = remaining !== null && remaining <= 5 * 60_000;
+  const totalMs = deadline - Date.parse(view.startedAt);
 
   const reportViolation = useCallback(
     async (type: ViolationType) => {
@@ -204,6 +204,30 @@ export function ExamScreen({
   const guard = useAntiCheat({ active: !ended, onViolation: (t) => void reportViolation(t) });
   const hideQuestions = guard.away || guard.shield || watermarkMissing;
 
+  // Keyboard: A-D choose an answer, left/right arrows move between questions.
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    keyRef.current = (e: KeyboardEvent) => {
+      if (ended || dialog || paletteOpen || hideQuestions || e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key.toUpperCase();
+      if ((OPTION_KEYS as string[]).includes(key)) {
+        e.preventDefault();
+        change(key as OptionKey, answer?.marked ?? false);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        next();
+      } else if (e.key === "ArrowLeft" && idx > 0) {
+        e.preventDefault();
+        go(order[idx - 1]);
+      }
+    };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keyRef.current(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div data-testid="exam-screen" className="fixed inset-0 z-[70] flex flex-col bg-surface-2 select-none">
       <style>{PRINT_BLOCK_CSS}</style>
@@ -214,8 +238,12 @@ export function ExamScreen({
         saveStatus={saveStatus}
         violations={violations}
         remaining={remaining}
+        totalMs={totalMs}
         low={low}
         ended={ended}
+        groups={groups}
+        answers={answers}
+        current={current}
         onOpenPalette={() => setPaletteOpen(true)}
         onSubmit={() => setDialog(true)}
       />
@@ -241,22 +269,29 @@ export function ExamScreen({
       )}
 
       {view.displayMode === "sectioned" && (
-        <nav className="flex gap-2 overflow-x-auto border-b border-line bg-white/70 px-4 py-2 sm:px-6" aria-label="Sections">
-          {groups.map((g) => (
-            <button
-              key={g.label}
-              type="button"
-              onClick={() => go(g.qNos[0])}
-              data-testid={`section-tab-${g.label}`}
-              aria-current={g === group ? "true" : undefined}
-              className={cn(
-                "shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
-                g === group ? "gloss-brand text-white" : "text-steel hover:bg-ice",
-              )}
-            >
-              {g.label}
-            </button>
-          ))}
+        <nav className="flex gap-2 overflow-x-auto border-b border-line bg-white px-4 py-2.5 sm:px-6" aria-label="Sections">
+          {groups.map((g) => {
+            const here = g === group;
+            const done = g.qNos.filter((q) => answers[q]?.selected).length;
+            return (
+              <button
+                key={g.label}
+                type="button"
+                onClick={() => go(g.qNos[0])}
+                data-testid={`section-tab-${g.label}`}
+                aria-current={here ? "true" : undefined}
+                className={cn(
+                  "flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors",
+                  here ? "bg-navy text-white" : "text-steel ring-1 ring-line hover:bg-ice",
+                )}
+              >
+                {g.label}
+                <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] tabular-nums", here ? "bg-white/15 text-ice" : "bg-ice text-ink-muted")}>
+                  {done}/{g.qNos.length}
+                </span>
+              </button>
+            );
+          })}
         </nav>
       )}
 
@@ -267,19 +302,43 @@ export function ExamScreen({
         data-hidden={hideQuestions || undefined}
       >
         <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
-            <div className="mx-auto max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-display text-lg font-semibold text-ink" data-testid="question-number">Question {current}</p>
-                <Pill tone="outline">{question.subject}</Pill>
-                <span className="text-xs text-ink-muted">
-                  +{fmt2(question.marks)} · {question.negativeMarks ? `−${fmt2(question.negativeMarks)}` : "no negative"}
-                </span>
+          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
+            <article className="mx-auto max-w-3xl rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgb(2_30_78/0.06),0_12px_32px_-12px_rgb(2_30_78/0.18)] ring-1 ring-line sm:p-8">
+              <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+                <div className="flex items-baseline gap-2">
+                  <p className="font-display text-sm font-semibold text-ink-muted" data-testid="question-number">
+                    Question <span className="text-3xl text-ink tabular-nums">{current}</span>
+                  </p>
+                  <span className="text-sm text-ink-muted tabular-nums">of {order.length}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+                  <span className="rounded-md bg-ice px-2 py-0.5 text-xs font-semibold text-steel">{question.subject}</span>
+                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 tabular-nums">+{fmt2(question.marks)}</span>
+                  <span className={cn("rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums", question.negativeMarks ? "bg-rose-50 text-rose-700" : "bg-ice text-ink-muted")}>
+                    {question.negativeMarks ? `−${fmt2(question.negativeMarks)}` : "No negative"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={ended}
+                  onClick={() => change(answer?.selected ?? null, !answer?.marked)}
+                  aria-pressed={Boolean(answer?.marked)}
+                  data-testid="mark-review-toggle"
+                  className={cn(
+                    "ml-auto flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50",
+                    answer?.marked ? "bg-violet-600 text-white" : "text-ink-muted ring-1 ring-line hover:bg-ice",
+                  )}
+                >
+                  <Bookmark className={cn("size-3.5", answer?.marked && "fill-current")} aria-hidden />
+                  {answer?.marked ? "Marked" : "Mark for review"}
+                </button>
               </div>
-              <div className="mt-4 text-[17px] text-ink" data-testid="question-text">
+
+              <div className="mt-5 border-t border-line pt-5 text-lg leading-relaxed text-ink" data-testid="question-text">
                 <RichText text={question.text} testCode={view.testCode} />
               </div>
               {question.image && <MediaImage testCode={view.testCode} file={question.image} className="mt-4" />}
+
               <div className="mt-6 grid gap-3" role="radiogroup" aria-label="Options">
                 {OPTION_KEYS.map((k) => {
                   const chosen = answer?.selected === k;
@@ -293,52 +352,73 @@ export function ExamScreen({
                       onClick={() => change(k, answer?.marked ?? false)}
                       data-testid={`option-${k}`}
                       className={cn(
-                        "lift flex items-start gap-3 rounded-2xl p-4 text-left transition-colors",
-                        chosen ? "bg-brand/10 ring-2 ring-brand" : "bg-white ring-1 ring-line hover:ring-brand/50",
+                        "group flex items-center gap-4 rounded-2xl p-3.5 text-left transition-[background-color,box-shadow] sm:p-4",
+                        chosen ? "bg-brand/[0.07] ring-2 ring-brand" : "bg-white ring-1 ring-line hover:bg-ice/60 hover:ring-brand/40",
                       )}
                     >
-                      <span className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold", chosen ? "gloss-brand text-white" : "bg-ice text-steel")}>
-                        {chosen ? <Check className="size-4" aria-hidden /> : k}
+                      <span
+                        className={cn(
+                          "inline-flex size-9 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold transition-colors",
+                          chosen ? "gloss-brand text-white" : "bg-ice text-steel group-hover:bg-white group-hover:ring-1 group-hover:ring-brand/30",
+                        )}
+                      >
+                        {k}
                       </span>
-                      <RichText text={question.options[k]} testCode={view.testCode} className="pt-1 text-ink" />
+                      <RichText text={question.options[k]} testCode={view.testCode} className="min-w-0 flex-1 text-ink" />
+                      <span
+                        className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded-full transition", chosen ? "bg-brand text-white" : "ring-1 ring-line-strong")}
+                        aria-hidden
+                      >
+                        {chosen && <Check className="size-3.5" strokeWidth={3} />}
+                      </span>
                     </button>
                   );
                 })}
               </div>
-            </div>
+              <p className="mt-5 hidden text-xs text-ink-muted lg:block">
+                Keyboard: press <Kbd>A</Kbd> <Kbd>B</Kbd> <Kbd>C</Kbd> <Kbd>D</Kbd> to choose an answer, <Kbd>←</Kbd> <Kbd>→</Kbd> to move between questions.
+              </p>
+            </article>
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-line bg-white/90 px-4 py-3 backdrop-blur sm:px-8">
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-line bg-white px-3 py-3 sm:gap-2 sm:px-6">
+            <Button variant="glass" size="sm" disabled={idx <= 0} onClick={() => go(order[idx - 1])} data-testid="previous-button" aria-label="Previous question">
+              <ArrowLeft className="size-4" aria-hidden />
+              <span className="hidden xl:inline">Previous</span>
+            </Button>
             <Button variant="outline" size="sm" disabled={ended} onClick={() => { change(answer?.selected ?? null, true); next(); }} data-testid="mark-review-next-button">
               <Bookmark className="size-4" aria-hidden />
-              Mark for Review & Next
+              Mark<span className="hidden sm:inline"> for review</span> & next
             </Button>
-            <Button variant="outline" size="sm" disabled={ended || !answer?.selected} onClick={() => change(null, false)} data-testid="clear-response-button">
+            <button
+              type="button"
+              disabled={ended || !answer?.selected}
+              onClick={() => change(null, false)}
+              data-testid="clear-response-button"
+              aria-label="Clear response"
+              className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-ink-muted hover:bg-ice hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+            >
               <Eraser className="size-4" aria-hidden />
-              Clear Response
+              <span className="hidden sm:inline">Clear response</span>
+            </button>
+            <Button
+              variant="primary"
+              size="sm"
+              className="ml-auto"
+              disabled={ended}
+              onClick={() => {
+                if (answer?.marked) change(answer.selected, false);
+                next();
+              }}
+              data-testid="save-next-button"
+            >
+              <span className="sm:hidden">Save</span>
+              <span className="hidden sm:inline">Save & next</span>
+              <ArrowRight className="size-4" aria-hidden />
             </Button>
-            <div className="ml-auto flex gap-2">
-              <Button variant="glass" size="sm" disabled={idx <= 0} onClick={() => go(order[idx - 1])} data-testid="previous-button">
-                <ArrowLeft className="size-4" aria-hidden />
-                Previous
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={ended}
-                onClick={() => {
-                  if (answer?.marked) change(answer.selected, false);
-                  next();
-                }}
-                data-testid="save-next-button"
-              >
-                Save & Next
-                <ArrowRight className="size-4" aria-hidden />
-              </Button>
-            </div>
           </div>
         </main>
 
-        <aside className="hidden w-[340px] shrink-0 overflow-y-auto border-l border-line bg-white/80 p-5 lg:block">
+        <aside className="hidden w-[340px] shrink-0 overflow-y-auto border-l border-line bg-white p-5 lg:block">
           <Palette label={group.label} qNos={group.qNos} answers={answers} current={current} onJump={go} />
         </aside>
       </div>
@@ -384,6 +464,7 @@ export function ExamScreen({
         <SubmitDialog
           groups={groups}
           answers={answers}
+          remaining={remaining}
           busy={submitting === "manual"}
           error={submitError}
           onCancel={() => setDialog(false)}
@@ -403,3 +484,6 @@ export function ExamScreen({
   );
 }
 
+function Kbd({ children }: { children: string }) {
+  return <kbd className="inline-flex min-w-5 items-center justify-center rounded-md bg-ice px-1.5 py-0.5 font-sans text-[11px] font-semibold text-steel ring-1 ring-line">{children}</kbd>;
+}
