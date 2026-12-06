@@ -39,6 +39,8 @@ Repo: github.com/saif-oops/Merchant_Navy_Prep_Hub (branch `main`). Last updated:
 - **Reports** (free and paid, print to PDF), **dashboard** (free tests and bought series in one "My test series" list), **admin panel** (`/admin`):
   - Excel template, upload with images, KaTeX check, preview, publish/unpublish
   - images stored in MongoDB
+- **Corrections on live tests:** uploading a file with the same question numbers and subjects to a live test shows the answer-key and other changes, saves them in place and re-marks every attempt (answers kept); a different question set needs unpublishing first. A started test can be finished even if it is unpublished meanwhile.
+- **Turnstile** (Cloudflare) on Register and Forgot password when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set.
 - **Exam patterns** in `src/lib/exam-patterns.ts`: IMU-CET, Anglo-Eastern, Synergy, Great Eastern (written test, sectioned), MSC, Fleet, TORM.
 - **Content and site:**
   - IMU-CET Free Mock Test 1 (Sample Paper 01, 200 questions, KaTeX) uploaded locally
@@ -51,6 +53,6 @@ Repo: github.com/saif-oops/Merchant_Navy_Prep_Hub (branch `main`). Last updated:
    - escape `= + - @` in Google Sheet rows
    - full CSP + HSTS
 2. Gmail App Password for `merchantnavyprephub@gmail.com` (EMAIL_PROVIDER=gmail); later move to Resend on the own domain.
-3. Turnstile captcha on Register and Forgot password. Later, with DLT: verify the phone once at registration.
+3. Real Turnstile keys from the Cloudflare dashboard. Later, with DLT: verify the phone once at registration.
 4. Publish on Emergent, link the domain, upload IMUCET-FREE-01 through the live `/admin`.
 5. Later: IMU-CET Free Mock Test 2, Anglo-Eastern free test, Razorpay payments, book orders, real articles and updates, Great Eastern cut-off, policies reviewed by a lawyer/CA.
