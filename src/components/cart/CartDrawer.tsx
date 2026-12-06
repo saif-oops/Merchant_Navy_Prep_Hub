@@ -26,6 +26,10 @@ export function CartDrawer() {
     },
   });
   const busy = checkout.stage !== "idle";
+  // Single series the student already has, so a package can say which of its series they own.
+  const ownedSeries = new Set((user?.purchases ?? []).flatMap((s) => cart.catalogue.find((p) => p.slug === s)?.covers ?? []));
+  const ownedTitles = (covers: string[]) =>
+    covers.filter((c) => ownedSeries.has(c)).map((c) => cart.catalogue.find((p) => p.slug === c)?.title ?? c);
   // Focus starts on the close button, stays inside the drawer, and returns to the cart button on close.
   useFocusTrap(panelRef, isOpen, closeRef);
 
@@ -98,6 +102,11 @@ export function CartDrawer() {
                       {item.title}
                     </Link>
                     <p className="mt-0.5 text-sm text-ink-muted">{item.testsCount} mock tests</p>
+                    {item.kind === "bundle" && ownedTitles(item.covers).length > 0 && (
+                      <p className="mt-1.5 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900 ring-1 ring-inset ring-amber-200">
+                        You already have {ownedTitles(item.covers).join(", ")}. This package includes it again at the same price.
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className="font-display font-semibold text-ink tabular-nums">{formatInr(item.priceInr)}</span>
