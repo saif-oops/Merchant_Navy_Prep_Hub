@@ -121,7 +121,16 @@ export const TESTS: TestDoc[] = [
 
 /* ---------- Development demo tests (hidden unless DEMO_TESTS=true) ---------- */
 
-type Q = [subject: string, text: string, options: [string, string, string, string], correct: OptionKey, solution: string, image?: string];
+type Q = [
+  subject: string,
+  topic: string,
+  difficulty: "easy" | "medium" | "hard",
+  text: string,
+  options: [string, string, string, string],
+  correct: OptionKey,
+  solution: string,
+  image?: string,
+];
 
 function demoTest(code: string, title: string, minutes: number, mode: DisplayMode, sections: TestSection[], qs: Q[]) {
   const marksOf = (subject: string) => sections.find((s) => s.subject === subject)!;
@@ -144,12 +153,12 @@ function demoTest(code: string, title: string, minutes: number, mode: DisplayMod
     status: "live",
     isDemo: true,
   };
-  const questions: QuestionDoc[] = qs.map(([subject, text, [A, B, C, D], correctOption, solutionText, image], i) => ({
+  const questions: QuestionDoc[] = qs.map(([subject, topic, difficulty, text, [A, B, C, D], correctOption, solutionText, image], i) => ({
     testCode: code,
     qNo: i + 1,
     subject,
-    topic: null,
-    difficulty: "easy",
+    topic,
+    difficulty,
     text,
     image: image ?? null,
     options: { A, B, C, D },
@@ -162,25 +171,48 @@ function demoTest(code: string, title: string, minutes: number, mode: DisplayMod
   return { test, questions };
 }
 
+/**
+ * Two demo tests of 10 questions with chapter names, so every part of the report can be checked:
+ * DEMO-SECTIONED shows the free report (with the Upgrade button), DEMO-MIXED the full paid report.
+ */
 const DEMOS = [
-  demoTest("DEMO-SECTIONED", "Demo: Sectioned Mock Test", 5, "sectioned",
-    sectionsOf([["Physics", 3], ["Maths", 3]], 1, 0.25), [
-      ["Physics", "What is the SI unit of force?", ["Joule", "Newton", "Watt", "Pascal"], "B", "Force is measured in newtons (N)."],
-      ["Physics", "The diagram shows two arrows. Which of these quantities is a vector?", ["Mass", "Speed", "Velocity", "Temperature"], "C",
+  demoTest("DEMO-SECTIONED", "Demo: Sectioned Mock Test", 10, "sectioned",
+    sectionsOf([["Physics", 5], ["Maths", 5]], 1, 0.25), [
+      ["Physics", "Units and Measurement", "easy", "What is the SI unit of force?", ["Joule", "Newton", "Watt", "Pascal"], "B",
+        "Force is measured in newtons (N)."],
+      ["Physics", "Vectors", "easy", "The diagram shows two arrows. Which of these quantities is a vector?", ["Mass", "Speed", "Velocity", "Temperature"], "C",
         "Velocity has both size and direction.", "vector-arrows.svg"],
-      ["Physics", "A body falls freely from rest. Its speed after 2 s is (take $g = 10\\ \\text{m/s}^2$)", ["5 m/s", "10 m/s", "20 m/s", "40 m/s"], "C",
+      ["Physics", "Kinematics", "easy", "A body falls freely from rest. Its speed after 2 s is (take $g = 10\\ \\text{m/s}^2$)", ["5 m/s", "10 m/s", "20 m/s", "40 m/s"], "C",
         "$v = gt = 10 \\times 2 = 20$ m/s."],
-      ["Maths", "The value of $\\frac{3}{4} + \\frac{1}{4}$ is", ["$1$", "$\\frac{1}{2}$", "$\\frac{3}{16}$", "$2$"], "A", "$\\frac{3+1}{4} = 1$."],
-      ["Maths", "If $x^2 = 49$ and $x > 0$, then $x$ equals", ["6", "7", "8", "49"], "B", "$\\sqrt{49} = 7$."],
-      ["Maths", "$\\sin 90^\\circ$ equals", ["$0$", "$\\frac{1}{2}$", "$1$", "Not defined"], "C", "$\\sin 90^\\circ = 1$."],
+      ["Physics", "Work, Energy and Power", "medium", "The kinetic energy of a 2 kg body moving at 3 m/s is", ["3 J", "6 J", "9 J", "18 J"], "C",
+        "$KE = \\frac{1}{2}mv^2 = \\frac{1}{2} \\times 2 \\times 3^2 = 9$ J."],
+      ["Physics", "Current Electricity", "medium", "Three $6\\ \\Omega$ resistors connected in parallel have an equivalent resistance of",
+        ["$2\\ \\Omega$", "$3\\ \\Omega$", "$6\\ \\Omega$", "$18\\ \\Omega$"], "A", "$\\frac{1}{R} = \\frac{1}{6} + \\frac{1}{6} + \\frac{1}{6} = \\frac{1}{2}$, so $R = 2\\ \\Omega$."],
+      ["Maths", "Arithmetic", "easy", "The value of $\\frac{3}{4} + \\frac{1}{4}$ is", ["$1$", "$\\frac{1}{2}$", "$\\frac{3}{16}$", "$2$"], "A", "$\\frac{3+1}{4} = 1$."],
+      ["Maths", "Algebra", "easy", "If $x^2 = 49$ and $x > 0$, then $x$ equals", ["6", "7", "8", "49"], "B", "$\\sqrt{49} = 7$."],
+      ["Maths", "Trigonometry", "easy", "$\\sin 90^\\circ$ equals", ["$0$", "$\\frac{1}{2}$", "$1$", "Not defined"], "C", "$\\sin 90^\\circ = 1$."],
+      ["Maths", "Calculus", "medium", "$\\dfrac{d}{dx}\\left(x^3\\right)$ equals", ["$x^2$", "$3x^2$", "$3x$", "$\\dfrac{x^4}{4}$"], "B",
+        "$\\dfrac{d}{dx}x^n = nx^{n-1}$, so $\\dfrac{d}{dx}x^3 = 3x^2$."],
+      ["Maths", "Probability", "medium", "A fair die is thrown once. The probability of getting an even number is",
+        ["$\\frac{1}{6}$", "$\\frac{1}{3}$", "$\\frac{1}{2}$", "$\\frac{2}{3}$"], "C", "Even numbers: 2, 4, 6. $P = \\frac{3}{6} = \\frac{1}{2}$."],
     ]),
-  demoTest("DEMO-MIXED", "Demo: Mixed Mock Test", 3, "mixed",
-    sectionsOf([["Physics", null], ["Maths", null], ["English", null], ["General Knowledge", null]], 2, 0), [
-      ["Physics", "Sound travels fastest through", ["Air", "Water", "Steel", "Vacuum"], "C", "Sound is fastest in solids."],
-      ["Maths", "$2^5$ equals", ["10", "16", "32", "64"], "C", "$2^5 = 32$."],
-      ["English", "Choose the correct spelling.", ["Recieve", "Receive", "Receeve", "Receve"], "B", "'i' before 'e' except after 'c'."],
-      ["General Knowledge", "Port Blair is the capital of", ["Lakshadweep", "Andaman and Nicobar Islands", "Goa", "Puducherry"], "B",
+  demoTest("DEMO-MIXED", "Demo: Mixed Mock Test", 10, "mixed",
+    sectionsOf([["Physics", null], ["Maths", null], ["English", null], ["General Knowledge", null]], 2, 0.5), [
+      ["Physics", "Waves", "easy", "Sound travels fastest through", ["Air", "Water", "Steel", "Vacuum"], "C", "Sound is fastest in solids."],
+      ["Maths", "Exponents", "easy", "$2^5$ equals", ["10", "16", "32", "64"], "C", "$2^5 = 32$."],
+      ["English", "Spelling", "easy", "Choose the correct spelling.", ["Recieve", "Receive", "Receeve", "Receve"], "B", "'i' before 'e' except after 'c'."],
+      ["General Knowledge", "Indian Geography", "easy", "Port Blair is the capital of", ["Lakshadweep", "Andaman and Nicobar Islands", "Goa", "Puducherry"], "B",
         "Port Blair (Sri Vijaya Puram) is the capital of Andaman and Nicobar Islands."],
+      ["Physics", "Ray Optics", "medium", "The focal length of a lens of power $+2$ D is", ["20 cm", "50 cm", "2 m", "0.2 cm"], "B",
+        "$f = \\frac{1}{P} = \\frac{1}{2}$ m $= 50$ cm."],
+      ["Physics", "Thermal Physics", "easy", "Water boils at $100^\\circ$C at sea level. This temperature in kelvin is about", ["100 K", "173 K", "273 K", "373 K"], "D",
+        "$T = 100 + 273 = 373$ K."],
+      ["Maths", "Percentage", "easy", "20% of 250 is", ["25", "40", "50", "60"], "C", "$\\frac{20}{100} \\times 250 = 50$."],
+      ["Maths", "Ratio and Proportion", "medium", "If $a : b = 2 : 3$ and $b : c = 3 : 4$, then $a : c$ is", ["1 : 2", "2 : 3", "3 : 2", "4 : 3"], "A",
+        "$a : b : c = 2 : 3 : 4$, so $a : c = 2 : 4 = 1 : 2$."],
+      ["English", "Synonyms", "easy", "Choose the word closest in meaning to 'vast'.", ["Tiny", "Huge", "Narrow", "Weak"], "B", "'Vast' means very large: huge."],
+      ["General Knowledge", "Maritime Awareness", "easy", "The Indian Maritime University (IMU) has its headquarters in", ["Mumbai", "Chennai", "Kolkata", "Visakhapatnam"], "B",
+        "IMU's headquarters is in Chennai."],
     ]),
 ];
 
@@ -196,13 +228,33 @@ export async function seedTests(c: Collections): Promise<void> {
         updateOne: { filter: { code: t.code }, update: { $setOnInsert: t }, upsert: true },
       })),
     ),
-    c.questions.bulkWrite(
-      DEMOS.flatMap((d) => d.questions).map((q) => ({
-        updateOne: { filter: { testCode: q.testCode, qNo: q.qNo }, update: { $setOnInsert: q }, upsert: true },
-      })),
-    ),
   ]);
+  await syncDemos(c);
   await activateNewPatterns(c);
+}
+
+/** JSON with object keys sorted, so documents read back from MongoDB compare equal to the definitions. */
+function stable(v: unknown): string {
+  return JSON.stringify(v, (_k, x) =>
+    x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x,
+  );
+}
+
+/**
+ * Demo tests (development only) always match the definitions above: their test settings and questions are
+ * replaced when they differ. Attempts keep their own copy of the questions, so old demo reports still open.
+ */
+async function syncDemos(c: Collections): Promise<void> {
+  for (const { test, questions } of DEMOS) {
+    const { status: _status, ...settings } = test;
+    void _status;
+    await c.tests.updateOne({ code: test.code }, { $set: settings });
+    const current = await c.questions.find({ testCode: test.code }, { projection: { _id: 0 } }).sort({ qNo: 1 }).toArray();
+    if (stable(current) !== stable(questions)) {
+      await c.questions.deleteMany({ testCode: test.code });
+      await c.questions.insertMany(questions.map((q) => ({ ...q })));
+    }
+  }
 }
 
 /**

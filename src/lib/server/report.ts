@@ -2,6 +2,9 @@ import "server-only";
 import { getCartCatalogue } from "@/lib/data";
 import type {
   AccuracyPoint,
+  HeatLevel,
+  HeatTopic,
+  ReportHeatmap,
   HistoryPoint,
   ReportCutoff,
   ReportData,
@@ -132,6 +135,78 @@ async function historyFor(a: AttemptDoc, totalMarks: number): Promise<HistoryPoi
     submittedAt: (x.submittedAt ?? new Date()).toISOString(),
     };
   });
+}
+
+/** Accuracy at or above this (in %) counts as strong. */
+const STRONG_ACCURACY = 60;
+/** Study order: the most urgent kind of chapter first. */
+const LEVEL_ORDER: HeatLevel[] = ["weak-slow", "weak-fast", "not-tried", "strong-slow", "strong-fast"];
+
+function heatmapFor(a: AttemptDoc, test: TestDoc, order: string[]): ReportHeatmap {
+  const r = a.result!;
+  const results = new Map(r.questions.map((q) => [q.qNo, q]));
+  const byChapter = a.questionSnapshot.some((q) => q.topic?.trim());
+  const totalQs = a.questionSnapshot.length || 1;
+  // Suggested time per question: the section's suggested time, else the test time shared out evenly.
+  const idealPerQuestion = (subject: string) => {
+    const section = test.sections.find((s) => s.subject === subject);
+    const count = a.questionSnapshot.filter((q) => q.subject === subject).length || 1;
+    return section?.idealTimeMinutes ? (section.idealTimeMinutes * 60) / count : (test.durationMinutes * 60) / totalQs;
+  };
+
+  const subjects = order.map((subject) => {
+    const groups = new Map<string, typeof a.questionSnapshot>();
+    for (const q of a.questionSnapshot.filter((x) => x.subject === subject)) {
+      const name = (byChapter && q.topic?.trim()) || (byChapter ? "Other" : subject);
+      groups.set(name, [...(groups.get(name) ?? []), q]);
+    }
+    const ideal = idealPerQuestion(subject);
+    const topics: HeatTopic[] = [...groups].map(([topic, qs]) => {
+      let attempted = 0, correct = 0, seconds = 0, marks = 0, maxMarks = 0, negativeLost = 0;
+      for (const q of qs) {
+        const res = results.get(q.qNo);
+        maxMarks += q.marks;
+        marks += res?.marksAwarded ?? 0;
+        if (!res || res.status === "skipped") continue;
+        attempted++;
+        seconds += res.timeSpentSeconds;
+        if (res.status === "correct") correct++;
+        else negativeLost += q.negativeMarks;
+      }
+      const accuracy = attempted ? round2((correct / attempted) * 100) : null;
+      const avgSeconds = attempted ? Math.round(seconds / attempted) : 0;
+      const strong = accuracy !== null && accuracy >= STRONG_ACCURACY;
+      const fast = avgSeconds <= ideal;
+      const level: HeatLevel = accuracy === null ? "not-tried" : strong ? (fast ? "strong-fast" : "strong-slow") : fast ? "weak-fast" : "weak-slow";
+      return {
+        topic,
+        subject,
+        questions: qs.length,
+        attempted,
+        correct,
+        accuracy,
+        avgSeconds,
+        idealSeconds: Math.round(ideal),
+        marks: round2(marks),
+        maxMarks: round2(maxMarks),
+        negativeLost: round2(negativeLost),
+        level,
+      };
+    });
+    const line = r.subjects.find((s) => s.subject === subject);
+    return { subject, negativeLost: round2(topics.reduce((t, x) => t + x.negativeLost, 0)), wrong: line?.wrong ?? 0, topics };
+  });
+
+  const all = subjects.flatMap((s) => s.topics);
+  const lost = (t: HeatTopic) => t.maxMarks - t.marks;
+  const priority = [...all].sort((x, y) => LEVEL_ORDER.indexOf(x.level) - LEVEL_ORDER.indexOf(y.level) || lost(y) - lost(x));
+  return {
+    byChapter,
+    subjects,
+    negativeLost: round2(subjects.reduce((t, s) => t + s.negativeLost, 0)),
+    wrong: r.overall.wrong,
+    priority,
+  };
 }
 
 async function remainingTests(a: AttemptDoc, test: TestDoc): Promise<number> {
@@ -358,6 +433,7 @@ export async function buildReport(a: AttemptDoc, student: StudentDoc): Promise<R
       recommendations,
       accuracy: { points, average: overall.accuracy, lowest, highest },
       history: { points: history, improvement, improvementPercent },
+      heatmap: heatmapFor(a, test, order),
       strategy: { cutoffGap, focus, nextTarget, plan },
     },
   };

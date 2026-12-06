@@ -93,6 +93,7 @@ export function LineChart({
   xTitle,
   highlightLast,
   reference,
+  color = "#0A4FA3",
 }: {
   points: LinePoint[];
   min: number;
@@ -104,7 +105,10 @@ export function LineChart({
   highlightLast?: boolean;
   /** Dashed horizontal line, e.g. the expected cutoff. */
   reference?: { value: number; label: string };
+  /** Line and point colour; the fill and the last-point badge are tints of it. */
+  color?: string;
 }) {
+  const areaId = `mnph-area-${color.replace(/[^a-z0-9]/gi, "")}`;
   const W = 560;
   const H = 260;
   const left = 72;
@@ -124,9 +128,9 @@ export function LineChart({
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={yTitle ?? "Chart"}>
       <defs>
-        <linearGradient id="mnph-area" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#2B93DE" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#2B93DE" stopOpacity="0.02" />
+        <linearGradient id={areaId} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.26" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
         </linearGradient>
       </defs>
       {ticks.map((t) => (
@@ -139,7 +143,7 @@ export function LineChart({
       ))}
       <line x1={left} x2={left} y1={top} y2={top + plotH} stroke="#9FB4CA" />
       <line x1={left} x2={W - right} y1={top + plotH} y2={top + plotH} stroke="#9FB4CA" />
-      {area && <path d={area} fill="url(#mnph-area)" />}
+      {area && <path d={area} fill={`url(#${areaId})`} />}
       {reference && reference.value >= min && reference.value <= max && (
         <g>
           <line x1={left} x2={W - right} y1={y(reference.value)} y2={y(reference.value)} stroke="#D97706" strokeWidth={2} strokeDasharray="6 5" />
@@ -148,15 +152,15 @@ export function LineChart({
           </text>
         </g>
       )}
-      {known.length > 1 && <polyline points={line} fill="none" stroke="#0A4FA3" strokeWidth={3} strokeLinejoin="round" />}
+      {known.length > 1 && <polyline points={line} fill="none" stroke={color} strokeWidth={3} strokeLinejoin="round" />}
       {known.map((p) => (
         <g key={p.i}>
-          <circle cx={x(p.i)} cy={y(p.value)} r={5.5} fill="#fff" stroke="#0A4FA3" strokeWidth={3} />
+          <circle cx={x(p.i)} cy={y(p.value)} r={5.5} fill="#fff" stroke={color} strokeWidth={3} />
           {p.caption &&
             (highlightLast && p.i === lastIndex ? (
               <g>
-                <rect x={x(p.i) - 34} y={y(p.value) - 34} width={68} height={22} rx={11} fill="#DCEBFA" />
-                <text x={x(p.i)} y={y(p.value) - 19} textAnchor="middle" fontSize={13} fontWeight={700} fill="#021E4E">
+                <rect x={x(p.i) - 34} y={y(p.value) - 34} width={68} height={22} rx={11} fill={color} />
+                <text x={x(p.i)} y={y(p.value) - 19} textAnchor="middle" fontSize={13} fontWeight={700} fill="#fff">
                   {p.caption}
                 </text>
               </g>

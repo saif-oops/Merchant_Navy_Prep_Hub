@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   BarChart3,
   BookOpen,
+  CircleCheck,
+  CircleDashed,
   CircleSlash,
+  Clock,
   FileText,
   Hourglass,
   LifeBuoy,
@@ -19,7 +22,8 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { LineChart } from "@/components/report/charts";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Container, Pill, panel } from "@/components/ui/primitives";
+import { Container, panel } from "@/components/ui/primitives";
+import { cn } from "@/lib/format";
 import { PageLoading } from "@/components/PageLoading";
 import { validateName, type StudentProfile } from "@/lib/auth";
 import type { DashboardData, DashboardTest } from "@/lib/dashboard-types";
@@ -47,21 +51,37 @@ function minutesLeft(deadline: string): number {
   return Math.max(0, Math.ceil((Date.parse(deadline) - Date.now()) / 60_000));
 }
 
+/** One colour per test state: blue to start, amber in progress, green done, slate not ready yet. */
+const STATE_STYLE: Record<DashboardTest["state"], { label: string; icon: typeof Clock; badge: string; dot: string }> = {
+  "not-started": { label: "Not started", icon: CircleDashed, badge: "bg-sky-50 text-sky-800 ring-sky-200", dot: "bg-sky-500" },
+  "in-progress": { label: "In progress", icon: Clock, badge: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500" },
+  submitted: { label: "Submitted", icon: CircleCheck, badge: "bg-emerald-50 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
+  "coming-soon": { label: "Coming soon", icon: Hourglass, badge: "bg-slate-100 text-slate-600 ring-slate-200", dot: "bg-slate-300" },
+};
+
+/** Score chart colour for each exam on the dashboard, in order. */
+const PROGRESS_COLORS = ["#0A4FA3", "#7C3AED", "#0D9488", "#D97706", "#DB2777", "#2563EB"];
+
 function TestRow({ t }: { t: DashboardTest }) {
-  const badge = {
-    "not-started": <Pill tone="outline">Not started</Pill>,
-    "in-progress": <Pill tone="brand">In progress</Pill>,
-    submitted: <Pill tone="solid">Submitted</Pill>,
-    "coming-soon": <Pill tone="dashed">Coming soon</Pill>,
-  }[t.state];
+  const st = STATE_STYLE[t.state];
+  const StateIcon = st.icon;
+  const badge = (
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset", st.badge)}>
+      <StateIcon className="size-3.5" aria-hidden />
+      {st.label}
+    </span>
+  );
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3 first:border-0" data-testid={`dash-test-${t.code}`}>
-      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+      <div className="flex w-full min-w-0 items-start gap-2.5 sm:w-auto sm:flex-1">
+        <span className={cn("mt-2 size-2 shrink-0 rounded-full", st.dot)} aria-hidden />
+        <div className="min-w-0">
         <p className="font-semibold text-ink">{t.title}</p>
         <p className="text-xs text-ink-muted">
           {t.durationMinutes} min · {n2(t.totalMarks)} marks
-          {t.state === "submitted" && t.marks !== null && <> · Score <b className="text-ink">{n2(t.marks)}</b></>}
+          {t.state === "submitted" && t.marks !== null && <> · Score <b className="text-emerald-700">{n2(t.marks)}</b></>}
         </p>
+        </div>
       </div>
       {badge}
       {t.state === "not-started" && (
@@ -269,13 +289,20 @@ export function DashboardApp() {
                     key={g.key}
                     id={g.key === "free" ? "free-tests" : undefined}
                     data-testid={g.key === "free" ? "dash-free" : undefined}
-                    className="scroll-mt-32 rounded-2xl bg-white/70 px-4 py-2 ring-1 ring-line"
+                    className="scroll-mt-32 overflow-hidden rounded-2xl bg-white/80 ring-1 ring-line"
                   >
-                    <div className="flex items-baseline justify-between gap-3 pt-2">
-                      <p className="font-display text-lg font-semibold text-ink">{g.title}</p>
-                      <p className="shrink-0 text-xs text-ink-muted tabular-nums">{done}/{open} taken</p>
+                    <div className="border-b border-line bg-gradient-to-r from-sky-50 via-white to-emerald-50/60 px-4 py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="font-display text-lg font-semibold text-ink">{g.title}</p>
+                        <p className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-emerald-800 tabular-nums ring-1 ring-inset ring-emerald-200">
+                          {done}/{open} taken
+                        </p>
+                      </div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sky-100" aria-hidden>
+                        <div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500" style={{ width: `${open ? (done / open) * 100 : 0}%` }} />
+                      </div>
                     </div>
-                    <ul>{g.tests.map((t) => <TestRow key={t.code} t={t} />)}</ul>
+                    <ul className="px-4">{g.tests.map((t) => <TestRow key={t.code} t={t} />)}</ul>
                   </div>
                 );
               })}
@@ -321,12 +348,26 @@ export function DashboardApp() {
           <p className="text-ink-muted">Your score chart appears after your first submitted test.</p>
         ) : (
           <div className="grid gap-5 lg:grid-cols-2">
-            {data.progress.map((g) => {
+            {data.progress.map((g, i) => {
               const top = Math.max(g.totalMarks, ...g.points.map((p) => p.marks));
               const step = Math.max(1, Math.ceil(top / 4));
+              const color = PROGRESS_COLORS[i % PROGRESS_COLORS.length];
+              const latest = g.points.at(-1)?.marks ?? 0;
+              const best = Math.max(...g.points.map((p) => p.marks));
               return (
-                <div key={`${g.examName}-${g.totalMarks}`} className="rounded-2xl bg-white/70 p-4 ring-1 ring-line">
-                  <p className="font-semibold text-ink">{g.examName} <span className="text-sm font-normal text-ink-muted">(out of {n2(g.totalMarks)})</span></p>
+                <div
+                  key={`${g.examName}-${g.totalMarks}`}
+                  className="overflow-hidden rounded-2xl bg-white ring-1 ring-line"
+                  style={{ borderTop: `4px solid ${color}` }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3" style={{ background: `linear-gradient(180deg, ${color}14, transparent)` }}>
+                    <p className="font-semibold text-ink">{g.examName} <span className="text-sm font-normal text-ink-muted">(out of {n2(g.totalMarks)})</span></p>
+                    <div className="flex gap-1.5 text-xs font-semibold">
+                      <span className="rounded-full px-2.5 py-0.5 text-white" style={{ background: color }}>Latest {n2(latest)}</span>
+                      <span className="rounded-full bg-white px-2.5 py-0.5" style={{ color, boxShadow: `inset 0 0 0 1px ${color}55` }}>Best {n2(best)}</span>
+                    </div>
+                  </div>
+                  <div className="px-2 pb-2">
                   <LineChart
                     points={g.points.map((p) => ({ label: p.label, value: p.marks, caption: n2(p.marks) }))}
                     min={0}
@@ -336,7 +377,9 @@ export function DashboardApp() {
                     yTitle="Marks"
                     highlightLast
                     reference={g.cutoffMarks !== null ? { value: g.cutoffMarks, label: `Expected cutoff ${n2(g.cutoffMarks)} (unofficial)` } : undefined}
+                    color={color}
                   />
+                  </div>
                 </div>
               );
             })}

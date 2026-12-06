@@ -57,6 +57,39 @@ export interface StrategyFocus {
   target: string;
 }
 
+/**
+ * Chapter heat map: each chapter placed by accuracy (strong = 60% or more of attempted questions correct)
+ * and speed (fast = average time per attempted question within the suggested time).
+ */
+export type HeatLevel = "strong-fast" | "strong-slow" | "weak-fast" | "weak-slow" | "not-tried";
+
+export interface HeatTopic {
+  topic: string;
+  subject: string;
+  questions: number;
+  attempted: number;
+  correct: number;
+  /** Percent of attempted questions answered correctly; null when none attempted. */
+  accuracy: number | null;
+  avgSeconds: number;
+  idealSeconds: number;
+  marks: number;
+  maxMarks: number;
+  /** Marks taken away by negative marking in this chapter. */
+  negativeLost: number;
+  level: HeatLevel;
+}
+
+export interface ReportHeatmap {
+  /** False when the questions have no chapter names: then each subject is one row. */
+  byChapter: boolean;
+  subjects: { subject: string; negativeLost: number; wrong: number; topics: HeatTopic[] }[];
+  negativeLost: number;
+  wrong: number;
+  /** Chapters in the order to study them: most urgent first. */
+  priority: HeatTopic[];
+}
+
 export interface ReportReviewQuestion {
   qNo: number;
   subject: string;
@@ -117,6 +150,7 @@ export interface ReportData {
     recommendations: string[];
     accuracy: { points: AccuracyPoint[]; average: number; lowest: AccuracyPoint | null; highest: AccuracyPoint | null };
     history: { points: HistoryPoint[]; improvement: number | null; improvementPercent: number | null };
+    heatmap: ReportHeatmap;
     strategy: {
       cutoffGap: number | null;
       focus: StrategyFocus[];

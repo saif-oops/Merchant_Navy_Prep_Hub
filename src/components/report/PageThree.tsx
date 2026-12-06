@@ -1,8 +1,16 @@
 import { cn } from "@/lib/format";
-import { BarChart3, CircleCheck, Crosshair, Target, TrendingUp, Trophy } from "lucide-react";
+import { BarChart3, CircleCheck, Crosshair, Target, TrendingDown, TrendingUp, Trophy } from "lucide-react";
 import type { ReportData } from "@/lib/report-types";
 import { LineChart } from "./charts";
+import { Heatmap } from "./Heatmap";
 import { n2, Band } from "./parts";
+
+/** Accuracy cards: blue for the average, rose for the dip, green for the peak. */
+const ACC_TONES = {
+  blue: { card: "bg-gradient-to-br from-sky-50 to-blue-100/70 ring-blue-200", bar: "bg-blue-600", icon: "bg-gradient-to-br from-sky-500 to-blue-700", label: "text-blue-900/70", value: "text-blue-950" },
+  rose: { card: "bg-gradient-to-br from-rose-50 to-red-100/70 ring-rose-200", bar: "bg-rose-500", icon: "bg-gradient-to-br from-rose-400 to-red-600", label: "text-rose-900/70", value: "text-rose-950" },
+  green: { card: "bg-gradient-to-br from-emerald-50 to-green-100/70 ring-emerald-200", bar: "bg-emerald-500", icon: "bg-gradient-to-br from-emerald-400 to-green-700", label: "text-emerald-900/70", value: "text-emerald-950" },
+};
 
 export function PageThree({ r }: { r: ReportData }) {
   const f = r.full!;
@@ -28,16 +36,19 @@ export function PageThree({ r }: { r: ReportData }) {
           />
           <div className="mt-3 grid gap-3 sm:grid-cols-3 print:grid-cols-3">
             {[
-              { icon: Crosshair, label: "Average Accuracy", value: `${n2(acc.average)}%`, sub: "" },
-              { icon: TrendingUp, label: "Lowest Accuracy", value: acc.lowest ? `${n2(acc.lowest.accuracy!)}%` : "–", sub: acc.lowest?.label ?? "" },
-              { icon: Trophy, label: "Highest Accuracy", value: acc.highest ? `${n2(acc.highest.accuracy!)}%` : "–", sub: acc.highest?.label ?? "" },
-            ].map(({ icon: Icon, label, value, sub }) => (
-              <div key={label} className="flex items-center gap-3 rounded-2xl bg-gradient-to-b from-white to-ice p-4 ring-1 ring-line">
-                <Icon className="size-8 text-steel" aria-hidden />
+              { icon: Crosshair, label: "Average Accuracy", value: `${n2(acc.average)}%`, sub: "", tone: ACC_TONES.blue },
+              { icon: TrendingDown, label: "Lowest Accuracy", value: acc.lowest ? `${n2(acc.lowest.accuracy!)}%` : "–", sub: acc.lowest?.label ?? "", tone: ACC_TONES.rose },
+              { icon: Trophy, label: "Highest Accuracy", value: acc.highest ? `${n2(acc.highest.accuracy!)}%` : "–", sub: acc.highest?.label ?? "", tone: ACC_TONES.green },
+            ].map(({ icon: Icon, label, value, sub, tone }) => (
+              <div key={label} className={cn("relative flex items-center gap-3 overflow-hidden rounded-2xl p-4 ring-1 ring-inset", tone.card)}>
+                <span className={cn("absolute inset-y-0 left-0 w-1.5", tone.bar)} aria-hidden />
+                <span className={cn("ml-1 inline-flex size-12 shrink-0 items-center justify-center rounded-xl text-white shadow-sm", tone.icon)}>
+                  <Icon className="size-6" aria-hidden />
+                </span>
                 <div>
-                  <p className="text-sm text-ink-muted">{label}</p>
-                  <p className="font-display text-2xl font-bold text-ink">{value}</p>
-                  {sub && <p className="text-xs text-ink-muted">({sub})</p>}
+                  <p className={cn("text-sm font-medium", tone.label)}>{label}</p>
+                  <p className={cn("font-display text-2xl font-bold", tone.value)}>{value}</p>
+                  {sub && <p className={cn("text-xs", tone.label)}>({sub})</p>}
                 </div>
               </div>
             ))}
@@ -78,6 +89,8 @@ export function PageThree({ r }: { r: ReportData }) {
           </div>
         </div>
       </div>
+
+      <Heatmap r={r} />
 
       <div className="space-y-4">
         <Band icon={Crosshair}>Master Strategy – Recommended Action Plan</Band>
