@@ -50,7 +50,7 @@ interface Slot {
   depth: number;
 }
 
-const INTERVAL_MS = 5000;
+const INTERVAL_MS = 4500;
 /** After a finger leaves the carousel, wait this long before it moves again. */
 const TOUCH_RESUME_MS = 4000;
 const MOVE = "880ms cubic-bezier(0.65, 0, 0.25, 1)";
@@ -179,7 +179,30 @@ export function LiquidCarousel({
     return () => ro.disconnect();
   }, []);
 
-  const go = useCallback((i: number) => setActive(((i % n) + n) % n), [n]);
+  const go = useCallback(
+    (i: number) => {
+      // The card under the mouse moves away, so it no longer holds the carousel.
+      setHovered(false);
+      setActive(((i % n) + n) % n);
+    },
+    [n],
+  );
+
+  // Moves on with a timer (the progress pill only shows it): the pill's CSS animation can start late while the
+  // glass effect repaints, which used to hold the carousel still for seconds. A pause keeps the time left.
+  const remaining = useRef(INTERVAL_MS);
+  useEffect(() => {
+    remaining.current = INTERVAL_MS;
+  }, [active]);
+  useEffect(() => {
+    if (paused || n < 2) return;
+    const started = performance.now();
+    const timer = setTimeout(() => go(active + 1), remaining.current);
+    return () => {
+      clearTimeout(timer);
+      remaining.current = Math.max(0, remaining.current - (performance.now() - started));
+    };
+  }, [active, paused, go, n]);
   const slots = layout(width || sizes.center.w + 2 * (sizes.near.w + sizes.far.w + 2 * sizes.gap), sizes);
   const dark = tone === "dark";
   const middle = slots.get(0)!;
@@ -208,12 +231,11 @@ export function LiquidCarousel({
       aria-roledescription="carousel"
       aria-label={label}
       className={cn("relative overflow-x-clip", className)}
-      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
       onPointerDown={touchStart}
       onPointerUp={touchEnd}
       onPointerCancel={touchEnd}
-      onFocus={() => setFocused(true)}
+      // Only keyboard focus holds it; a mouse click on a dot must not stop it for good.
+      onFocus={(e) => e.target.matches(":focus-visible") && setFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
@@ -300,6 +322,9 @@ export function LiquidCarousel({
               aria-label={`${i + 1} of ${n}: ${item.label}`}
               aria-hidden={!isMiddle}
               inert={!isMiddle}
+              // A mouse resting on the middle card holds the carousel still, so it can be read and clicked.
+              onPointerEnter={(e) => isMiddle && e.pointerType === "mouse" && setHovered(true)}
+              onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
               className={cn(
                 "absolute overflow-hidden",
                 dark ? "shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]" : "shadow-[inset_0_1px_0_rgb(255_255_255/0.95)]",
@@ -403,7 +428,6 @@ export function LiquidCarousel({
                       animationPlayState: paused ? "paused" : "running",
                       transform: reducedMotion ? "scaleX(1)" : undefined,
                     }}
-                    onAnimationEnd={() => go(active + 1)}
                   />
                 )}
               </button>

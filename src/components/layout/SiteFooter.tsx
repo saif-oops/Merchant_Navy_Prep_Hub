@@ -25,7 +25,8 @@ export function SiteFooter() {
   ].filter(Boolean) as { icon: typeof Mail; label: string; text: string; href: string }[];
 
   return (
-    <footer className="relative overflow-hidden border-t border-line bg-surface-2">
+    // Background: a deeper logo-blue tint at the top that lightens towards the bottom.
+    <footer className="relative overflow-hidden border-t border-line bg-[linear-gradient(180deg,#c3d8ea_0%,#dce8f2_38%,#eef4f9_70%,#f8fbfd_100%)]">
       <Container className="pt-16 pb-8">
         <div className="gloss-navy sheen relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[2rem] p-8 sm:flex-row sm:items-center sm:p-10">
           <Globe id="footer-globe" className="absolute -right-10 -bottom-20 size-56 opacity-70" />
