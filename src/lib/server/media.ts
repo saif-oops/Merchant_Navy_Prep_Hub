@@ -1,5 +1,5 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { Binary } from "mongodb";
 import { getDb } from "./db";
@@ -68,7 +68,12 @@ export function checkImages(files: UploadImage[]): string[] {
 /** Names of images already saved for a test. */
 export async function storedImageNames(testCode: string): Promise<string[]> {
   const { media } = await getDb();
-  return (await media.find({ testCode }, { projection: { file: 1 } }).toArray()).map((m) => m.file);
+  const saved = (await media.find({ testCode }, { projection: { file: 1 } }).toArray()).map((m) => m.file);
+  // Plus the files shipped in content/test-media/<code>/ (the demo tests), which loadImage also serves.
+  const shipped = /^[A-Z0-9-]{3,40}$/.test(testCode)
+    ? await readdir(path.join(process.cwd(), "content", "test-media", testCode)).catch(() => [] as string[])
+    : [];
+  return [...new Set([...saved, ...shipped.filter((f) => IMAGE_NAME.test(f))])];
 }
 
 export async function saveImages(testCode: string, files: UploadImage[]): Promise<void> {

@@ -186,7 +186,18 @@ export async function testOverview(student: StudentDoc, test: TestDoc): Promise<
     attemptsAllowed: test.attemptsAllowed,
     attemptsUsed: list.length,
     maxViolations: test.maxViolations,
-    access: !live ? "unavailable" : !access ? "buy" : inProgress || test.isDemo || list.length < test.attemptsAllowed ? "ok" : "used",
+    // A test already started can always be finished, even if it was unpublished meanwhile; a taken one shows its result.
+    access: inProgress
+      ? "ok"
+      : !live
+        ? lastSubmitted
+          ? "used"
+          : "unavailable"
+        : !access
+          ? "buy"
+          : test.isDemo || list.length < test.attemptsAllowed
+            ? "ok"
+            : "used",
     productSlug: test.productSlug,
     inProgressAttemptId: inProgress ? String(inProgress._id) : null,
     lastSubmittedAttemptId: lastSubmitted ? String(lastSubmitted._id) : null,

@@ -187,12 +187,11 @@ export function AdminApp() {
                     </a>
                     <button
                       type="button"
-                      disabled={t.status === "live"}
-                      title={t.status === "live" ? "Unpublish first to replace questions" : undefined}
+                      title={t.status === "live" ? "Live test: upload a corrected file (same question numbers). Past attempts are marked again." : undefined}
                       onClick={() => setUploading(t)}
                       className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-brand ring-1 ring-line hover:bg-ice disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <Upload className="size-3.5" aria-hidden /> Upload
+                      <Upload className="size-3.5" aria-hidden /> {t.status === "live" ? "Correct" : "Upload"}
                     </button>
                     <button
                       type="button"
@@ -379,6 +378,7 @@ function UploadDialog({ test, onClose, onSaved }: { test: AdminTestRow; onClose:
   const [busy, setBusy] = useState<null | "check" | "save">(null);
   const [result, setResult] = useState<AdminImportResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const live = test.status === "live";
 
   const send = async (save: boolean) => {
     if (!file) return;
@@ -393,10 +393,13 @@ function UploadDialog({ test, onClose, onSaved }: { test: AdminTestRow; onClose:
     if (!r.ok) return setError(r.error);
     setResult(r.value);
     if (r.value.saved) {
+      const u = r.value.updated;
       onSaved(
-        r.value.stillMissing.length
-          ? `${test.code}: ${r.value.questionCount} questions saved as a draft. ${r.value.stillMissing.join(" ")}`
-          : `${test.code}: all ${r.value.questionCount} questions saved. Preview it, then publish.`,
+        u
+          ? `${test.code}: corrections saved. ${u.attempts} attempt(s) updated, ${u.remarked} marked again, ${u.marksChanged} with changed marks.`
+          : r.value.stillMissing.length
+            ? `${test.code}: ${r.value.questionCount} questions saved as a draft. ${r.value.stillMissing.join(" ")}`
+            : `${test.code}: all ${r.value.questionCount} questions saved. Preview it, then publish.`,
       );
       onClose();
     }
@@ -408,7 +411,10 @@ function UploadDialog({ test, onClose, onSaved }: { test: AdminTestRow; onClose:
   return (
     <Modal title={`Upload questions · ${test.code}`} onClose={onClose}>
       <p className="mt-1 text-sm text-ink-muted">
-        {test.title} · {test.totalQuestions} questions. Uploading replaces all current questions of this test.
+        {test.title} · {test.totalQuestions} questions.{" "}
+        {live
+          ? "This test is live: upload the corrected file with the same question numbers and subjects. Students who already took it keep their answers and are marked again with the corrected questions."
+          : "Uploading replaces all current questions of this test."}
       </p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block rounded-2xl border border-dashed border-steel/40 bg-ice/60 p-4 text-sm">
@@ -457,6 +463,7 @@ function UploadDialog({ test, onClose, onSaved }: { test: AdminTestRow; onClose:
               ? `${result.errors.length} problem(s) to fix before saving.`
               : `${result.questionCount} questions look good${result.images.length ? `, ${result.images.length} image(s) found` : ""}.`}
           </p>
+          {result.correction && !result.errors.length && <CorrectionSummary c={result.correction} />}
           <IssueList title="Fix these" items={result.errors} tone="error" />
           <IssueList title="Check these" items={result.warnings} tone="warn" />
         </div>
@@ -470,10 +477,39 @@ function UploadDialog({ test, onClose, onSaved }: { test: AdminTestRow; onClose:
           {busy === "check" ? "Checking..." : "Check file"}
         </Button>
         <Button onClick={() => void send(true)} disabled={!canSave || busy !== null} data-testid="admin-save">
-          {busy === "save" ? "Saving..." : "Save questions"}
+          {busy === "save" ? "Saving..." : live ? "Save corrections" : "Save questions"}
         </Button>
       </div>
     </Modal>
+  );
+}
+
+function CorrectionSummary({ c }: { c: NonNullable<AdminImportResponse["correction"]> }) {
+  const nothing = !c.answerChanges.length && !c.otherChanges.length;
+  return (
+    <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+      {nothing ? (
+        <p>Nothing changes: this file is the same as the questions already saved.</p>
+      ) : (
+        <>
+          {c.answerChanges.length > 0 && (
+            <p>
+              <strong>Answer key changes:</strong> {c.answerChanges.map((x) => `Q${x.qNo} ${x.from} → ${x.to}`).join(", ")}
+            </p>
+          )}
+          {c.otherChanges.length > 0 && (
+            <p className="mt-1">
+              <strong>Other changes</strong> (text, options, marks, images or solutions): {c.otherChanges.map((n) => `Q${n}`).join(", ")}
+            </p>
+          )}
+          <p className="mt-2">
+            {c.attempts
+              ? `${c.attempts} attempt(s) will get the corrected questions; submitted ones are marked again.`
+              : "No one has taken this test yet."}
+          </p>
+        </>
+      )}
+    </div>
   );
 }
 

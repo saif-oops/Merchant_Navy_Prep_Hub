@@ -29,6 +29,10 @@ export interface AdminImportResponse {
   images: string[];
   stillMissing: string[];
   status: AdminTestRow["status"];
+  /** Live test only: what the corrected file changes, and how many attempts it touches. */
+  correction: { answerChanges: { qNo: number; from: string; to: string }[]; otherChanges: number[]; attempts: number } | null;
+  /** After saving a correction: attempts updated and marked again. */
+  updated: { attempts: number; remarked: number; marksChanged: number } | null;
 }
 
 export interface AdminQuestion {

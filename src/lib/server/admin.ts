@@ -2,13 +2,14 @@ import "server-only";
 import ExcelJS from "exceljs";
 import type { NextRequest } from "next/server";
 import type { AdminTestRow } from "@/lib/admin-types";
+import type { OptionKey } from "@/lib/test-types";
 import { getDb, type StudentDoc } from "./db";
 import { checkImages, saveImages, storedImageNames, type UploadImage } from "./media";
 import { completenessProblems, readQuestionRows, validateRows, type ImportIssue } from "./question-import";
 import { adminAllowedHere, getSessionStudent, isAdminPhone } from "./session";
-import type { QuestionDoc, TestDoc } from "./test-models";
+import { scoreAttempt } from "./test-engine";
+import type { AttemptDoc, QuestionDoc, TestDoc } from "./test-models";
 
-/** The signed-in admin, or null. Admin routes answer 404 to everyone else so they are not discoverable. */
 /**
  * Admin = the stored role AND the phone is still in ADMIN_PHONES, checked on every request,
  * so removing a number from ADMIN_PHONES takes effect at once, even for open sessions.
@@ -19,6 +20,7 @@ export function isAdminStudent(student: StudentDoc | null): boolean {
   return adminAllowedHere();
 }
 
+/** The signed-in admin, or null. Admin routes answer 404 to everyone else so they are not discoverable. */
 export async function requireAdmin(req: NextRequest): Promise<StudentDoc | null> {
   const student = await getSessionStudent(req);
   return student && isAdminStudent(student) ? student : null;
@@ -155,12 +157,42 @@ export interface ImportOutcome {
   /** Pattern gaps that still stop the test going live. */
   stillMissing: string[];
   status: TestDoc["status"];
+  /** Live test only: what the corrected file changes, and how many attempts it touches. */
+  correction: CorrectionPreview | null;
+  /** After saving a correction: attempts given the corrected questions and marked again. */
+  updated: CorrectionResult | null;
 }
+
+export interface CorrectionPreview {
+  answerChanges: { qNo: number; from: OptionKey; to: OptionKey }[];
+  /** Questions whose text, options, marks, image or solution changed (answer unchanged). */
+  otherChanges: number[];
+  attempts: number;
+}
+
+export interface CorrectionResult {
+  attempts: number;
+  remarked: number;
+  marksChanged: number;
+}
+
+const COMPARED: (keyof QuestionDoc)[] = ["text", "image", "options", "marks", "negativeMarks", "solutionText", "solutionImage", "topic", "difficulty"];
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Check (and with `save`, store) a question file and its images for one test. */
 export async function importQuestions(test: TestDoc, file: ArrayBuffer, uploads: UploadImage[], save: boolean): Promise<ImportOutcome> {
-  const empty = (errors: ImportIssue[]): ImportOutcome => ({ saved: false, errors, warnings: [], questionCount: 0, images: [], stillMissing: [], status: test.status });
-  if (test.status === "live") return empty([{ row: null, message: "This test is live. Unpublish it before replacing its questions." }]);
+  const empty = (errors: ImportIssue[]): ImportOutcome => ({
+    saved: false,
+    errors,
+    warnings: [],
+    questionCount: 0,
+    images: [],
+    stillMissing: [],
+    status: test.status,
+    correction: null,
+    updated: null,
+  });
+  const live = test.status === "live";
 
   const imageProblems = checkImages(uploads).map((message) => ({ row: null, message }));
   const { rows, errors: readErrors } = await readQuestionRows(file);
@@ -170,6 +202,32 @@ export async function importQuestions(test: TestDoc, file: ArrayBuffer, uploads:
   const result = validateRows(rows, test, available);
   const errors = [...imageProblems, ...result.errors];
   const stillMissing = completenessProblems(test, result.questions);
+  const { questions, tests, attempts } = await getDb();
+
+  // A live test takes only corrections: the same question numbers with the same subjects.
+  let correction: CorrectionPreview | null = null;
+  if (live && !result.errors.length) {
+    const current = await questions.find({ testCode: test.code }, { projection: { _id: 0 } }).toArray();
+    const byNo = new Map(current.map((q) => [q.qNo, q]));
+    const sameSet = current.length === result.questions.length && result.questions.every((q) => byNo.get(q.qNo)?.subject === q.subject);
+    if (!sameSet) {
+      errors.push({
+        row: null,
+        message:
+          "This test is live, so only corrections are allowed: the same question numbers with the same subjects. To change which questions the test has, unpublish it first.",
+      });
+    } else {
+      const answerChanges: CorrectionPreview["answerChanges"] = [];
+      const otherChanges: number[] = [];
+      for (const q of result.questions) {
+        const old = byNo.get(q.qNo)!;
+        if (old.correctOption !== q.correctOption) answerChanges.push({ qNo: q.qNo, from: old.correctOption, to: q.correctOption });
+        else if (COMPARED.some((k) => !same(old[k], q[k]))) otherChanges.push(q.qNo);
+      }
+      correction = { answerChanges, otherChanges, attempts: await attempts.countDocuments({ testCode: test.code }) };
+    }
+  }
+
   const outcome: ImportOutcome = {
     saved: false,
     errors,
@@ -178,17 +236,60 @@ export async function importQuestions(test: TestDoc, file: ArrayBuffer, uploads:
     images: result.images,
     stillMissing,
     status: test.status,
+    correction,
+    updated: null,
   };
   if (!save || errors.length) return outcome;
 
-  const { questions, tests } = await getDb();
   await saveImages(test.code, uploads);
-  // Attempts keep their own snapshot of the questions, so replacing them never changes a running or past attempt.
+  if (live) {
+    // Replace each question in place, so a student starting the test at this moment never sees a half-saved set.
+    await questions.bulkWrite(result.questions.map((q) => ({ replaceOne: { filter: { testCode: test.code, qNo: q.qNo }, replacement: q } })));
+    return { ...outcome, saved: true, updated: await applyCorrections(test) };
+  }
+  // Attempts keep their own snapshot of the questions, so replacing the set never changes a running or past attempt.
   await questions.deleteMany({ testCode: test.code });
   if (result.questions.length) await questions.insertMany(result.questions);
   const status: TestDoc["status"] = stillMissing.length ? "draft" : "ready";
   await tests.updateOne({ code: test.code }, { $set: { status } });
   return { ...outcome, saved: true, status };
+}
+
+/**
+ * Give every attempt of a test the current (corrected) questions, keeping each student's answers and times,
+ * and mark the submitted ones again. Reports and dashboards read from the attempt, so they update too.
+ */
+export async function applyCorrections(test: TestDoc): Promise<CorrectionResult> {
+  const { questions, attempts } = await getDb();
+  const current = new Map((await questions.find({ testCode: test.code }, { projection: { _id: 0 } }).toArray()).map((q) => [q.qNo, q]));
+  const ids = await attempts.find({ testCode: test.code }, { projection: { _id: 1 } }).toArray();
+  const out: CorrectionResult = { attempts: ids.length, remarked: 0, marksChanged: 0 };
+
+  for (const { _id } of ids) {
+    for (let i = 0; i < 5; i++) {
+      const a = await attempts.findOne({ _id });
+      if (!a) break;
+      const snapshot = a.questionSnapshot.map((q) => {
+        const fixed = current.get(q.qNo);
+        return fixed && fixed.subject === q.subject ? fixed : q;
+      });
+      if (same(snapshot, a.questionSnapshot)) break;
+      const set: Partial<AttemptDoc> = { questionSnapshot: snapshot };
+      let marksChanged = false;
+      if (a.status === "submitted" && a.result) {
+        set.result = scoreAttempt({ ...a, questionSnapshot: snapshot }, test, a.submittedAt ?? a.deadlineAt);
+        marksChanged = set.result.overall.marks !== a.result.overall.marks;
+      }
+      // Only if nothing else wrote to the attempt meanwhile (a save or a submit); otherwise read it again.
+      const done = await attempts.updateOne({ _id, rev: a.rev }, { $set: set, $inc: { rev: 1 } });
+      if (done.modifiedCount === 1) {
+        if (set.result) out.remarked++;
+        if (marksChanged) out.marksChanged++;
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 /** Every question of a test with answers, for the admin preview. */
