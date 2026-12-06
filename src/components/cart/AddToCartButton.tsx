@@ -12,7 +12,7 @@ import { useCart } from "./CartProvider";
 /**
  * Paid test series button.
  * - Not bought: "Unlock Now" adds it to the cart (visitors log in first).
- * - Bought (on its own or inside a package): "Attempt Now".
+ * - Bought (on its own or inside a package): "Attempt Now" opens the dashboard, where its tests are listed.
  */
 export function AddToCartButton({
   slug,
@@ -48,14 +48,11 @@ export function AddToCartButton({
           variant={variant === "white" ? "white" : "navy"}
           size={size}
           className="w-full"
-          onClick={() => setMessage("Your tests open at launch.")}
+          onClick={() => router.push("/dashboard")}
         >
           <Play className="size-4" aria-hidden />
           Attempt Now
         </Button>
-        <p className={cn("mt-2 text-center text-sm empty:hidden", variant === "white" ? "text-white/85" : "text-ink-muted")} aria-live="polite">
-          {message}
-        </p>
       </div>
     );
   }

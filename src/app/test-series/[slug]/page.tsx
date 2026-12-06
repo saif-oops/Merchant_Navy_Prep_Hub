@@ -48,7 +48,7 @@ export default async function ProductPage({ params }: PageProps<"/test-series/[s
         <Fact label="Attempts per test" value={product.attemptsPerTest ?? TO_BE_ANNOUNCED} />
       </dl>
       <AddToCartButton slug={product.slug} className="mt-6" />
-      <p className="mt-2 text-center text-xs text-ink-muted">Checkout and online payment open at launch.</p>
+      <p className="mt-2 text-center text-xs text-ink-muted">Pay securely with UPI, card or net banking. Tests unlock right after payment.</p>
     </div>
   );
 

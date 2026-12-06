@@ -55,4 +55,4 @@ Repo: github.com/saif-oops/Merchant_Navy_Prep_Hub (branch `main`). Last updated:
 2. Gmail App Password for `merchantnavyprephub@gmail.com` (EMAIL_PROVIDER=gmail); later move to Resend on the own domain.
 3. Real Turnstile keys from the Cloudflare dashboard. Later, with DLT: verify the phone once at registration.
 4. Publish on Emergent, link the domain, upload IMUCET-FREE-01 through the live `/admin`.
-5. Later: IMU-CET Free Mock Test 2, Anglo-Eastern free test, Razorpay payments, book orders, real articles and updates, Great Eastern cut-off, policies reviewed by a lawyer/CA.
+5. Later: IMU-CET Free Mock Test 2, Anglo-Eastern free test, Razorpay live keys after KYC (test mode is built: cart → /api/payments/order → Checkout → /api/payments/verify, webhook /api/payments/webhook), book orders, real articles and updates, Great Eastern cut-off, policies reviewed by a lawyer/CA.

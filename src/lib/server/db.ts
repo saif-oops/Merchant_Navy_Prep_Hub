@@ -100,6 +100,23 @@ export interface SheetQueueDoc {
   createdAt: Date;
 }
 
+/** One Razorpay checkout. Prices are copied from the catalogue when the order is made. */
+export interface OrderDoc {
+  _id?: ObjectId;
+  studentId: ObjectId;
+  razorpayOrderId: string;
+  receipt: string;
+  items: { slug: string; title: string; priceInr: number }[];
+  amountPaise: number;
+  currency: "INR";
+  status: "created" | "paid";
+  paymentId: string | null;
+  /** Made with rzp_test_ keys: no real money. */
+  testMode: boolean;
+  createdAt: Date;
+  paidAt: Date | null;
+}
+
 /** A question or solution image uploaded from the admin panel. */
 export interface MediaDoc {
   _id?: ObjectId;
@@ -123,6 +140,7 @@ export interface Collections {
   questions: Collection<QuestionDoc>;
   attempts: Collection<AttemptDoc>;
   media: Collection<MediaDoc>;
+  orders: Collection<OrderDoc>;
 }
 
 const g = globalThis as unknown as { __mnphDb?: Promise<Collections> };
@@ -146,6 +164,7 @@ async function connect(): Promise<Collections> {
     questions: db.collection<QuestionDoc>("questions"),
     attempts: db.collection<AttemptDoc>("attempts"),
     media: db.collection<MediaDoc>("media"),
+    orders: db.collection<OrderDoc>("orders"),
   };
   await Promise.all([
     c.students.createIndex({ phone: 1 }, { unique: true }),
@@ -168,6 +187,8 @@ async function connect(): Promise<Collections> {
     c.attempts.createIndex({ studentId: 1, testCode: 1, attemptNo: 1 }, { unique: true }),
     c.attempts.createIndex({ status: 1, deadlineAt: 1 }),
     c.media.createIndex({ testCode: 1, file: 1 }, { unique: true }),
+    c.orders.createIndex({ razorpayOrderId: 1 }, { unique: true }),
+    c.orders.createIndex({ studentId: 1, createdAt: -1 }),
   ]);
   // Exams, the planned tests and the demo tests are written only when SEED_TESTS=true (local and preview),
   // never as a side effect of the live site starting. Seeding only inserts what is missing.

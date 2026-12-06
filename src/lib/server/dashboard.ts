@@ -3,6 +3,7 @@ import { courseLabel } from "@/lib/auth";
 import { getCartCatalogue } from "@/lib/data";
 import type { DashboardData, DashboardProgress, DashboardTest } from "@/lib/dashboard-types";
 import { getDb, type StudentDoc } from "./db";
+import { listOrders } from "./orders";
 import { demoTestsEnabled, finalizeExpired } from "./test-engine";
 import type { AttemptDoc, TestDoc } from "./test-models";
 
@@ -110,5 +111,6 @@ export async function buildDashboard(student: StudentDoc): Promise<DashboardData
     freeTests,
     reports,
     progress: [...groups.values()],
+    orders: await listOrders(student._id),
   };
 }

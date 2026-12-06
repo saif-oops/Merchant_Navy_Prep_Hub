@@ -6,6 +6,8 @@ import {
   BarChart3,
   BookOpen,
   CircleCheck,
+  PartyPopper,
+  Receipt,
   CircleDashed,
   CircleSlash,
   Clock,
@@ -23,7 +25,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { LineChart } from "@/components/report/charts";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Container, panel } from "@/components/ui/primitives";
-import { cn } from "@/lib/format";
+import { cn, formatInr } from "@/lib/format";
 import { PageLoading } from "@/components/PageLoading";
 import { validateName, type StudentProfile } from "@/lib/auth";
 import type { DashboardData, DashboardTest } from "@/lib/dashboard-types";
@@ -194,6 +196,17 @@ export function DashboardApp() {
   const [failed, setFailed] = useState(false);
   /** Bumped by "Try again" to load the dashboard again. */
   const [loadNo, setLoadNo] = useState(0);
+  /** Set after Razorpay checkout sends the student here with ?paid=1. */
+  // Read once in the browser; the server render shows the loading screen, so there is nothing to mismatch.
+  const [justPaid] = useState(() => typeof window !== "undefined" && new URL(window.location.href).searchParams.get("paid") === "1");
+
+  // Drop ?paid=1 from the address so a refresh does not show the banner again.
+  useEffect(() => {
+    if (!justPaid) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("paid");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, [justPaid]);
 
   useEffect(() => {
     let cancelled = false;
@@ -243,6 +256,18 @@ export function DashboardApp() {
         </h1>
         <p className="mt-1 text-ink-muted">Your tests, reports and progress in one place.</p>
       </div>
+
+      {justPaid && (
+        <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-emerald-50 to-sky-50 p-5 ring-1 ring-inset ring-emerald-200" role="status" data-testid="dash-paid">
+          <span className="inline-flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-green-700 text-white">
+            <PartyPopper className="size-6" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-semibold text-emerald-950">Payment successful. Your test series is unlocked.</p>
+            <p className="text-sm text-emerald-900/75">Find it under My test series below. The receipt is in My orders.</p>
+          </div>
+        </div>
+      )}
 
       {isNew && (
         <div className="gloss-navy flex flex-wrap items-center gap-4 rounded-3xl p-6 text-white" data-testid="dash-get-started">
@@ -389,7 +414,42 @@ export function DashboardApp() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section icon={ShoppingBag} title="My orders" testId="dash-orders">
-          <p className="text-ink-muted">No orders yet. Your test series and book orders will appear here once payments open.</p>
+          {data.orders.length === 0 ? (
+            <p className="text-ink-muted">No orders yet. Test series you buy will appear here.</p>
+          ) : (
+            <ul className="space-y-2.5" data-testid="dash-order-list">
+              {data.orders.map((o) => (
+                <li key={o.id} className="flex items-start gap-3 rounded-xl bg-white/80 p-3 ring-1 ring-line">
+                  <span
+                    className={cn(
+                      "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-white",
+                      o.status === "paid" ? "bg-gradient-to-br from-emerald-400 to-green-700" : "bg-slate-400",
+                    )}
+                  >
+                    <Receipt className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-ink">{o.items.map((i) => i.title).join(", ")}</p>
+                    <p className="text-xs text-ink-muted">
+                      {dateText(o.paidAt ?? o.createdAt)} · Receipt {o.receipt}
+                      {o.testMode && " · Test payment"}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-display font-semibold text-ink tabular-nums">{formatInr(o.amountInr)}</p>
+                    <span
+                      className={cn(
+                        "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset",
+                        o.status === "paid" ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-100 text-slate-600 ring-slate-200",
+                      )}
+                    >
+                      {o.status === "paid" ? "Paid" : "Not completed"}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </Section>
         <Section icon={LifeBuoy} title="Need help?" testId="dash-help">
           <div className="flex flex-wrap gap-2">

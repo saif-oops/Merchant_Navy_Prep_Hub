@@ -1,4 +1,5 @@
 /** Student dashboard data shared by /api/dashboard and the /dashboard page. */
+import type { OrderSummary } from "./payment-types";
 
 export type TestState = "not-started" | "in-progress" | "submitted" | "coming-soon";
 
@@ -45,4 +46,5 @@ export interface DashboardData {
   freeTests: DashboardTest[];
   reports: DashboardReport[];
   progress: DashboardProgress[];
+  orders: OrderSummary[];
 }

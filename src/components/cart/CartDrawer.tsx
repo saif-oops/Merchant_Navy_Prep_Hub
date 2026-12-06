@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
-import { Info, Layers, ShoppingBag, Trash2, X } from "lucide-react";
+import { Info, Layers, Loader2, Lock, ShoppingBag, Trash2, X } from "lucide-react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { formatInr } from "@/lib/format";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLoginHref } from "@/components/auth/useLoginHref";
 import { useCart } from "./CartProvider";
+import { useCheckout } from "./useCheckout";
 
 /** Slide-in cart panel. Opens from the header cart button. */
 export function CartDrawer() {
@@ -18,6 +19,13 @@ export function CartDrawer() {
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const { isOpen, close } = cart;
+  const checkout = useCheckout({
+    onPaid: () => {
+      cart.clear();
+      close();
+    },
+  });
+  const busy = checkout.stage !== "idle";
   // Focus starts on the close button, stays inside the drawer, and returns to the cart button on close.
   useFocusTrap(panelRef, isOpen, closeRef);
 
@@ -112,17 +120,29 @@ export function CartDrawer() {
                 <dd className="font-display text-2xl font-semibold text-ink tabular-nums">{formatInr(cart.totalInr)}</dd>
               </dl>
               {user ? (
-                <Button size="lg" className="mt-4 w-full" disabled>
-                  Checkout opens at launch
+                <Button
+                  size="lg"
+                  className="mt-4 w-full"
+                  disabled={busy}
+                  onClick={() => checkout.pay(cart.items.map((i) => i.slug))}
+                  data-testid="cart-pay"
+                >
+                  {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Lock className="size-4" aria-hidden />}
+                  {checkout.stage === "confirming" ? "Confirming payment…" : busy ? "Opening payment…" : `Pay ${formatInr(cart.totalInr)}`}
                 </Button>
               ) : (
                 <Link href={loginHref} onClick={close} className={buttonClasses("primary", "lg", "mt-4 w-full")}>
                   Log in to check out
                 </Link>
               )}
+              {checkout.error && (
+                <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-inset ring-red-200">
+                  {checkout.error}
+                </p>
+              )}
               <p className="mt-3 flex items-start gap-1.5 text-xs text-ink-muted">
                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                Online payment is not available yet. Your cart is saved on this device.
+                Secure payment by Razorpay: UPI, cards, net banking and wallets. Your tests unlock right after payment.
               </p>
             </footer>
           </>
