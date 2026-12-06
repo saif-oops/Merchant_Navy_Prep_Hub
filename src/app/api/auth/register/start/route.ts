@@ -4,7 +4,8 @@ import { HOUR, MIN, emailFailure, giveBack, ipKey, takeLimits } from "@/lib/serv
 import { getDb } from "@/lib/server/db";
 import { issueCode } from "@/lib/server/email-code";
 import { hashPassword } from "@/lib/server/password";
-import { fail, readJson, str } from "@/lib/server/request";
+import { clientIp, fail, readJson, str } from "@/lib/server/request";
+import { turnstilePasses } from "@/lib/server/turnstile";
 
 /** Registration step 1: check the details, keep them with a code, and email the code. Nothing is saved as an account yet. */
 export async function POST(req: NextRequest) {
@@ -18,6 +19,10 @@ export async function POST(req: NextRequest) {
     validateName(name) ?? validatePhone(phone) ?? validateEmail(email) ?? validateCourse(course) ?? validatePassword(password, { phone, email });
   if (error) return fail(error, 400);
   if (name.length > 100 || email.length > 200) return fail("Registration details are too long.", 400);
+
+  if (!(await turnstilePasses(str(body.turnstileToken), clientIp(req)))) {
+    return fail("The security check did not pass. Please wait a moment and try again.", 400, "captcha");
+  }
 
   const { students } = await getDb();
   const [byPhone, byEmail] = await Promise.all([

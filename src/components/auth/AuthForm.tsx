@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/format";
 import { useAuth } from "./AuthProvider";
 import { OtpInput } from "./OtpInput";
+import { Turnstile, turnstileEnabled } from "./Turnstile";
 
 type Mode = "login" | "register" | "forgot";
 type FieldKey = "id" | "name" | "phone" | "email" | "course" | "password" | "newPassword";
@@ -196,6 +197,19 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
   const [sentTo, setSentTo] = useState("");
   const [testCode, setTestCode] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  // Security check for the two steps that send an email.
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const captchaMissing = () => {
+    if (!turnstileEnabled || captcha) return false;
+    setErrors({ form: "The security check is still running. Please wait a moment and try again." });
+    return true;
+  };
+  const takeCaptcha = () => {
+    const token = captcha;
+    setCaptchaReset((n) => n + 1);
+    return token;
+  };
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -274,16 +288,19 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
       course: validateCourse(form.course) ?? undefined,
       password: validatePassword(form.password, { phone: form.phone, email: form.email }) ?? undefined,
     };
-    if (showErrors(found, ["name", "phone", "email", "course", "password"])) return;
+    if (showErrors(found, ["name", "phone", "email", "course", "password"]) || captchaMissing()) return;
     setBusy(true);
     setErrors({});
-    const res = await authService.registerStart({
-      name: form.name,
-      phone: form.phone,
-      email: form.email,
-      course: form.course as CourseValue,
-      password: form.password,
-    });
+    const res = await authService.registerStart(
+      {
+        name: form.name,
+        phone: form.phone,
+        email: form.email,
+        course: form.course as CourseValue,
+        password: form.password,
+      },
+      takeCaptcha(),
+    );
     setBusy(false);
     if (!res.ok) return setErrors({ form: res.error });
     toCodeStep(res.value.sentTo, res.value.testCode);
@@ -303,10 +320,10 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
   /* ---------- forgot password ---------- */
   async function startReset(e?: FormEvent) {
     e?.preventDefault();
-    if (showErrors({ id: parseLoginId(form.id) ? undefined : "Enter your registered phone number or email." }, ["id"])) return;
+    if (showErrors({ id: parseLoginId(form.id) ? undefined : "Enter your registered phone number or email." }, ["id"]) || captchaMissing()) return;
     setBusy(true);
     setErrors({});
-    const res = await authService.forgotPassword(form.id);
+    const res = await authService.forgotPassword(form.id, takeCaptcha());
     setBusy(false);
     if (!res.ok) return setErrors({ form: res.error });
     toCodeStep(res.value.sentTo, res.value.testCode);
@@ -332,12 +349,14 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
   }
 
   async function resend() {
+    if (turnstileEnabled && !captcha) return setErrors({ code: "The security check is still running. Please wait a moment and try again." });
     setBusy(true);
     setErrors({});
+    const token = takeCaptcha();
     const res =
       mode === "register"
-        ? await authService.registerStart({ name: form.name, phone: form.phone, email: form.email, course: form.course as CourseValue, password: form.password })
-        : await authService.forgotPassword(form.id);
+        ? await authService.registerStart({ name: form.name, phone: form.phone, email: form.email, course: form.course as CourseValue, password: form.password }, token)
+        : await authService.forgotPassword(form.id, token);
     setBusy(false);
     if (!res.ok) return setErrors({ code: res.error });
     setTestCode(res.value.testCode);
@@ -651,6 +670,13 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
           <p className="mt-3 text-center text-xs text-ink-muted">This logs you out on every other device.</p>
           {resendLine}
         </form>
+      )}
+
+      {/* Stays mounted through both steps, so "Send a new code" has a fresh token too */}
+      {mode !== "login" && (
+        <div className="mt-3">
+          <Turnstile onToken={setCaptcha} resetKey={captchaReset} />
+        </div>
       )}
     </div>
   );

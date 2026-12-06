@@ -3,13 +3,17 @@ import { maskEmail, parseLoginId } from "@/lib/auth";
 import { HOUR, MIN, emailFailure, giveBack, ipKey, takeLimits } from "@/lib/server/auth-routes";
 import { getDb } from "@/lib/server/db";
 import { issueCode } from "@/lib/server/email-code";
-import { fail, readJson, str } from "@/lib/server/request";
+import { clientIp, fail, readJson, str } from "@/lib/server/request";
+import { turnstilePasses } from "@/lib/server/turnstile";
 
 /** Forgot password step 1: email a reset code to the account's registered email. */
 export async function POST(req: NextRequest) {
   const body = await readJson(req);
   const id = parseLoginId(str(body.id));
   if (!id) return fail("Enter your registered phone number or email.", 400);
+  if (!(await turnstilePasses(str(body.turnstileToken), clientIp(req)))) {
+    return fail("The security check did not pass. Please wait a moment and try again.", 400, "captcha");
+  }
 
   const ipLimit = await takeLimits([
     { key: ipKey("forgot-ip", req), limit: 10, windowMs: HOUR, message: "Too many requests from your network. Please try again in an hour." },

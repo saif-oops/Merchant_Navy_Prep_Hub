@@ -163,8 +163,8 @@ export interface RegisterDetails {
 
 export const authService = {
   /** Registration step 1: check the details and email a 6-digit code. */
-  registerStart(d: RegisterDetails): Promise<Result<CodeSent>> {
-    return call("/api/auth/register/start", { ...d, phone: normalisePhone(d.phone), email: d.email.trim().toLowerCase() });
+  registerStart(d: RegisterDetails, turnstileToken: string | null): Promise<Result<CodeSent>> {
+    return call("/api/auth/register/start", { ...d, phone: normalisePhone(d.phone), email: d.email.trim().toLowerCase(), turnstileToken });
   },
 
   /** Registration step 2: the code creates the account and starts a session. */
@@ -178,8 +178,8 @@ export const authService = {
   },
 
   /** Forgot password step 1: email a reset code to the account's email. */
-  forgotPassword(id: string): Promise<Result<CodeSent>> {
-    return call("/api/auth/password/forgot", { id: id.trim() });
+  forgotPassword(id: string, turnstileToken: string | null): Promise<Result<CodeSent>> {
+    return call("/api/auth/password/forgot", { id: id.trim(), turnstileToken });
   },
 
   /** Forgot password step 2: the code and a new password; logs out other devices and starts a session. */

@@ -3,17 +3,19 @@ import type { NextConfig } from "next";
 const dev = process.env.NODE_ENV === "development";
 
 /**
- * Everything the site loads comes from its own address. KaTeX and the page styles need inline styles;
+ * Everything the site loads comes from its own address, except Cloudflare Turnstile. KaTeX and the page styles need inline styles;
  * Next.js writes inline scripts, and pages are prerendered (Cache Components), so script nonces are not used.
  * `next dev` also needs eval for fast refresh.
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://challenges.cloudflare.com",
+  // Cloudflare Turnstile (security check on Register and Forgot password) runs in a frame.
+  "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
