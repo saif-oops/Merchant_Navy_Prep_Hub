@@ -24,8 +24,9 @@ function SidePill({ product, far, dark }: { product: ProductView; far?: boolean;
 }
 
 const cardSizes: CarouselSizes = {
-  center: { w: 440, h: 500 },
-  near: { w: 116, h: 360 },
+  // Tall enough for the cover image (16:9) above the price, highlights and button.
+  center: { w: 460, h: 565 },
+  near: { w: 116, h: 390 },
   far: { w: 84, h: 230 },
   gap: 20,
   bridge: 46,

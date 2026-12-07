@@ -84,8 +84,53 @@ function Stat({ icon, value, label, onBrand }: { icon: React.ReactNode; value: s
 }
 
 /** `bare` drops the card's own glass, for use on a carousel's glass slot. */
+/** Middle card of the series carousel with its cover image: image on top, the facts compact below. */
+function SeriesCoverCard({ product, banner }: { product: ProductView; banner: NonNullable<ProductView["banner"]> }) {
+  return (
+    <article className="group relative flex h-full flex-col">
+      <div className="overflow-hidden rounded-t-[32px]">
+        <Image
+          src={banner.src}
+          alt={banner.alt}
+          width={1280}
+          height={720}
+          sizes="480px"
+          className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      </div>
+      <div className="flex flex-1 flex-col justify-between px-6 pt-4 pb-5">
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-display text-lg leading-snug font-semibold text-ink">
+              <Link href={`/test-series/${product.slug}`} className="after:absolute after:inset-0">
+                {product.title}
+              </Link>
+            </h3>
+            <Pill tone="brand" className="mt-0.5 shrink-0">
+              {product.testsCount} mock tests
+            </Pill>
+          </div>
+          <p className="mt-2 flex items-baseline gap-2">
+            <span className="font-display text-3xl font-semibold text-ink">{formatInr(product.priceInr)}</span>
+            <span className="text-xs text-ink-muted">{formatInr(product.pricePerTestInr)} per test</span>
+          </p>
+          <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm text-ink-muted">
+            {product.highlights.map((h) => (
+              <li key={h} className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+                <span>{h}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <AddToCartButton slug={product.slug} size="md" className="relative z-10 mt-4" />
+      </div>
+    </article>
+  );
+}
+
 export function SeriesCard({ product, bare }: { product: ProductView; bare?: boolean }) {
-  // The cover image carries the company name and logo; the narrow carousel slots keep the logo plate.
+  if (bare && product.banner) return <SeriesCoverCard product={product} banner={product.banner} />;
   const banner = bare ? null : product.banner;
   return (
     <article className={bare ? "group relative flex h-full flex-col justify-between p-7" : card}>
