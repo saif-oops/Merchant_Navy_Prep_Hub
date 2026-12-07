@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
@@ -55,7 +56,7 @@ export default async function ProductPage({ params }: PageProps<"/test-series/[s
   return (
     <>
       <PageHero title={product.title} intro={`${product.testsCount} mock tests`}>
-        {product.logos.length > 0 && (
+        {product.logos.length > 0 && !product.banner && (
           <ul className="mt-6 flex flex-wrap gap-2" aria-label="Exams covered">
             {product.logos.map((l) => (
               <li key={l.src}>
@@ -69,6 +70,17 @@ export default async function ProductPage({ params }: PageProps<"/test-series/[s
 
       <Container className="grid gap-10 py-16 lg:grid-cols-[1fr_380px]">
         <div className="space-y-10">
+          {product.banner && (
+            <Image
+              src={product.banner.src}
+              alt={product.banner.alt}
+              width={1280}
+              height={720}
+              priority
+              sizes="(min-width: 1024px) 780px, 100vw"
+              className="aspect-video w-full rounded-3xl object-cover shadow-[0_30px_60px_-30px_rgb(2_30_78/0.5)] ring-1 ring-line"
+            />
+          )}
           <div className="lg:hidden">{priceBox}</div>
 
           <section aria-labelledby="included-title">

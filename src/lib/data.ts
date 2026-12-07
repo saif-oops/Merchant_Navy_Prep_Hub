@@ -31,6 +31,14 @@ function logoFor(examSlug: string | null): { src: string; alt: string } | null {
   return { src: exam.logo, alt: `${owner} logo` };
 }
 
+/** Exams that have a series cover image in /public/images/series/<exam>.webp. */
+const SERIES_BANNERS = new Set(["imu-cet", "anglo-eastern", "synergy", "great-eastern", "msc", "fleet", "torm"]);
+
+function bannerFor(product: Product): { src: string; alt: string } | null {
+  if (product.kind !== "test-series" || !product.examSlug || !SERIES_BANNERS.has(product.examSlug)) return null;
+  return { src: `/images/series/${product.examSlug}.webp`, alt: `${product.title}: ${product.testsCount} full mock tests with solutions` };
+}
+
 function toView(product: Product, all: Product[]): ProductView {
   let separateTotalInr: number | null = null;
   if (product.kind === "bundle") {
@@ -44,6 +52,7 @@ function toView(product: Product, all: Product[]): ProductView {
     logos: leafSlugs(product, all)
       .map((slug) => logoFor(all.find((p) => p.slug === slug)?.examSlug ?? null))
       .filter((l): l is { src: string; alt: string } => l !== null),
+    banner: bannerFor(product),
   };
 }
 

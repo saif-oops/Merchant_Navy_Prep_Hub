@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CalendarCheck, CheckCircle2, Clock, FileQuestion, Layers, ListChecks } from "lucide-react";
 import { StartTestButton } from "@/components/auth/StartTestButton";
@@ -84,12 +85,27 @@ function Stat({ icon, value, label, onBrand }: { icon: React.ReactNode; value: s
 
 /** `bare` drops the card's own glass, for use on a carousel's glass slot. */
 export function SeriesCard({ product, bare }: { product: ProductView; bare?: boolean }) {
+  // The cover image carries the company name and logo; the narrow carousel slots keep the logo plate.
+  const banner = bare ? null : product.banner;
   return (
     <article className={bare ? "group relative flex h-full flex-col justify-between p-7" : card}>
-      <CornerArrow />
+      {!banner && <CornerArrow />}
       <div>
-        {product.logos[0] && <LogoPlate src={product.logos[0].src} alt={product.logos[0].alt} size="md" />}
-        <div className="mt-4">
+        {banner ? (
+          <div className="-mx-6 -mt-6 mb-5 overflow-hidden rounded-t-3xl">
+            <Image
+              src={banner.src}
+              alt={banner.alt}
+              width={1280}
+              height={720}
+              sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+              className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          </div>
+        ) : (
+          product.logos[0] && <LogoPlate src={product.logos[0].src} alt={product.logos[0].alt} size="md" />
+        )}
+        <div className={banner ? "" : "mt-4"}>
           <Pill tone="outline">{product.testsCount} mock tests</Pill>
         </div>
         <h3 className="mt-3 pr-10 font-display text-lg leading-snug font-semibold text-ink">

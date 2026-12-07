@@ -103,6 +103,8 @@ export interface ProductView extends Product {
   pricePerTestInr: number;
   /** Logos of the exams covered (one for a single series, several for a bundle). */
   logos: { src: string; alt: string }[];
+  /** 16:9 cover image (1280×720) for a single series, if one has been made. */
+  banner: { src: string; alt: string } | null;
 }
 
 export type UpdateCategory = "IMU-CET" | "Sponsorship" | "Admissions" | "News";
