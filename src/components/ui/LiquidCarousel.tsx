@@ -362,9 +362,10 @@ export function LiquidCarousel({
               >
                 {item.full}
               </div>
-              {/* Small content for the side slots */}
+              {/* Small content for the side slots. Never takes clicks: it lies over the middle card (only faded
+                  out there), and side slots are opened by the buttons below. */}
               <div
-                className="absolute inset-0 flex items-center justify-center"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center"
                 style={{
                   opacity: isMiddle || !s.visible || s.w < 56 ? 0 : 1,
                   transition: reducedMotion ? "none" : `opacity ${isMiddle ? "200ms" : "380ms 320ms"} ease`,
