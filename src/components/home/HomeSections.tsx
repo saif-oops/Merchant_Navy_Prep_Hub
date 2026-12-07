@@ -334,7 +334,11 @@ export function Routes({ courses }: { courses: Course[] }) {
 /* Packages                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Glossy navy panel with the package cards and the single series. */
+/**
+ * Glossy navy panel with the package cards and the single series. On large, tall screens the package
+ * cards stack while scrolling: the next card slides up over the one before. Phones and short screens
+ * (including phones held sideways) scroll them normally.
+ */
 export function Packages({ bundles, singles }: { bundles: ProductView[]; singles: ProductView[] }) {
   return (
     <section aria-labelledby="packages-title" className="px-2 pt-14 sm:pt-20 sm:px-4">
@@ -352,7 +356,13 @@ export function Packages({ bundles, singles }: { bundles: ProductView[]; singles
           />
           <div className="space-y-6">
             {bundles.map((bundle, i) => (
-              <BundleCard key={bundle.slug} product={bundle} tone={i === 0 ? "brand" : "white"} />
+              <div
+                key={bundle.slug}
+                className="[@media(min-width:1024px)_and_(min-height:720px)]:sticky"
+                style={{ top: `calc(7.5rem + ${i * 1.5}rem)` }}
+              >
+                <BundleCard product={bundle} tone={i === 0 ? "brand" : "white"} />
+              </div>
             ))}
           </div>
 
