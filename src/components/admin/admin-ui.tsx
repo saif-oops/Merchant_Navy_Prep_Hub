@@ -1,7 +1,6 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { panel } from "@/components/ui/primitives";
 import { cn } from "@/lib/format";
 
 /** "8 Dec 2026, 5:42 pm" in India time. */
@@ -16,10 +15,10 @@ export function indiaDate(iso: string): string {
 export const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const TONES = {
-  blue: "from-sky-50 to-blue-100/70 ring-blue-200",
-  green: "from-emerald-50 to-green-100/70 ring-emerald-200",
-  violet: "from-violet-50 to-purple-100/70 ring-violet-200",
-  amber: "from-amber-50 to-orange-100/70 ring-amber-200",
+  blue: "from-sky-100/50 to-blue-100/20",
+  green: "from-emerald-100/50 to-green-100/20",
+  violet: "from-violet-100/50 to-purple-100/20",
+  amber: "from-amber-100/50 to-orange-100/20",
 } as const;
 const ICON_TONES = {
   blue: "from-sky-500 to-blue-700",
@@ -42,8 +41,8 @@ export function StatCard({
   tone?: keyof typeof TONES;
 }) {
   return (
-    <div className={cn("flex items-center gap-3 rounded-2xl bg-gradient-to-br p-4 ring-1 ring-inset", TONES[tone])}>
-      <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm", ICON_TONES[tone])}>
+    <div className={cn(glass, "flex items-center gap-3 rounded-[24px] bg-gradient-to-br p-4", TONES[tone])}>
+      <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br text-white shadow-[inset_0_1.5px_0_rgb(255_255_255/.7),inset_0_-3px_8px_rgb(0_0_0/.18),0_10px_22px_-10px_rgb(2_30_78/.5)]", ICON_TONES[tone])}>
         <Icon className="size-5" aria-hidden />
       </span>
       <div className="min-w-0">
@@ -66,9 +65,11 @@ export function Notice({ tone, children }: { tone: "ok" | "error"; children: Rea
   );
 }
 
-export const tableWrap = cn(panel, "overflow-x-auto");
+/** Clear "liquid glass" panel (globals.css). Add your own radius and padding. */
+export const glass = "lg-glass";
+export const tableWrap = cn(glass, "overflow-x-auto rounded-[26px]");
 export const th = "px-4 py-3 font-medium";
 export const td = "px-4 py-3 align-top";
-export const field = "rounded-full border border-line-strong bg-white px-3 py-2 text-sm text-ink";
-export const box = "w-full rounded-2xl border border-line-strong bg-white px-3 py-2 text-sm text-ink";
+export const field = "rounded-full border border-white/80 bg-white/60 px-3 py-2 text-sm text-ink shadow-[inset_0_1px_3px_rgb(2_30_78/.1)]";
+export const box = "w-full rounded-2xl border border-white/80 bg-white/70 px-3 py-2 text-sm text-ink shadow-[inset_0_1px_3px_rgb(2_30_78/.1)]";
 export const chip = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";

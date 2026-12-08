@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Copy, Download, Eye, FileSpreadsheet, Globe, KeyRound, Lock, RefreshCw, Search, ShieldAlert, Upload, X } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { panel } from "@/components/ui/primitives";
+import { glass } from "./admin-ui";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { MediaImage, RichText } from "@/components/test/RichText";
 import type { AdminImportResponse, AdminQuestion, AdminTestRow } from "@/lib/admin-types";
@@ -144,7 +144,7 @@ export function TestsPanel() {
         </label>
       </div>
 
-      <div className={`${panel} overflow-x-auto`}>
+      <div className={cn(glass, "overflow-x-auto rounded-[26px]")}>
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="text-ink-muted">
             <tr className="border-b border-line">
@@ -280,7 +280,7 @@ export function PasswordReset() {
   };
 
   return (
-    <section className={cn(panel, "p-6")} aria-labelledby="pw-reset-title">
+    <section className={cn(glass, "rounded-[28px] p-6")} aria-labelledby="pw-reset-title">
       <h2 id="pw-reset-title" className="flex items-center gap-2 font-display text-xl font-semibold text-ink">
         <KeyRound className="size-5 text-brand" aria-hidden /> Student password reset
       </h2>

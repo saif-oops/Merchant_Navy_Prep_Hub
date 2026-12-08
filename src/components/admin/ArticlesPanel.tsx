@@ -3,11 +3,10 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { panel } from "@/components/ui/primitives";
 import { UPDATE_CATEGORIES, type AdminArticle, type ArticleKind } from "@/lib/admin-panel-types";
 import { cn } from "@/lib/format";
 import { api, Modal } from "./AdminApp";
-import { box, chip, field, indiaDateTime, Notice } from "./admin-ui";
+import { box, chip, field, glass, indiaDateTime, Notice } from "./admin-ui";
 
 const KIND_LABEL: Record<ArticleKind, { one: string; many: string; page: string }> = {
   update: { one: "update", many: "Admission updates", page: "/updates" },
@@ -96,7 +95,7 @@ export function ArticlesPanel() {
 
       <ul className="space-y-3">
         {shown.map((a) => (
-          <li key={a.id} className={cn(panel, "flex flex-wrap items-start justify-between gap-4 p-4")}>
+          <li key={a.id} className={cn(glass, "flex flex-wrap items-start justify-between gap-4 rounded-[24px] p-4")}>
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
                 {a.title}
@@ -128,7 +127,7 @@ export function ArticlesPanel() {
             </div>
           </li>
         ))}
-        {list && !shown.length && <li className={cn(panel, "p-8 text-center text-ink-muted")}>No {label.one}s written yet.</li>}
+        {list && !shown.length && <li className={cn(glass, "rounded-[24px] p-8 text-center text-ink-muted")}>No {label.one}s written yet.</li>}
       </ul>
 
       {editing && (

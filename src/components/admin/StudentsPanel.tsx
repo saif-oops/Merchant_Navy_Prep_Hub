@@ -4,16 +4,15 @@ import { useEffect, useState } from "react";
 import { BadgeCheck, ChevronLeft, ChevronRight, Download, Gift, Search } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { Button } from "@/components/ui/Button";
-import { panel } from "@/components/ui/primitives";
 import type { AdminStudentsPage } from "@/lib/admin-panel-types";
 import { cn } from "@/lib/format";
 import { api, PasswordReset } from "./AdminApp";
-import { chip, field, indiaDate, indiaDateTime, Notice, tableWrap, td, th } from "./admin-ui";
+import { chip, field, glass, indiaDate, indiaDateTime, Notice, tableWrap, td, th } from "./admin-ui";
 
 /** Students tab: everyone who registered (the leads), a CSV download, and giving or removing a test series. */
-export function StudentsPanel() {
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
+export function StudentsPanel({ initialQuery = "" }: { initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery);
+  const [search, setSearch] = useState(initialQuery);
   const [filter, setFilter] = useState<"all" | "buyers">("all");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<AdminStudentsPage | null>(null);
@@ -195,7 +194,7 @@ function AccessForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <section className={cn(panel, "p-6")} aria-labelledby="access-title">
+    <section className={cn(glass, "rounded-[28px] p-6")} aria-labelledby="access-title">
       <h2 id="access-title" className="flex items-center gap-2 font-display text-xl font-semibold text-ink">
         <Gift className="size-5 text-brand" aria-hidden /> Give or remove a test series
       </h2>

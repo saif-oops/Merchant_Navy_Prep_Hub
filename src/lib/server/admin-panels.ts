@@ -2,9 +2,12 @@ import "server-only";
 import { ObjectId } from "mongodb";
 import { courseLabel, normalisePhone, validatePhone } from "@/lib/auth";
 import type {
+  AdminAttention,
   AdminOrderRow,
   AdminOrdersData,
   AdminOverview,
+  AdminRange,
+  AdminRevenue,
   AdminQuestionStat,
   AdminResultRow,
   AdminStudentRow,
@@ -32,7 +35,10 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /* ---------------------------------- Overview ---------------------------------- */
 
-async function revenueSummary(): Promise<AdminOverview["revenue"]> {
+const DAY = 24 * 60 * 60 * 1000;
+const TZ = "Asia/Kolkata";
+
+async function revenueSummary(): Promise<AdminRevenue> {
   const { orders } = await getDb();
   const { today, month } = indiaStarts();
   const real = { status: "paid" as const, testMode: false };
@@ -48,28 +54,190 @@ async function revenueSummary(): Promise<AdminOverview["revenue"]> {
   return { todayInr, monthInr, totalInr, paidOrders, testOrders };
 }
 
-export async function adminOverview(): Promise<AdminOverview> {
-  const { students, attempts, tests } = await getDb();
-  const { today, week } = indiaStarts();
-  const [total, newToday, newWeek, submitted, submittedToday, inProgress, live, allTests, revenue, latest] = await Promise.all([
-    students.countDocuments({}),
+/** The chosen period and the one just before it, as [from, to) in UTC. "all" has no period before. */
+function rangeWindows(range: AdminRange, now = new Date()) {
+  const { today, week, month } = indiaStarts(now);
+  if (range === "today") return { from: today, to: now, prevFrom: new Date(today.getTime() - DAY), prevTo: today };
+  if (range === "week") return { from: week, to: now, prevFrom: new Date(week.getTime() - 7 * DAY), prevTo: week };
+  if (range === "month") {
+    const ist = new Date(month.getTime() + IST_MS);
+    const prevFrom = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 1, 1) - IST_MS);
+    // The same number of days into last month, so a month just begun is compared fairly.
+    const prevTo = new Date(Math.min(month.getTime(), prevFrom.getTime() + (now.getTime() - month.getTime())));
+    return { from: month, to: now, prevFrom, prevTo };
+  }
+  return { from: new Date(0), to: now, prevFrom: null, prevTo: null };
+}
+
+/** "YYYY-MM-DD" (India time) of each of the last 7 days, oldest first. */
+function last7Days(now = new Date()): string[] {
+  const { today } = indiaStarts(now);
+  return Array.from({ length: 7 }, (_, i) => new Date(today.getTime() - (6 - i) * DAY + IST_MS).toISOString().slice(0, 10));
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export async function adminOverview(range: AdminRange): Promise<AdminOverview> {
+  const { students, attempts, tests, orders } = await getDb();
+  const now = new Date();
+  const w = rangeWindows(range, now);
+  const { today } = indiaStarts(now);
+  const days = last7Days(now);
+  const sparkFrom = new Date(today.getTime() - 6 * DAY);
+  const realPaid = { status: "paid" as const, testMode: false };
+  const between = (from: Date, to: Date) => ({ $gte: from, $lt: to });
+
+  const ist = new Date(now.getTime() + IST_MS);
+  const monthsFrom = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 5, 1) - IST_MS);
+
+  const earningsIn = async (from: Date, to: Date) =>
+    ((await orders.aggregate<{ t: number }>([{ $match: { ...realPaid, paidAt: between(from, to) } }, { $group: { _id: null, t: { $sum: "$amountPaise" } } }]).next())?.t ?? 0) / 100;
+  const buyersIn = async (from: Date, to: Date) => (await orders.distinct("studentId", { ...realPaid, paidAt: between(from, to) })).length;
+  const perDay = async <T>(coll: "orders" | "students" | "attempts", match: object, dateField: string, value: unknown) => {
+    const c = { orders, students, attempts }[coll] as unknown as { aggregate: (p: object[]) => { toArray: () => Promise<T[]> } };
+    return c
+      .aggregate([
+        { $match: { ...match, [dateField]: { $gte: sparkFrom } } },
+        { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: `$${dateField}`, timezone: TZ } }, v: { $sum: value } } },
+      ])
+      .toArray() as Promise<T[]>;
+  };
+  const spread = (rows: { _id: string; v: number }[], div = 1) => {
+    const m = new Map(rows.map((r) => [r._id, r.v / div]));
+    return days.map((d) => m.get(d) ?? 0);
+  };
+
+  const [
+    earnings, earningsPrev, newStudents, newStudentsPrev, taken, takenPrev, buyers, buyersPrev,
+    paidOrders, studentsToday, inProgress, sparkEarn, sparkStudents, sparkTests, sparkBuyers,
+    monthEarn, monthStudents, series, latest, live, allTests, readyTests, emptyPaid, unpaidToday,
+  ] = await Promise.all([
+    earningsIn(w.from, w.to),
+    w.prevFrom ? earningsIn(w.prevFrom, w.prevTo!) : null,
+    students.countDocuments({ createdAt: between(w.from, w.to) }),
+    w.prevFrom ? students.countDocuments({ createdAt: between(w.prevFrom, w.prevTo!) }) : null,
+    attempts.countDocuments({ status: "submitted", submittedAt: between(w.from, w.to) }),
+    w.prevFrom ? attempts.countDocuments({ status: "submitted", submittedAt: between(w.prevFrom, w.prevTo!) }) : null,
+    buyersIn(w.from, w.to),
+    w.prevFrom ? buyersIn(w.prevFrom, w.prevTo!) : null,
+    orders.countDocuments({ ...realPaid, paidAt: between(w.from, w.to) }),
     students.countDocuments({ createdAt: { $gte: today } }),
-    students.countDocuments({ createdAt: { $gte: week } }),
-    attempts.countDocuments({ status: "submitted" }),
-    attempts.countDocuments({ status: "submitted", submittedAt: { $gte: today } }),
     attempts.countDocuments({ status: "in-progress" }),
+    perDay<{ _id: string; v: number }>("orders", realPaid, "paidAt", "$amountPaise"),
+    perDay<{ _id: string; v: number }>("students", {}, "createdAt", 1),
+    perDay<{ _id: string; v: number }>("attempts", { status: "submitted" }, "submittedAt", 1),
+    orders
+      .aggregate<{ _id: string; v: number }>([
+        { $match: { ...realPaid, paidAt: { $gte: sparkFrom } } },
+        { $group: { _id: { d: { $dateToString: { format: "%Y-%m-%d", date: "$paidAt", timezone: TZ } }, s: "$studentId" } } },
+        { $group: { _id: "$_id.d", v: { $sum: 1 } } },
+      ])
+      .toArray(),
+    orders
+      .aggregate<{ _id: string; v: number }>([
+        { $match: { ...realPaid, paidAt: { $gte: monthsFrom } } },
+        { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$paidAt", timezone: TZ } }, v: { $sum: "$amountPaise" } } },
+      ])
+      .toArray(),
+    students
+      .aggregate<{ _id: string; v: number }>([
+        { $match: { createdAt: { $gte: monthsFrom } } },
+        { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$createdAt", timezone: TZ } }, v: { $sum: 1 } } },
+      ])
+      .toArray(),
+    orders
+      .aggregate<{ _id: string; title: string; v: number }>([
+        { $match: { ...realPaid, paidAt: between(w.from, w.to) } },
+        { $unwind: "$items" },
+        { $group: { _id: "$items.slug", title: { $first: "$items.title" }, v: { $sum: "$items.priceInr" } } },
+        { $sort: { v: -1 } },
+      ])
+      .toArray(),
+    students.find({}, { projection: { name: 1, phone: 1, course: 1, purchases: 1, createdAt: 1 } }).sort({ createdAt: -1 }).limit(5).toArray(),
     tests.countDocuments({ status: "live", isDemo: { $ne: true } }),
     tests.countDocuments({ isDemo: { $ne: true } }),
-    revenueSummary(),
-    students.find({}, { projection: { name: 1, phone: 1, course: 1, createdAt: 1 } }).sort({ createdAt: -1 }).limit(6).toArray(),
+    tests.countDocuments({ status: "ready", isDemo: { $ne: true } }),
+    tests.countDocuments({ status: "draft", access: "paid", isDemo: { $ne: true } }),
+    orders.countDocuments({ status: "created", createdAt: { $gte: today } }),
   ]);
+
+  const catalogue = await getCartCatalogue();
+  const titleOf = (slug: string) => catalogue.find((p) => p.slug === slug)?.title ?? slug;
+
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - 5 + i, 1));
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    return {
+      key,
+      label: MONTHS[d.getUTCMonth()],
+      earningsInr: (monthEarn.find((m) => m._id === key)?.v ?? 0) / 100,
+      students: monthStudents.find((m) => m._id === key)?.v ?? 0,
+    };
+  });
+
+  const top = series.slice(0, 4).map((s) => ({ slug: s._id, title: titleOf(s._id), amountInr: s.v }));
+  const rest = series.slice(4).reduce((t, s) => t + s.v, 0);
+  const bySeries = rest > 0 ? [...top, { slug: "others", title: "Others", amountInr: rest }] : top;
+
+  const attention: AdminAttention[] = [];
+  for (const q of await suspectQuestions()) {
+    attention.push({ tone: "red", badge: "!", title: `Check Q${q.qNo} of ${q.code}.`, text: `Only ${q.percent}% of ${q.attempted} students got it right: the answer key may be wrong.`, tab: "results" });
+  }
+  if (readyTests) attention.push({ tone: "blue", badge: String(readyTests), title: `${readyTests} test${readyTests === 1 ? " is" : "s are"} ready to publish.`, text: "All questions are uploaded. Preview and publish them on the Tests tab.", tab: "tests" });
+  if (emptyPaid) attention.push({ tone: "amber", badge: String(emptyPaid), title: `${emptyPaid} paid test${emptyPaid === 1 ? " has" : "s have"} no questions yet.`, text: 'Students who bought the series see these as "coming soon".', tab: "tests" });
+  if (unpaidToday) attention.push({ tone: "blue", badge: String(unpaidToday), title: `${unpaidToday} payment${unpaidToday === 1 ? " was" : "s were"} not completed today.`, text: "These students reached the payment window but did not pay. They may need a call.", tab: "orders" });
+
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
   return {
-    students: { total, today: newToday, week: newWeek },
-    attempts: { total: submitted, today: submittedToday, inProgress },
+    range,
+    kpis: {
+      earnings: { value: earnings, previous: earningsPrev, spark: spread(sparkEarn, 100), sub: `${paidOrders} paid order${paidOrders === 1 ? "" : "s"}` },
+      students: { value: newStudents, previous: newStudentsPrev, spark: spread(sparkStudents), sub: `${studentsToday} today` },
+      tests: { value: taken, previous: takenPrev, spark: spread(sparkTests), sub: `${inProgress} in progress now` },
+      buyers: { value: buyers, previous: buyersPrev, spark: spread(sparkBuyers), sub: newStudents ? `${pct(buyers, newStudents)}% of new students` : "No new students in this period" },
+    },
+    months,
+    bySeries,
+    latestStudents: latest.map((s) => ({
+      name: s.name,
+      phone: s.phone,
+      course: courseLabel(s.course),
+      bought: s.purchases.map((p) => titleOf(p).replace(" Mock Test Series", "")),
+      createdAt: s.createdAt.toISOString(),
+    })),
+    attention,
     tests: { live, total: allTests },
-    revenue,
-    latestStudents: latest.map((s) => ({ name: s.name, phone: s.phone, course: courseLabel(s.course), createdAt: s.createdAt.toISOString() })),
   };
+}
+
+/** Questions of live tests that fewer than 25% get right, after at least 5 attempts (worst first, at most 3). */
+async function suspectQuestions(): Promise<{ code: string; qNo: number; percent: number; attempted: number }[]> {
+  const { attempts, tests } = await getDb();
+  const live = (await tests.find({ status: "live", isDemo: { $ne: true } }, { projection: { code: 1 } }).toArray()).map((t) => t.code);
+  if (!live.length) return [];
+  const list = await attempts
+    .find({ testCode: { $in: live }, status: "submitted" }, { projection: { testCode: 1, answers: 1, "questionSnapshot.qNo": 1, "questionSnapshot.correctOption": 1 } })
+    .sort({ submittedAt: -1 })
+    .limit(3000)
+    .toArray();
+  const stats = new Map<string, { code: string; qNo: number; attempted: number; correct: number }>();
+  for (const a of list) {
+    const picked = new Map(a.answers.map((x) => [x.qNo, x.selected]));
+    for (const q of a.questionSnapshot) {
+      const sel = picked.get(q.qNo);
+      if (!sel) continue;
+      const key = `${a.testCode}#${q.qNo}`;
+      const s = stats.get(key) ?? { code: a.testCode, qNo: q.qNo, attempted: 0, correct: 0 };
+      s.attempted++;
+      if (sel === q.correctOption) s.correct++;
+      stats.set(key, s);
+    }
+  }
+  return [...stats.values()]
+    .filter((s) => s.attempted >= 5 && s.correct / s.attempted < 0.25)
+    .map((s) => ({ code: s.code, qNo: s.qNo, attempted: s.attempted, percent: Math.round((s.correct / s.attempted) * 100) }))
+    .sort((a, b) => a.percent - b.percent)
+    .slice(0, 3);
 }
 
 /* ---------------------------------- Students ---------------------------------- */

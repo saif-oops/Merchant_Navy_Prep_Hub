@@ -1,12 +1,43 @@
 /** Data shown on the /admin tabs other than Tests. Shared by the API routes and the admin screens. */
 
+/** Earnings from real payments only (live Razorpay and series given with an amount); test-mode payments apart. */
+export interface AdminRevenue {
+  todayInr: number;
+  monthInr: number;
+  totalInr: number;
+  paidOrders: number;
+  testOrders: number;
+}
+
+export type AdminRange = "today" | "week" | "month" | "all";
+
+export interface AdminKpi {
+  value: number;
+  /** Same measure for the period before (null for "all time"). */
+  previous: number | null;
+  /** One value per day for the last 7 days, oldest first. */
+  spark: number[];
+  sub: string;
+}
+
+export interface AdminAttention {
+  tone: "red" | "amber" | "blue";
+  badge: string;
+  title: string;
+  text: string;
+  tab: "tests" | "results" | "orders" | "students";
+}
+
 export interface AdminOverview {
-  students: { total: number; today: number; week: number };
-  attempts: { total: number; today: number; inProgress: number };
+  range: AdminRange;
+  kpis: { earnings: AdminKpi; students: AdminKpi; tests: AdminKpi; buyers: AdminKpi };
+  /** Last 6 calendar months (India time), oldest first. */
+  months: { key: string; label: string; earningsInr: number; students: number }[];
+  /** Earnings in the chosen period by product, largest first. */
+  bySeries: { slug: string; title: string; amountInr: number }[];
+  latestStudents: { name: string; phone: string; course: string; bought: string[]; createdAt: string }[];
+  attention: AdminAttention[];
   tests: { live: number; total: number };
-  /** Real payments only (live keys or manual); test-mode payments are counted apart. */
-  revenue: { todayInr: number; monthInr: number; totalInr: number; paidOrders: number; testOrders: number };
-  latestStudents: { name: string; phone: string; course: string; createdAt: string }[];
 }
 
 export interface AdminStudentRow {
@@ -47,7 +78,7 @@ export interface AdminOrderRow {
 
 export interface AdminOrdersData {
   rows: AdminOrderRow[];
-  revenue: AdminOverview["revenue"];
+  revenue: AdminRevenue;
 }
 
 export interface AdminResultRow {
