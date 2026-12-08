@@ -172,7 +172,13 @@ export interface Collections {
   articles: Collection<ArticleDoc>;
 }
 
-const g = globalThis as unknown as { __mnphDb?: Promise<Collections> };
+const g = globalThis as unknown as { __mnphDb?: Promise<Collections>; __mnphDbShape?: string };
+
+/**
+ * Names of the collections this code expects. The dev server keeps the connection across code reloads, so when a
+ * collection is added (as "articles" was) an old cached connection without it is replaced instead of failing.
+ */
+const SHAPE = "students,otpRequests,emailCodes,rateLimits,sessions,sheetQueue,exams,tests,questions,attempts,media,orders,articles";
 
 async function connect(): Promise<Collections> {
   const url = process.env.MONGO_URL;
@@ -232,7 +238,8 @@ async function connect(): Promise<Collections> {
 
 /** Shared, lazily-connected collections (one client per server process). */
 export function getDb(): Promise<Collections> {
-  if (!g.__mnphDb) {
+  if (!g.__mnphDb || g.__mnphDbShape !== SHAPE) {
+    g.__mnphDbShape = SHAPE;
     g.__mnphDb = connect().catch((err) => {
       g.__mnphDb = undefined;
       throw err;
