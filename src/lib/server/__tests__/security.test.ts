@@ -38,4 +38,12 @@ describe("isAdminStudent", () => {
     vi.stubEnv("NODE_ENV", "production");
     expect(isAdminStudent(student("9235109357", "admin"))).toBe(false);
   });
+
+  it("in next dev follows ADMIN_PHONES even for a login saved as student", () => {
+    vi.stubEnv("OTP_PROVIDER", "console");
+    vi.stubEnv("ADMIN_PHONES", "9235109357");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(isAdminStudent(student("9235109357", "student"))).toBe(true);
+    expect(isAdminStudent(student("9000000101", "admin"))).toBe(false);
+  });
 });

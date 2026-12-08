@@ -16,8 +16,11 @@ import type { AttemptDoc, QuestionDoc, TestDoc } from "./test-models";
  * Never admin while the shared test code can log anyone in (except on a developer's own computer).
  */
 export function isAdminStudent(student: StudentDoc | null): boolean {
-  if (!student || student.role !== "admin" || !isAdminPhone(student.phone)) return false;
-  return adminAllowedHere();
+  if (!student || !isAdminPhone(student.phone)) return false;
+  // On a developer's own computer (next dev) an admin number is admin even if its login was made in another mode;
+  // everywhere else the role saved at login must also say admin.
+  if (process.env.NODE_ENV === "development") return true;
+  return student.role === "admin" && adminAllowedHere();
 }
 
 /** The signed-in admin, or null. Admin routes answer 404 to everyone else so they are not discoverable. */
