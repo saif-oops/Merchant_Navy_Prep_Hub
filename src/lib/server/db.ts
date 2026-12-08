@@ -113,8 +113,36 @@ export interface OrderDoc {
   paymentId: string | null;
   /** Made with rzp_test_ keys: no real money. */
   testMode: boolean;
+  /** "manual": given from /admin (offline payment or free access). Missing means Razorpay. */
+  source?: "razorpay" | "manual";
+  /** Admin's note for a manual order. */
+  note?: string;
   createdAt: Date;
   paidAt: Date | null;
+}
+
+/** An admission update or blog article written in /admin. */
+export interface ArticleDoc {
+  _id?: ObjectId;
+  kind: "update" | "post";
+  slug: string;
+  title: string;
+  /** Update: summary. Post: excerpt. */
+  summary: string;
+  /** Paragraphs. */
+  body: string[];
+  published: boolean;
+  /** Updates only. */
+  category: "IMU-CET" | "Sponsorship" | "Admissions" | "News" | null;
+  sourceUrl: string | null;
+  sourceLabel: string | null;
+  verifiedOn: string | null;
+  validUntil: string | null;
+  /** Posts only. */
+  author: string | null;
+  publishedOn: string | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 /** A question or solution image uploaded from the admin panel. */
@@ -141,6 +169,7 @@ export interface Collections {
   attempts: Collection<AttemptDoc>;
   media: Collection<MediaDoc>;
   orders: Collection<OrderDoc>;
+  articles: Collection<ArticleDoc>;
 }
 
 const g = globalThis as unknown as { __mnphDb?: Promise<Collections> };
@@ -165,6 +194,7 @@ async function connect(): Promise<Collections> {
     attempts: db.collection<AttemptDoc>("attempts"),
     media: db.collection<MediaDoc>("media"),
     orders: db.collection<OrderDoc>("orders"),
+    articles: db.collection<ArticleDoc>("articles"),
   };
   await Promise.all([
     c.students.createIndex({ phone: 1 }, { unique: true }),
@@ -189,6 +219,10 @@ async function connect(): Promise<Collections> {
     c.media.createIndex({ testCode: 1, file: 1 }, { unique: true }),
     c.orders.createIndex({ razorpayOrderId: 1 }, { unique: true }),
     c.orders.createIndex({ studentId: 1, createdAt: -1 }),
+    c.orders.createIndex({ status: 1, createdAt: -1 }),
+    c.articles.createIndex({ kind: 1, slug: 1 }, { unique: true }),
+    c.students.createIndex({ createdAt: -1 }),
+    c.attempts.createIndex({ testCode: 1, status: 1 }),
   ]);
   // Exams, the planned tests and the demo tests are written only when SEED_TESTS=true (local and preview),
   // never as a side effect of the live site starting. Seeding only inserts what is missing.

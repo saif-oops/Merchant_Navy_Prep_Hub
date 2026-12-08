@@ -8,6 +8,7 @@
  */
 import * as catalogue from "./catalogue";
 import * as placeholder from "./placeholder-content";
+import { publishedArticles, type PublicArticle } from "./server/articles";
 import type {
   BlogPost,
   CartProduct,
@@ -131,20 +132,46 @@ export async function getExamBrands(): Promise<{ slug: string; name: string; log
   ];
 }
 
+/*
+ * Updates and articles: the ones written in /admin once at least one of that kind is published,
+ * until then the built-in samples. A source link and a checked date mark an update as verified.
+ */
+function fromAdminUpdate(a: PublicArticle): Update {
+  return {
+    slug: a.slug,
+    title: a.title,
+    category: a.category ?? "News",
+    summary: a.summary,
+    body: a.body,
+    status: a.sourceUrl && a.verifiedOn ? "verified" : "draft",
+    sourceUrl: a.sourceUrl,
+    sourceLabel: a.sourceLabel,
+    verifiedOn: a.verifiedOn,
+    validUntil: a.validUntil,
+    companySlug: null,
+  };
+}
+
+function fromAdminPost(a: PublicArticle): BlogPost {
+  return { slug: a.slug, title: a.title, excerpt: a.summary, status: "draft", author: a.author, publishedOn: a.publishedOn, body: a.body };
+}
+
 export async function getUpdates(): Promise<Update[]> {
-  return placeholder.updates;
+  const written = await publishedArticles("update");
+  return written?.length ? written.map(fromAdminUpdate) : placeholder.updates;
 }
 
 export async function getUpdate(slug: string): Promise<Update | null> {
-  return placeholder.updates.find((u) => u.slug === slug) ?? null;
+  return (await getUpdates()).find((u) => u.slug === slug) ?? null;
 }
 
 export async function getPosts(): Promise<BlogPost[]> {
-  return placeholder.posts;
+  const written = await publishedArticles("post");
+  return written?.length ? written.map(fromAdminPost) : placeholder.posts;
 }
 
 export async function getPost(slug: string): Promise<BlogPost | null> {
-  return placeholder.posts.find((p) => p.slug === slug) ?? null;
+  return (await getPosts()).find((p) => p.slug === slug) ?? null;
 }
 
 export async function getCompanies(): Promise<Company[]> {

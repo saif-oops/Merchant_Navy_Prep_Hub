@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Copy, Download, Eye, FileSpreadsheet, Globe, KeyRound, Lock, RefreshCw, Search, ShieldAlert, Upload, X } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Container, panel } from "@/components/ui/primitives";
+import { panel } from "@/components/ui/primitives";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
-import { PageLoading } from "@/components/PageLoading";
 import { MediaImage, RichText } from "@/components/test/RichText";
 import type { AdminImportResponse, AdminQuestion, AdminTestRow } from "@/lib/admin-types";
 import { cn } from "@/lib/format";
@@ -19,7 +18,7 @@ const STATUS_STYLE: Record<AdminTestRow["status"], string> = {
 };
 const STATUS_LABEL: Record<AdminTestRow["status"], string> = { draft: "Draft", ready: "Ready", live: "Live" };
 
-async function api<T>(url: string, init?: RequestInit): Promise<{ ok: true; value: T } | { ok: false; error: string; status: number }> {
+export async function api<T>(url: string, init?: RequestInit): Promise<{ ok: true; value: T } | { ok: false; error: string; status: number }> {
   try {
     const res = await fetch(url, { cache: "no-store", ...init });
     const data = (await res.json().catch(() => ({}))) as { value?: T; error?: string };
@@ -30,7 +29,8 @@ async function api<T>(url: string, init?: RequestInit): Promise<{ ok: true; valu
   }
 }
 
-export function AdminApp() {
+/** Tests tab: template, upload or correct, preview and publish each mock test. */
+export function TestsPanel() {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [loadNo, setLoadNo] = useState(0);
   const [exam, setExam] = useState("all");
@@ -73,37 +73,37 @@ export function AdminApp() {
     } else setNotice({ tone: "error", text: r.error });
   };
 
-  if (load.kind === "loading") return <PageLoading />;
+  if (load.kind === "loading") return <p className="py-16 text-center text-ink-muted">Loading tests…</p>;
   if (load.kind === "denied") {
     return (
-      <Container className="pt-40 pb-24 text-center">
+      <div className="py-16 text-center">
         <ShieldAlert className="mx-auto size-10 text-steel" aria-hidden />
         <h1 className="mt-3 font-display text-3xl font-semibold text-ink">Page not found</h1>
         <p className="mt-2 text-ink-muted">This page is only for the site&apos;s administrators. Log in with an admin number.</p>
         <ButtonLink href="/" className="mt-6">
           Back to home
         </ButtonLink>
-      </Container>
+      </div>
     );
   }
   if (load.kind === "error") {
     return (
-      <Container className="pt-40 pb-24 text-center">
+      <div className="py-16 text-center">
         <p className="font-display text-xl font-semibold text-ink">Could not load the tests.</p>
         <Button className="mt-6" onClick={reload}>
           Try again
         </Button>
-      </Container>
+      </div>
     );
   }
 
   const counts = { live: tests.filter((t) => t.status === "live").length, ready: tests.filter((t) => t.status === "ready").length };
 
   return (
-    <Container className="space-y-6 pt-32 pb-20 sm:pt-36">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-semibold text-ink sm:text-4xl">Mock tests</h1>
+          <h2 className="font-display text-2xl font-semibold text-ink">Mock tests</h2>
           <p className="mt-1 text-sm text-ink-muted">
             {tests.length} tests · {counts.live} live · {counts.ready} ready to publish. Download a test&apos;s template, fill it, upload it
             with its images, check the preview, then publish.
@@ -245,9 +245,7 @@ export function AdminApp() {
         />
       )}
       {previewing && <PreviewDialog test={previewing} onClose={() => setPreviewing(null)} />}
-
-      <PasswordReset />
-    </Container>
+    </div>
   );
 }
 
@@ -256,7 +254,7 @@ export function AdminApp() {
 type ResetResult = { name: string; email: string; phone: string; password: string };
 
 /** For students whose reset email never arrives (wrong email): give a one-time password to share with them. */
-function PasswordReset() {
+export function PasswordReset() {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -330,7 +328,7 @@ function PasswordReset() {
 
 /* ---------------- upload ---------------- */
 
-function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, true);
   useEffect(() => {
