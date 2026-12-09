@@ -27,6 +27,18 @@ export const site = {
     address: null as string | null,
   },
   grievanceOfficer: null as { name: string; email: string } | null,
+  /**
+   * Who legally runs the site. Shown on the policy pages once filled in.
+   * ownerName: the proprietor's name as on the Udyam certificate.
+   * udyam: the Udyam Registration Number (UDYAM-XX-00-0000000).
+   * city: courts of this city handle disputes (usually the city of the business address).
+   */
+  legal: {
+    ownerName: null as string | null,
+    businessType: "sole proprietorship",
+    udyam: null as string | null,
+    city: null as string | null,
+  },
   social: {
     youtube: null as string | null,
     instagram: null as string | null,
