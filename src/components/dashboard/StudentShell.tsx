@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Anchor, BarChart3, BookOpen, FileText, LayoutDashboard, LogOut, Menu, Receipt, ShoppingBag, UserRound, X } from "lucide-react";
+import { BarChart3, BookOpen, FileText, Gift, LayoutDashboard, LogOut, Menu, Receipt, ShoppingBag, UserRound, X } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/format";
 import type { StudentTab } from "./StudentOverview";
 
@@ -18,10 +18,9 @@ const TABS: { key: StudentTab; label: string; icon: typeof BookOpen }[] = [
   { key: "profile", label: "Profile & help", icon: UserRound },
 ];
 
-const today = () =>
-  new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+const linkClass = "flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm font-semibold text-[#33506f] transition-colors hover:bg-white/60 hover:text-ink";
 
-/** Student dashboard frame: glass sidebar (a Menu button on phones), greeting, and the chosen section. */
+/** Student dashboard frame: glass sidebar with the logo and the student's name (a Menu button on phones), and the chosen section. */
 export function StudentShell({
   tab,
   onTab,
@@ -50,15 +49,9 @@ export function StudentShell({
 
   const sidebar = (
     <aside className="lg-glass flex flex-col gap-1 rounded-[30px] px-3.5 py-5" aria-label="Dashboard sections">
-      <div className="flex items-center gap-2.5 px-2.5 pb-3">
-        <span className="lg-gloss flex size-[42px] items-center justify-center rounded-[14px]">
-          <Anchor className="size-5" aria-hidden />
-        </span>
-        <div>
-          <p className="font-display text-base leading-tight font-bold text-ink">Merchant Navy</p>
-          <p className="text-xs text-ink-muted">Prep Hub · Student</p>
-        </div>
-      </div>
+      <Link href="/" aria-label="Merchant Navy Prep Hub home" className="block px-2 pb-3">
+        <Image src="/brand/logo.png" alt="Merchant Navy Prep Hub" width={180} height={51} sizes="180px" className="h-auto w-[180px]" />
+      </Link>
       <nav className="mt-2 flex flex-col gap-1">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
@@ -68,25 +61,39 @@ export function StudentShell({
             aria-current={tab === key ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors",
-              tab === key ? "lg-gloss" : "text-[#33506f] hover:bg-white/50 hover:text-ink",
+              tab === key ? "lg-gloss" : "text-[#33506f] hover:bg-white/60 hover:text-ink",
             )}
             data-testid={`dash-tab-${key}`}
           >
-            <Icon className="size-[18px]" aria-hidden />
+            <Icon className="size-[18px]" strokeWidth={2} aria-hidden />
             {label}
           </button>
         ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-1 pt-6">
-        <Link href="/test-series" className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-[#33506f] hover:bg-white/50 hover:text-ink">
-          <ShoppingBag className="size-[18px]" aria-hidden /> Buy test series
+      <div className="mt-4 flex flex-col gap-1 border-t border-white/70 pt-4">
+        <Link href="/mock-tests" className={linkClass}>
+          <Gift className="size-[18px]" strokeWidth={2} aria-hidden /> Free tests
         </Link>
+        <Link href="/test-series" className={linkClass}>
+          <ShoppingBag className="size-[18px]" strokeWidth={2} aria-hidden /> Buy test series
+        </Link>
+      </div>
+      <div className="mt-4 flex items-center gap-2.5 rounded-2xl bg-white/55 p-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/.9)]">
+        <span className="lg-gloss flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold" aria-hidden>
+          {initials}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-ink">{name}</p>
+          <p className="truncate text-xs text-ink-muted">{course}</p>
+        </div>
         <button
           type="button"
           onClick={() => void signOut().then((ok) => ok && router.push("/"))}
-          className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm font-semibold text-[#33506f] hover:bg-white/50 hover:text-ink"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full text-[#33506f] hover:bg-white hover:text-ink"
+          aria-label="Log out"
+          title="Log out"
         >
-          <LogOut className="size-[18px]" aria-hidden /> Log out
+          <LogOut className="size-[18px]" strokeWidth={2} aria-hidden />
         </button>
       </div>
     </aside>
@@ -118,32 +125,17 @@ export function StudentShell({
         )}
 
         <main className="flex min-w-0 flex-1 flex-col gap-5">
-          <header className="lg-glass flex flex-wrap items-center gap-3 rounded-3xl p-3">
-            <button type="button" onClick={() => setMenuOpen(true)} className="lg-well flex size-11 items-center justify-center rounded-full lg:hidden" aria-label="Open dashboard menu">
-              <Menu className="size-5 text-ink" aria-hidden />
-            </button>
-            <div className="min-w-0 flex-1 pl-1">
-              <p className="truncate font-display text-lg font-semibold text-ink" data-testid="dash-welcome">
-                {title}
-              </p>
-              <p className="truncate text-xs text-ink-muted">{today()}</p>
-            </div>
-            <Link href="/mock-tests" className={buttonClasses("outline", "sm", "hidden sm:inline-flex")}>
-              Free tests
-            </Link>
-            <Link href="/test-series" className={buttonClasses("primary", "sm", "px-3 sm:px-4")} aria-label="Test series">
-              <ShoppingBag className="size-4" aria-hidden /> <span className="hidden sm:inline">Test series</span>
-            </Link>
-            <div className="flex items-center gap-2.5 pl-1">
-              <span className="lg-gloss flex size-[42px] items-center justify-center rounded-full text-sm font-bold" aria-hidden>
-                {initials}
-              </span>
-              <div className="hidden md:block">
-                <p className="text-sm font-semibold text-ink">{name}</p>
-                <p className="text-xs text-ink-muted">{course}</p>
-              </div>
-            </div>
-          </header>
+          <h1 className="sr-only" data-testid="dash-welcome">
+            {title}
+          </h1>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="lg-glass flex items-center gap-2 self-start rounded-full py-2 pr-4 pl-3 text-sm font-semibold text-ink lg:hidden"
+            aria-label="Open dashboard menu"
+          >
+            <Menu className="size-5" strokeWidth={2} aria-hidden /> Menu
+          </button>
           {banners}
           {children}
         </main>

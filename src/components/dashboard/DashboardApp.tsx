@@ -18,7 +18,6 @@ import {
   Play,
   RotateCcw,
   ShoppingBag,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -40,8 +39,8 @@ function Section({ icon: Icon, title, action, children, testId }: { icon: typeof
   return (
     <section className="lg-glass rounded-[28px] p-5 sm:p-7" data-testid={testId}>
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <span className="icon-3d inline-flex size-10 items-center justify-center rounded-xl text-white">
-          <Icon className="size-5" aria-hidden />
+        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand ring-1 ring-brand/15 ring-inset">
+          <Icon className="size-5" strokeWidth={1.9} aria-hidden />
         </span>
         <h2 className="font-display text-xl font-semibold text-ink sm:text-2xl">{title}</h2>
         {action && <div className="ml-auto">{action}</div>}
@@ -475,7 +474,6 @@ export function DashboardApp() {
       )}
       {isNew && (
         <div className="gloss-navy flex flex-wrap items-center gap-4 rounded-3xl p-6 text-white" data-testid="dash-get-started">
-          <Sparkles className="size-8 text-sky" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="font-display text-xl font-semibold">Start with a free mock test</p>
             <p className="text-sm text-ice/85">See the real exam pattern, get your score and a report with worked solutions.</p>

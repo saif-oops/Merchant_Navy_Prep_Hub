@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, ClipboardCheck, FileText, Flag, Play, RotateCcw, Sparkles, Target, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardCheck, FileText, Flag, Target, Trophy } from "lucide-react";
 import { Sparkline } from "@/components/admin/AdminCharts";
 import { buttonClasses } from "@/components/ui/Button";
 import type { DashboardData, DashboardTest } from "@/lib/dashboard-types";
@@ -35,10 +35,10 @@ export function StudentOverview({ data, onGo }: { data: DashboardData; onGo: (t:
     .map((g) => ({ exam: g.examName, total: g.totalMarks, cutoff: g.cutoffMarks!, latest: g.points.at(-1)!.marks, best: Math.max(...g.points.map((p) => p.marks)) }));
 
   const cards = [
-    { label: "Tests taken", value: String(taken), sub: `${left} more ready for you`, icon: ClipboardCheck, color: "#0172c3", tile: "linear-gradient(135deg,#7cc6ff,#0a5fae)", glow: "#4fb4ff", spark: [] as number[] },
-    { label: "Average score", value: avg === null ? "—" : `${n2(Math.round(avg * 10) / 10)}%`, sub: taken ? "across all your tests" : "Take a test to see it", icon: Target, color: "#7c3aed", tile: "linear-gradient(135deg,#c4b5fd,#6d28d9)", glow: "#a78bfa", spark: trend.map((r) => r.percentage) },
-    { label: "Best score", value: best ? `${n2(best.percentage)}%` : "—", sub: best ? best.title : "Your best test shows here", icon: Trophy, color: "#059669", tile: "linear-gradient(135deg,#6ee7b7,#047857)", glow: "#34d399", spark: trend.map((r, i) => Math.max(...trend.slice(0, i + 1).map((x) => x.percentage))) },
-    { label: "Test series", value: String(data.series.length), sub: data.series.length ? `${data.series.reduce((t, s) => t + s.tests.length, 0)} paid tests` : "Free tests only so far", icon: BookOpen, color: "#ea580c", tile: "linear-gradient(135deg,#fdba74,#c2410c)", glow: "#fdba74", spark: [] as number[] },
+    { label: "Tests taken", value: String(taken), sub: `${left} more ready for you`, icon: ClipboardCheck, color: "#0172c3", glow: "#4fb4ff", spark: [] as number[] },
+    { label: "Average score", value: avg === null ? "—" : `${n2(Math.round(avg * 10) / 10)}%`, sub: taken ? "across all your tests" : "Take a test to see it", icon: Target, color: "#7c3aed", glow: "#a78bfa", spark: trend.map((r) => r.percentage) },
+    { label: "Best score", value: best ? `${n2(best.percentage)}%` : "—", sub: best ? best.title : "Your best test shows here", icon: Trophy, color: "#059669", glow: "#34d399", spark: trend.map((r, i) => Math.max(...trend.slice(0, i + 1).map((x) => x.percentage))) },
+    { label: "Test series", value: String(data.series.length), sub: data.series.length ? `${data.series.reduce((t, s) => t + s.tests.length, 0)} paid tests` : "Free tests only so far", icon: BookOpen, color: "#ea580c", glow: "#fdba74", spark: [] as number[] },
   ];
 
   return (
@@ -46,11 +46,11 @@ export function StudentOverview({ data, onGo }: { data: DashboardData; onGo: (t:
       {/* What to do next */}
       <div className="gloss-navy relative flex flex-wrap items-center gap-5 overflow-hidden rounded-[28px] p-6 text-white sm:p-7" data-testid="dash-next">
         <div className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-sky/30 blur-3xl" aria-hidden />
-        <span className="relative hidden size-14 items-center justify-center rounded-2xl bg-white/15 shadow-[inset_0_1px_0_rgb(255_255_255/.4)] sm:flex">
-          {inProgress ? <RotateCcw className="size-7" aria-hidden /> : next ? <Play className="size-7" aria-hidden /> : <Sparkles className="size-7" aria-hidden />}
-        </span>
         <div className="relative min-w-0 flex-[1_1_240px]">
-          <p className="text-sm text-ice/80">{inProgress ? "Continue where you left off" : next ? "Your next test" : "You have taken every test you have"}</p>
+          <p className="font-display text-lg font-semibold text-white">
+            Welcome{taken ? " back" : ""}, {data.profile.name.split(/\s+/)[0]}
+          </p>
+          <p className="mt-3 text-sm text-ice/80">{inProgress ? "Continue where you left off" : next ? "Your next test" : "You have taken every test you have"}</p>
           <p className="font-display text-2xl font-semibold">{inProgress?.title ?? next?.title ?? "Unlock more mock tests"}</p>
           <p className="mt-1 text-sm text-ice/80">
             {inProgress
@@ -71,22 +71,26 @@ export function StudentOverview({ data, onGo }: { data: DashboardData; onGo: (t:
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
-            <div key={c.label} className={cn(glass, "flex flex-col gap-3 overflow-hidden rounded-[26px] p-[18px]")}>
+            <div key={c.label} className={cn(glass, "flex min-w-0 flex-col gap-2.5 overflow-hidden rounded-[24px] p-4 sm:gap-3 sm:rounded-[26px] sm:p-[18px]")}>
               <div className="pointer-events-none absolute -top-16 -right-12 size-40 rounded-full opacity-30 blur-2xl" style={{ background: c.glow }} aria-hidden />
               <span
-                className="relative flex size-11 items-center justify-center rounded-[14px] text-white"
-                style={{ background: c.tile, boxShadow: `inset 0 1.5px 0 rgb(255 255 255 / .7), inset 0 -3px 8px rgb(0 0 0 / .18), 0 10px 22px -8px ${c.color}` }}
+                className="relative flex size-11 items-center justify-center rounded-[14px]"
+                style={{ color: c.color, background: `${c.color}14`, boxShadow: `inset 0 0 0 1px ${c.color}22` }}
               >
-                <Icon className="size-5" aria-hidden />
+                <Icon className="size-[22px]" strokeWidth={1.9} aria-hidden />
               </span>
               <p className="relative text-sm font-semibold text-[#33506f]">{c.label}</p>
               <div className="relative flex items-end justify-between gap-3">
-                <p className="font-display text-[32px] leading-none font-bold text-ink tabular-nums">{c.value}</p>
-                {c.spark.length > 1 && <Sparkline values={c.spark} color={c.color} />}
+                <p className="font-display text-[26px] leading-none font-bold text-ink tabular-nums sm:text-[32px]">{c.value}</p>
+                {c.spark.length > 1 && (
+                  <span className="hidden sm:block">
+                    <Sparkline values={c.spark} color={c.color} />
+                  </span>
+                )}
               </div>
               <p className="relative truncate text-xs text-ink-muted" title={c.sub}>
                 {c.sub}
