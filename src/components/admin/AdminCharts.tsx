@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
-const short = (n: number) => (n >= 100000 ? `₹${+(n / 100000).toFixed(1)}L` : n >= 1000 ? `₹${+(n / 1000).toFixed(1)}k` : `₹${n}`);
+const short = (n: number) => (n >= 100000 ? `₹${+(n / 100000).toFixed(1)}L` : n >= 1000 ? `₹${+(n / 1000).toFixed(1)}k` : `₹${Math.round(n)}`);
 
 /** Smallest of 1, 2, 2.5, 5 × 10^k that is at least n (and at least min). */
 function niceMax(n: number, min: number): number {
@@ -63,7 +63,9 @@ export function MonthsChart({ months }: { months: MonthPoint[] }) {
   const h = bottom - top;
   const slot = (right - left) / months.length;
   const cx = (i: number) => left + slot * i + slot / 2;
-  const maxE = niceMax(Math.max(...months.map((m) => m.earningsInr)), 1000);
+  // Three equal steps of a round size (₹500, ₹1k, ₹2.5k, ₹5k…), so every axis label is a round number.
+  const stepE = niceMax(Math.max(...months.map((m) => m.earningsInr)) / 3, 500);
+  const maxE = stepE * 3;
   const maxS = niceMax(Math.max(...months.map((m) => m.students)), 10);
   const yE = (v: number) => bottom - (v / maxE) * h;
   const yS = (v: number) => bottom - (v / maxS) * h * 0.85;
@@ -100,7 +102,7 @@ export function MonthsChart({ months }: { months: MonthPoint[] }) {
         </filter>
       </defs>
       {[0, 1, 2, 3].map((k) => {
-        const v = (maxE / 3) * k;
+        const v = stepE * k;
         const y = yE(v);
         return (
           <g key={k}>
