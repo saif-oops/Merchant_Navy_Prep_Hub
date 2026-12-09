@@ -1,7 +1,7 @@
 import "server-only";
 import { courseLabel } from "@/lib/auth";
 import { getCartCatalogue } from "@/lib/data";
-import type { DashboardData, DashboardProgress, DashboardTest } from "@/lib/dashboard-types";
+import type { DashboardChapter, DashboardData, DashboardProgress, DashboardTest } from "@/lib/dashboard-types";
 import { getDb, type StudentDoc } from "./db";
 import { listOrders } from "./orders";
 import { demoTestsEnabled, finalizeExpired } from "./test-engine";
@@ -112,5 +112,36 @@ export async function buildDashboard(student: StudentDoc): Promise<DashboardData
     reports,
     progress: [...groups.values()],
     orders: await listOrders(student._id),
+    chapters: await chapterSummary(student),
   };
+}
+
+/** Accuracy per chapter over the student's submitted tests (latest 200), from the questions as they were taken. */
+async function chapterSummary(student: StudentDoc): Promise<DashboardChapter[]> {
+  const { attempts } = await getDb();
+  const list = await attempts
+    .find(
+      { studentId: student._id, status: "submitted" },
+      { projection: { answers: 1, "questionSnapshot.qNo": 1, "questionSnapshot.subject": 1, "questionSnapshot.topic": 1, "questionSnapshot.correctOption": 1 } },
+    )
+    .sort({ submittedAt: -1 })
+    .limit(200)
+    .toArray();
+  const by = new Map<string, DashboardChapter>();
+  for (const a of list) {
+    const picked = new Map(a.answers.map((x) => [x.qNo, x.selected]));
+    for (const q of a.questionSnapshot) {
+      const sel = picked.get(q.qNo);
+      const topic = q.topic?.trim();
+      if (!sel || !topic) continue;
+      const key = `${q.subject}#${topic}`;
+      const c = by.get(key) ?? { subject: q.subject, topic, attempted: 0, correct: 0, accuracy: 0 };
+      c.attempted++;
+      if (sel === q.correctOption) c.correct++;
+      by.set(key, c);
+    }
+  }
+  return [...by.values()]
+    .map((c) => ({ ...c, accuracy: Math.round((c.correct / c.attempted) * 100) }))
+    .sort((x, y) => x.accuracy - y.accuracy || y.attempted - x.attempted);
 }

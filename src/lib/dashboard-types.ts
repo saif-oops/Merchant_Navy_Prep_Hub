@@ -47,4 +47,15 @@ export interface DashboardData {
   reports: DashboardReport[];
   progress: DashboardProgress[];
   orders: OrderSummary[];
+  /** Every chapter the student has answered questions in, across all submitted tests (weakest first). */
+  chapters: DashboardChapter[];
+}
+
+export interface DashboardChapter {
+  subject: string;
+  topic: string;
+  attempted: number;
+  correct: number;
+  /** Percent of attempted questions answered right. */
+  accuracy: number;
 }

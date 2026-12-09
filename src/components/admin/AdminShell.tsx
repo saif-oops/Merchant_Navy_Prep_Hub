@@ -187,7 +187,7 @@ export function AdminShell() {
   );
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-b from-white via-[#f4f9fe] to-[#eaf3fb]">
+    <div className="relative overflow-clip bg-gradient-to-b from-white via-[#f4f9fe] to-[#eaf3fb]">
       {/* Soft logo-blue light behind the glass */}
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <div className="absolute -top-40 -right-20 size-[520px] rounded-full opacity-45 blur-[40px]" style={{ background: "radial-gradient(circle at 35% 35%, #4fb4ff, #0172c3 60%, transparent 72%)" }} />
@@ -199,7 +199,7 @@ export function AdminShell() {
       <div className="relative mx-auto flex max-w-[1480px] gap-6 px-3 pt-28 pb-16 sm:px-5 sm:pt-32">
         {/* Large screens: sidebar on the left. Phones and tablets: it opens from the Menu button. */}
         <div className="hidden w-[250px] shrink-0 lg:block">
-          <div className="sticky top-28 flex min-h-[calc(100vh-9rem)] flex-col">{sidebar}</div>
+          <div className="sticky top-28">{sidebar}</div>
         </div>
         {menuOpen && (
           <div className="fixed inset-0 z-[75] bg-navy/30 backdrop-blur-sm lg:hidden" onClick={() => setMenuOpen(false)}>

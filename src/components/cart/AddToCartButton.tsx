@@ -43,7 +43,7 @@ export function AddToCartButton({
   if (owned) {
     return (
       <div className={cn("w-full", className)}>
-        <Button variant={variant === "white" ? "white" : "navy"} size={size} className="w-full" onClick={() => router.push("/dashboard")}>
+        <Button variant={variant === "white" ? "white" : "navy"} size={size} className="w-full" onClick={() => router.push("/dashboard?tab=tests")}>
           <Play className="size-4" aria-hidden />
           Attempt Now
         </Button>

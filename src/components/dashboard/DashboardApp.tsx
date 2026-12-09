@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   BookOpen,
@@ -28,6 +28,8 @@ import { Container, panel } from "@/components/ui/primitives";
 import { cn, formatInr } from "@/lib/format";
 import { PageLoading } from "@/components/PageLoading";
 import { validateName, type StudentProfile } from "@/lib/auth";
+import { StudentOverview, type StudentTab } from "./StudentOverview";
+import { StudentShell } from "./StudentShell";
 import type { DashboardData, DashboardTest } from "@/lib/dashboard-types";
 
 const n2 = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -36,7 +38,7 @@ const dateText = (iso: string) =>
 
 function Section({ icon: Icon, title, action, children, testId }: { icon: typeof BookOpen; title: string; action?: ReactNode; children: ReactNode; testId: string }) {
   return (
-    <section className={`${panel} p-5 sm:p-7`} data-testid={testId}>
+    <section className="lg-glass rounded-[28px] p-5 sm:p-7" data-testid={testId}>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <span className="icon-3d inline-flex size-10 items-center justify-center rounded-xl text-white">
           <Icon className="size-5" aria-hidden />
@@ -189,8 +191,22 @@ function ProfileCard({ data, onSaved }: { data: DashboardData; onSaved: (p: Stud
   );
 }
 
+const TAB_TITLES: Record<StudentTab, string> = {
+  overview: "Overview",
+  tests: "My tests",
+  reports: "My reports",
+  progress: "Progress",
+  orders: "My orders",
+  profile: "Profile & help",
+};
+const TAB_KEYS = Object.keys(TAB_TITLES) as StudentTab[];
+
 export function DashboardApp() {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const tab: StudentTab = TAB_KEYS.find((t) => t === params.get("tab")) ?? "overview";
+  const setTab = (t: StudentTab) => router.replace(t === "overview" ? pathname : `${pathname}?tab=${t}`, { scroll: false });
   const { signIn } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -248,46 +264,9 @@ export function DashboardApp() {
   const first = data.profile.name.trim().split(/\s+/)[0];
   const isNew = data.reports.length === 0 && !data.freeTests.some((t) => t.state === "in-progress");
 
-  return (
-    <Container className="space-y-6 pt-32 pb-20 sm:pt-36">
-      <div>
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl" data-testid="dash-welcome">
-          Welcome{isNew ? "" : " back"}, {first}
-        </h1>
-        <p className="mt-1 text-ink-muted">Your tests, reports and progress in one place.</p>
-      </div>
-
-      {justPaid && (
-        <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-emerald-50 to-sky-50 p-5 ring-1 ring-inset ring-emerald-200" role="status" data-testid="dash-paid">
-          <span className="inline-flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-green-700 text-white">
-            <PartyPopper className="size-6" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-lg font-semibold text-emerald-950">Payment successful. Your test series is unlocked.</p>
-            <p className="text-sm text-emerald-900/75">Find it under My test series below. The receipt is in My orders.</p>
-          </div>
-        </div>
-      )}
-
-      {isNew && (
-        <div className="gloss-navy flex flex-wrap items-center gap-4 rounded-3xl p-6 text-white" data-testid="dash-get-started">
-          <Sparkles className="size-8 text-sky" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-xl font-semibold">Start with a free mock test</p>
-            <p className="text-sm text-ice/85">See the real exam pattern, get your score and a report with worked solutions.</p>
-          </div>
-          <ButtonLink href="#free-tests" variant="white">See free tests</ButtonLink>
-        </div>
-      )}
-
-      <ProfileCard
-        data={data}
-        onSaved={(p) => {
-          signIn(p);
-          setData({ ...data, profile: { ...data.profile, name: p.name, email: p.email } });
-        }}
-      />
-
+  const views: Record<StudentTab, ReactNode> = {
+    overview: <StudentOverview data={data} onGo={setTab} />,
+    tests: (
       <Section
         icon={BookOpen}
         title="My test series"
@@ -338,7 +317,8 @@ export function DashboardApp() {
           );
         })()}
       </Section>
-
+    ),
+    reports: (
       <Section icon={FileText} title="My reports" testId="dash-reports">
         {data.reports.length === 0 ? (
           <p className="text-ink-muted">Your reports appear here after you submit a test.</p>
@@ -367,7 +347,8 @@ export function DashboardApp() {
           </div>
         )}
       </Section>
-
+    ),
+    progress: (
       <Section icon={BarChart3} title="Progress" testId="dash-progress">
         {data.progress.length === 0 ? (
           <p className="text-ink-muted">Your score chart appears after your first submitted test.</p>
@@ -411,8 +392,8 @@ export function DashboardApp() {
           </div>
         )}
       </Section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
+    ),
+    orders: (
         <Section icon={ShoppingBag} title="My orders" testId="dash-orders">
           {data.orders.length === 0 ? (
             <p className="text-ink-muted">No orders yet. Test series you buy will appear here.</p>
@@ -451,6 +432,16 @@ export function DashboardApp() {
             </ul>
           )}
         </Section>
+    ),
+    profile: (
+      <>
+      <ProfileCard
+        data={data}
+        onSaved={(p) => {
+          signIn(p);
+          setData({ ...data, profile: { ...data.profile, name: p.name, email: p.email } });
+        }}
+      />
         <Section icon={LifeBuoy} title="Need help?" testId="dash-help">
           <div className="flex flex-wrap gap-2">
             <ButtonLink href="/test-series" variant="primary" size="sm">Buy more test series</ButtonLink>
@@ -458,7 +449,44 @@ export function DashboardApp() {
             <ButtonLink href="/mock-tests" variant="ghost" size="sm">All free tests</ButtonLink>
           </div>
         </Section>
-      </div>
-    </Container>
+      </>
+    ),
+  };
+
+  return (
+    <StudentShell
+      tab={tab}
+      onTab={setTab}
+      name={data.profile.name}
+      course={data.profile.course}
+      title={tab === "overview" ? `Welcome${isNew ? "" : " back"}, ${first}` : TAB_TITLES[tab]}
+      banners={
+        <>
+      {justPaid && (
+        <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-emerald-50 to-sky-50 p-5 ring-1 ring-inset ring-emerald-200" role="status" data-testid="dash-paid">
+          <span className="inline-flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-green-700 text-white">
+            <PartyPopper className="size-6" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-semibold text-emerald-950">Payment successful. Your test series is unlocked.</p>
+            <p className="text-sm text-emerald-900/75">Open My tests in the menu to start it. The receipt is in Orders.</p>
+          </div>
+        </div>
+      )}
+      {isNew && (
+        <div className="gloss-navy flex flex-wrap items-center gap-4 rounded-3xl p-6 text-white" data-testid="dash-get-started">
+          <Sparkles className="size-8 text-sky" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xl font-semibold">Start with a free mock test</p>
+            <p className="text-sm text-ice/85">See the real exam pattern, get your score and a report with worked solutions.</p>
+          </div>
+          <Button variant="white" onClick={() => setTab("tests")}>See free tests</Button>
+        </div>
+      )}
+        </>
+      }
+    >
+      {views[tab]}
+    </StudentShell>
   );
 }
