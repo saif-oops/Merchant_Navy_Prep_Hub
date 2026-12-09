@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, ClipboardCheck, FileText, Flag, Target, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardCheck, FileText, Flag, Hourglass, LineChart, Target, Trophy } from "lucide-react";
 import { Sparkline } from "@/components/admin/AdminCharts";
 import { buttonClasses } from "@/components/ui/Button";
 import type { DashboardData, DashboardTest } from "@/lib/dashboard-types";
@@ -26,6 +26,10 @@ export function StudentOverview({ data, onGo }: { data: DashboardData; onGo: (t:
   const inProgress = allTests.find((t) => t.state === "in-progress");
   const next = allTests.find((t) => t.state === "not-started");
   const left = allTests.filter((t) => t.state === "not-started").length;
+  const finished = allTests.filter((t) => t.state === "submitted").length;
+  const available = allTests.filter((t) => t.state !== "coming-soon").length;
+  const comingSoon = allTests.length - available;
+  const latest = reports[0];
   // Chapters answered at least twice are surer; with too few, show the ones answered once too.
   const weakSure = data.chapters.filter((c) => c.attempted >= 2 && c.accuracy < 60);
   const weak = (weakSure.length ? weakSure : data.chapters.filter((c) => c.accuracy < 60)).slice(0, 5);
@@ -50,24 +54,65 @@ export function StudentOverview({ data, onGo }: { data: DashboardData; onGo: (t:
           <p className="font-display text-lg font-semibold text-white">
             Welcome{taken ? " back" : ""}, {data.profile.name.split(/\s+/)[0]}
           </p>
-          <p className="mt-3 text-sm text-ice/80">{inProgress ? "Continue where you left off" : next ? "Your next test" : "You have taken every test you have"}</p>
-          <p className="font-display text-2xl font-semibold">{inProgress?.title ?? next?.title ?? "Unlock more mock tests"}</p>
-          <p className="mt-1 text-sm text-ice/80">
-            {inProgress
-              ? `${inProgress.deadlineAt ? `${minutesLeft(inProgress.deadlineAt)} minutes left` : "Time is running"} · your answers are saved`
-              : next
-                ? `${next.durationMinutes} minutes · ${n2(next.totalMarks)} marks`
-                : "Test series for IMU-CET and six sponsorship companies, with full reports."}
-          </p>
+          {inProgress || next ? (
+            <>
+              <p className="mt-3 text-sm text-ice/80">{inProgress ? "Continue where you left off" : "Your next test"}</p>
+              <p className="font-display text-2xl font-semibold">{(inProgress ?? next)!.title}</p>
+              <p className="mt-1 text-sm text-ice/80">
+                {inProgress
+                  ? `${inProgress.deadlineAt ? `${minutesLeft(inProgress.deadlineAt)} minutes left` : "Time is running"} · your answers are saved`
+                  : `${next!.durationMinutes} minutes · ${n2(next!.totalMarks)} marks`}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-3 text-sm text-ice/80">{finished ? `All ${finished} of your tests are finished` : "No tests are open for you yet"}</p>
+              <p className="font-display text-2xl font-semibold">
+                {latest ? `Latest result: ${n2(latest.percentage)}% in ${latest.title}` : "Your results will show here"}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {latest && (
+                  <Link href={`/report/${latest.attemptId}`} className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 ring-inset hover:bg-white/25">
+                    <FileText className="size-4" strokeWidth={2} aria-hidden /> Open latest report
+                  </Link>
+                )}
+                {data.chapters.length > 0 && (
+                  <a href="#st-chapters" className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 ring-inset hover:bg-white/25">
+                    <BookOpen className="size-4" strokeWidth={2} aria-hidden /> Chapters to revise
+                  </a>
+                )}
+                <button type="button" onClick={() => onGo("progress")} className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 ring-inset hover:bg-white/25">
+                  <LineChart className="size-4" strokeWidth={2} aria-hidden /> Progress by exam
+                </button>
+              </div>
+              {comingSoon > 0 && (
+                <p className="mt-3 flex items-center gap-1.5 text-sm text-ice/80">
+                  <Hourglass className="size-4" strokeWidth={2} aria-hidden /> {comingSoon} more {comingSoon === 1 ? "test is" : "tests are"} coming soon in your series
+                </p>
+              )}
+            </>
+          )}
         </div>
         {inProgress || next ? (
           <Link href={`/test/${(inProgress ?? next)!.code}`} className={buttonClasses("white", "lg", "relative w-full sm:w-auto")}>
             {inProgress ? "Resume test" : "Start test"} <ArrowRight className="size-4" aria-hidden />
           </Link>
         ) : (
-          <Link href="/test-series" className={buttonClasses("white", "lg", "relative w-full sm:w-auto")}>
-            Browse test series <ArrowRight className="size-4" aria-hidden />
-          </Link>
+          available > 0 && (
+            <div className="relative flex items-center gap-4 rounded-3xl bg-white/10 p-4 ring-1 ring-white/20 ring-inset">
+              <svg viewBox="0 0 64 64" className="size-16 -rotate-90" aria-hidden>
+                <circle cx="32" cy="32" r="27" fill="none" stroke="rgb(255 255 255 / .18)" strokeWidth="7" />
+                <circle cx="32" cy="32" r="27" fill="none" stroke="#7cc6ff" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(finished / available) * 169.6} 169.6`} />
+              </svg>
+              <div>
+                <p className="font-display text-2xl leading-none font-bold">
+                  {finished}/{available}
+                </p>
+                <p className="mt-1 text-xs text-ice/80">tests finished</p>
+                {best && <p className="mt-2 text-xs font-semibold text-white">Best {n2(best.percentage)}%</p>}
+              </div>
+            </div>
+          )
         )}
       </div>
 
