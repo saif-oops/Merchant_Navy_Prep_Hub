@@ -13,7 +13,7 @@ type Load = { kind: "loading" } | { kind: "denied" } | { kind: "error" } | { kin
 
 const STATUS_STYLE: Record<AdminTestRow["status"], string> = {
   draft: "bg-ice text-steel ring-line",
-  ready: "bg-brand/10 text-brand ring-brand/20",
+  ready: "bg-brand/10 text-[#015c9e] ring-brand/20",
   live: "bg-emerald-50 text-emerald-800 ring-emerald-200",
 };
 const STATUS_LABEL: Record<AdminTestRow["status"], string> = { draft: "Draft", ready: "Ready", live: "Live" };

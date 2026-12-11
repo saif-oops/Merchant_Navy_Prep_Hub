@@ -219,7 +219,7 @@ function HeaderNavView({ items, pathname }: { items: NavItem[]; pathname: string
                   >
                     {item.label}
                     {item.note && (
-                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", active ? "bg-white/15 text-sky" : "bg-brand/10 text-brand")}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", active ? "bg-white/15 text-sky" : "bg-brand/10 text-[#015c9e]")}>
                         {item.note}
                       </span>
                     )}

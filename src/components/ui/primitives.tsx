@@ -89,7 +89,7 @@ export function Pill({
   children: ReactNode;
 }) {
   const tones = {
-    brand: "bg-brand/10 text-brand ring-1 ring-inset ring-brand/25",
+    brand: "bg-brand/10 text-[#015c9e] ring-1 ring-inset ring-brand/25",
     outline: "bg-white/70 text-steel ring-1 ring-inset ring-line-strong",
     solid: "gloss-brand text-white",
     dashed: "bg-white/70 text-steel outline outline-1 outline-dashed outline-steel/50 -outline-offset-1",

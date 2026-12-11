@@ -199,7 +199,7 @@ export function BundleCard({ product, tone = "white" }: { product: ProductView; 
       <div className="relative">
         <div className="flex flex-wrap items-center gap-2">
           {product.label && (
-            <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", onBrand ? "bg-white/20" : "bg-brand/10 text-brand")}>
+            <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", onBrand ? "bg-white/20" : "bg-brand/10 text-[#015c9e]")}>
               {product.label}
             </span>
           )}

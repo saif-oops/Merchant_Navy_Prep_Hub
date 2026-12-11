@@ -102,7 +102,7 @@ export function ArticlesPanel() {
                 <span className={cn(chip, a.published ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-100 text-slate-600 ring-slate-200")}>
                   {a.published ? "Published" : "Draft"}
                 </span>
-                {a.category && <span className={cn(chip, "bg-brand/10 text-brand ring-brand/20")}>{a.category}</span>}
+                {a.category && <span className={cn(chip, "bg-brand/10 text-[#015c9e] ring-brand/20")}>{a.category}</span>}
               </p>
               <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{a.summary}</p>
               <p className="mt-1 text-xs text-ink-muted">Saved {indiaDateTime(a.updatedAt)}</p>
