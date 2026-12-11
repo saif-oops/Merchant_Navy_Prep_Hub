@@ -41,8 +41,8 @@ export function Hero({
             IMU-CET book launching soon.
           </p>
           <div className="animate-rise mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
-            <ButtonLink href="/study-material" size="lg">
-              Explore study material <ArrowRight className="size-4" aria-hidden />
+            <ButtonLink href="/mock-tests" size="lg">
+              Start free mock test <ArrowRight className="size-4" aria-hidden />
             </ButtonLink>
             <ButtonLink href="/books" variant="glass" size="lg">
               <BookOpen className="size-4 text-brand" aria-hidden />
