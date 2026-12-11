@@ -167,13 +167,10 @@ export function Donut({ parts, total, caption }: { parts: { label: string; value
   const r = 70;
   const c = 2 * Math.PI * r;
   const gap = parts.length > 1 ? 26 : 0;
-  let start = 0;
-  const arcs = parts.map((p, i) => {
-    const len = total ? (p.value / total) * c : 0;
-    const draw = Math.max(len - gap, 0.5);
-    const a = { i, draw, offset: -(start + gap / 2) };
-    start += len;
-    return a;
+  const lens = parts.map((p) => (total ? (p.value / total) * c : 0));
+  const arcs = lens.map((len, i) => {
+    const start = lens.slice(0, i).reduce((t, l) => t + l, 0);
+    return { i, draw: Math.max(len - gap, 0.5), offset: -(start + gap / 2) };
   });
   return (
     <svg width="220" height="220" viewBox="0 0 200 200" role="img" aria-label={`${caption}: ${parts.map((p) => `${p.label} ${inr(p.value)}`).join(", ") || "none"}`}>
