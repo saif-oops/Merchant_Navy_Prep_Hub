@@ -141,35 +141,55 @@ function HeroScene({
         </div>
       </div>
 
-      {/* Card: performance analytics (sample) */}
+      {/* Card: performance analysis (sample): score ring plus subject bars, green when strong, red when weak */}
       <div className="animate-float absolute bottom-[20%] left-0 hidden w-[48%] [animation-delay:-4s] sm:block">
         <div className="glass rounded-[1.2em] p-[1.1em]" style={{ transform: "rotateY(14deg) rotateX(8deg) translateZ(30px)" }}>
-          <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-[0.4em] font-display text-[1em] font-semibold text-ink">
-              <BarChart3 className="size-[1.15em] text-brand" />
-              Performance<span className="hidden sm:inline"> analysis</span>
-            </p>
-            <span className="flex shrink-0 items-center gap-[0.35em] text-[0.7em] font-semibold whitespace-nowrap text-amber-700">
-              <span className="w-[1.4em] border-t-[1.5px] border-dashed border-amber-500" />
-              Cut-off
-            </span>
-          </div>
-          {/* Sample scores: green at or above the cut-off line, red below it, as glass capsules. */}
-          <div className="relative mt-[0.8em] flex h-[5em] items-end gap-[0.45em]">
-            <span className="pointer-events-none absolute inset-x-0 z-10 border-t-[1.5px] border-dashed border-amber-500/80" style={{ bottom: "60%" }} />
-            {[55, 80, 40, 68, 90].map((h, i) => {
-              const pass = h >= 60;
-              return (
-                <span key={i} className="relative flex h-full flex-1 items-end rounded-[0.75em] bg-white/45 p-[0.2em] shadow-[inset_0_1px_0_rgb(255_255_255/0.9)] ring-1 ring-white/80">
-                  <span
-                    className={`relative w-full overflow-hidden rounded-[0.6em] ${pass ? "bg-[linear-gradient(180deg,#b9f0d8,#10b981_45%,#047857)] shadow-[0_6px_14px_-6px_#059669]" : "bg-[linear-gradient(180deg,#fecaca,#ef4444_45%,#b91c1c)] shadow-[0_6px_14px_-6px_#dc2626]"}`}
-                    style={{ height: `${h}%` }}
-                  >
-                    <span className="absolute inset-y-[0.2em] left-[0.2em] w-[38%] rounded-[0.5em] bg-gradient-to-r from-white/55 to-white/0" />
-                  </span>
-                </span>
-              );
-            })}
+          <p className="flex items-center gap-[0.4em] font-display text-[1em] font-semibold text-ink">
+            <BarChart3 className="size-[1.15em] text-brand" />
+            Performance analysis
+          </p>
+          <div className="mt-[0.8em] flex items-center gap-[0.9em]">
+            <div className="relative size-[4.6em] shrink-0">
+              <svg viewBox="0 0 64 64" className="size-full -rotate-90">
+                <defs>
+                  <linearGradient id="hero-ring" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#6ee7b7" />
+                    <stop offset="1" stopColor="#047857" />
+                  </linearGradient>
+                </defs>
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgb(255 255 255 / .7)" strokeWidth="8" />
+                <circle cx="32" cy="32" r="26" fill="none" stroke="url(#hero-ring)" strokeWidth="8" strokeLinecap="round" strokeDasharray="117.6 163.4" />
+              </svg>
+              <div className="absolute inset-[0.95em] flex flex-col items-center justify-center rounded-full bg-white/80 shadow-[inset_0_1px_0_#fff,0_4px_10px_-4px_rgb(2_30_78/0.3)]">
+                <span className="font-display text-[1.05em] leading-none font-bold text-ink">72%</span>
+                <span className="text-[0.55em] font-semibold text-emerald-700">+8</span>
+              </div>
+            </div>
+            <div className="min-w-0 flex-1 space-y-[0.45em] pr-[1.2em]">
+              {[
+                { name: "Physics", v: 82 },
+                { name: "Maths", v: 68 },
+                { name: "English", v: 38 },
+              ].map(({ name, v }) => {
+                const good = v >= 50;
+                return (
+                  <div key={name}>
+                    <div className="flex items-baseline gap-[0.4em] text-[0.72em] font-semibold">
+                      <span className="text-[#33506f]">{name}</span>
+                      <span className={good ? "text-emerald-700" : "text-red-600"}>{v}%</span>
+                    </div>
+                    <div className="mt-[0.2em] h-[0.55em] rounded-full bg-white/70 shadow-[inset_0_1px_2px_rgb(2_30_78/0.12)]">
+                      <div
+                        className={`relative h-full overflow-hidden rounded-full ${good ? "bg-gradient-to-r from-emerald-300 to-emerald-600" : "bg-gradient-to-r from-red-300 to-red-600"}`}
+                        style={{ width: `${v}%` }}
+                      >
+                        <span className="absolute inset-x-0 top-0 h-1/2 bg-white/40" />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
