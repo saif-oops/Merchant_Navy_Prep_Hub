@@ -125,7 +125,7 @@ function AccuracyOverTime() {
   const line = pts.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ");
   return (
     <Panel icon={TrendingDown} title="Accuracy through the exam" note="See when you start to tire and make mistakes.">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Sample: accuracy falls from 86% in the first 20 minutes to 59% in the last 20.">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Accuracy falls from 86% in the first 20 minutes to 59% in the last 20.">
         <defs>
           <linearGradient id="rs-acc" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#10b981" />
@@ -291,12 +291,11 @@ export function ReportShowcase({ stacked = false, className }: { stacked?: boole
   return (
     <section aria-labelledby="report-showcase-title" className={className}>
       <div className={cn(!stacked && "text-center")}>
-        <h2 id="report-showcase-title" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+        <h2 id="report-showcase-title" className="font-display text-3xl font-semibold text-ink sm:text-4xl lg:text-[2.75rem]">
           Deep insights after every test
         </h2>
         <p className={cn("mt-2 text-ink-muted", !stacked && "mx-auto max-w-2xl")}>
-          Submit a mock and get a full report straight away: your score, every subject and chapter, how you used your time,
-          and exactly what to study before the next one. Here is a sample from an IMU-CET mock.
+          Your score, subjects, chapters, time and next steps, right after you submit.
         </p>
       </div>
 
@@ -309,7 +308,6 @@ export function ReportShowcase({ stacked = false, className }: { stacked?: boole
         <ActionPlan />
         <QuestionReview wide={!stacked} />
       </div>
-      <p className={cn("mt-4 text-xs text-ink-muted", !stacked && "text-center")}>Sample numbers. Your report is built from your own answers.</p>
     </section>
   );
 }
