@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ArrowUpRight, BookOpen, ClipboardCheck, Layers } from "lucide-react";
 import { IconTile } from "@/components/cards/cards";
 import { Container, PageHero, Pill, panel } from "@/components/ui/primitives";
-import { getFreeTests, getPlannedBooks, getProducts } from "@/lib/data";
-import { cn, formatInr } from "@/lib/format";
+import { getFreeTests, getPlannedBooks } from "@/lib/data";
+import { cn } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Study Material",
@@ -14,8 +14,7 @@ export const metadata: Metadata = {
 
 /** Overview of all study material. Each area has its own page, so nothing is repeated here. */
 export default async function StudyMaterialPage() {
-  const [products, freeTests, books] = await Promise.all([getProducts(), getFreeTests(), getPlannedBooks()]);
-  const from = Math.min(...products.map((p) => p.priceInr));
+  const [freeTests, books] = await Promise.all([getFreeTests(), getPlannedBooks()]);
 
   const areas = [
     {
@@ -23,7 +22,7 @@ export default async function StudyMaterialPage() {
       icon: Layers,
       title: "Test series",
       text: "Full mock test series for IMU-CET and six sponsorship companies, with worked solutions.",
-      meta: `${products.length} packages · from ${formatInr(from)}`,
+      meta: "Exam-pattern tests · detailed reports",
       status: null,
     },
     {
@@ -31,7 +30,7 @@ export default async function StudyMaterialPage() {
       icon: ClipboardCheck,
       title: "Free mock tests",
       text: "Try the pattern before you buy: two IMU-CET tests and one Anglo-Eastern test.",
-      meta: `${freeTests.length} tests · free with registration`,
+      meta: `${freeTests.length} full-length tests · instant report`,
       status: null,
     },
     {
