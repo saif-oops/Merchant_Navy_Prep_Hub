@@ -33,13 +33,12 @@ export function FreeTestCard({ test }: { test: FreeTestView }) {
   return (
     <article className={card}>
       <div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           {test.logo ? (
             <LogoPlate src={test.logo} alt={`${test.examName} logo`} size="md" />
           ) : (
             <IconTile icon={<FileQuestion className="size-5" />} />
           )}
-          <Pill tone="brand">Free with registration</Pill>
         </div>
         <h3 className="mt-5 font-display text-xl font-semibold text-ink">{test.title}</h3>
         <dl className="mt-4 grid gap-2 text-sm text-ink-muted">
