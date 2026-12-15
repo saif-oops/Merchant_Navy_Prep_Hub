@@ -47,24 +47,16 @@ export function SiteFooter() {
 
   return (
     <footer className="relative">
-      {/* The banner sits on the seam: its top half over the page, its bottom half over the footer. */}
-      <div className="relative z-10 bg-[linear-gradient(180deg,transparent_50%,#c3d8ea_50%)] pt-10 sm:pt-14">
+      {/* The banner sits on the seam: the wrapper has no padding, so its 50% line is the banner's middle. */}
+      <div className="relative z-10 mt-12 bg-[linear-gradient(180deg,transparent_50%,#c3d8ea_50%)] sm:mt-16">
         <Container>
-          <div className="gloss-navy sheen relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[2rem] p-8 shadow-[0_28px_60px_-24px_rgb(2_30_78/0.55)] sm:flex-row sm:items-center sm:p-10">
-            <Globe
-              id="footer-globe"
-              className="absolute -right-10 -bottom-20 size-56 opacity-70"
-            />
-            <div className="relative">
-              <p className="max-w-xl font-display text-2xl font-semibold text-white sm:text-3xl">
-                Practise with our test series. Study with our IMU-CET book.
-              </p>
-              <p className="mt-2 max-w-xl text-sm text-ice/80">
-                Exam-pattern mock tests for IMU-CET and six sponsorship
-                companies, with detailed reports. Our printed IMU-CET book is
-                launching soon.
-              </p>
-            </div>
+          <div className="gloss-navy sheen relative mx-auto flex max-w-5xl flex-col items-start justify-between gap-5 overflow-hidden rounded-[1.75rem] px-7 py-7 shadow-[0_28px_60px_-24px_rgb(2_30_78/0.55)] sm:flex-row sm:items-center sm:px-10 sm:py-8">
+            <Globe id="footer-globe" className="absolute -right-10 -bottom-24 size-52 opacity-60" />
+            <p className="relative font-display text-2xl leading-snug font-semibold text-white sm:text-[1.75rem]">
+              Practice with our Test Series.
+              <br />
+              Study with our IMU-CET Book.
+            </p>
             <div className="relative flex flex-wrap gap-3">
               <ButtonLink href="/test-series" variant="white" size="lg">
                 Test series <ArrowUpRight className="size-4" aria-hidden />

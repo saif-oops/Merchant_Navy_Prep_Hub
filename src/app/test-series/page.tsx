@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BundleCard } from "@/components/cards/cards";
 import { SeriesCarousel } from "@/components/cards/SeriesCarousel";
+import { ReportShowcase } from "@/components/ReportShowcase";
 import { Container, PageHero, SectionIntro } from "@/components/ui/primitives";
 import { getBundles, getSingleSeries } from "@/lib/data";
 
@@ -32,6 +33,8 @@ export default async function TestSeriesPage() {
           <SectionIntro id="series-title" title="Individual test series" align="left" />
           <SeriesCarousel products={singles} />
         </section>
+
+        <ReportShowcase />
       </Container>
     </>
   );
