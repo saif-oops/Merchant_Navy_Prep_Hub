@@ -187,6 +187,26 @@ export async function adminOverview(range: AdminRange): Promise<AdminOverview> {
   if (emptyPaid) attention.push({ tone: "amber", badge: String(emptyPaid), title: `${emptyPaid} paid test${emptyPaid === 1 ? " has" : "s have"} no questions yet.`, text: 'Students who bought the series see these as "coming soon".', tab: "tests" });
   if (unpaidToday) attention.push({ tone: "blue", badge: String(unpaidToday), title: `${unpaidToday} payment${unpaidToday === 1 ? " was" : "s were"} not completed today.`, text: "These students reached the payment window but did not pay. They may need a call.", tab: "orders" });
 
+  const from30 = new Date(today.getTime() - 29 * DAY);
+  const [totalStudents, totalBuyers, daily30, courses] = await Promise.all([
+    students.countDocuments({}),
+    orders.distinct("studentId", realPaid).then((x) => x.length),
+    orders
+      .aggregate<{ _id: string; v: number; n: number }>([
+        { $match: { ...realPaid, paidAt: { $gte: from30 } } },
+        { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$paidAt", timezone: TZ } }, v: { $sum: "$amountPaise" }, n: { $sum: 1 } } },
+      ])
+      .toArray(),
+    students.aggregate<{ _id: string | null; n: number }>([{ $group: { _id: "$course", n: { $sum: 1 } } }, { $sort: { n: -1 } }]).toArray(),
+  ]);
+  const dayLabel = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+  const daily = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(from30.getTime() + i * DAY + IST_MS).toISOString().slice(0, 10);
+    const row = daily30.find((r) => r._id === d);
+    return { day: d, label: dayLabel(d), earningsInr: (row?.v ?? 0) / 100, orders: row?.n ?? 0 };
+  });
+  const byCourse = courses.map((c) => ({ course: c._id ? courseLabel(c._id as Parameters<typeof courseLabel>[0]) : "Not given", students: c.n }));
+
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
   return {
     range,
@@ -207,6 +227,10 @@ export async function adminOverview(range: AdminRange): Promise<AdminOverview> {
     })),
     attention,
     tests: { live, total: allTests },
+    totals: { students: totalStudents, buyers: totalBuyers },
+    daily,
+    sparkDays: days.map(dayLabel),
+    byCourse,
   };
 }
 

@@ -30,6 +30,23 @@ export interface DashboardReport {
   marks: number;
   totalMarks: number;
   percentage: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  /** Percent of attempted questions answered right. */
+  accuracy: number;
+}
+
+/** One subject over all submitted tests. */
+export interface DashboardSubject {
+  subject: string;
+  questions: number;
+  attempted: number;
+  correct: number;
+  /** Percent of attempted questions answered right. */
+  accuracy: number;
+  /** Percent of the subject's questions the student attempted. */
+  attemptRate: number;
 }
 
 export interface DashboardProgress {
@@ -49,6 +66,8 @@ export interface DashboardData {
   orders: OrderSummary[];
   /** Every chapter the student has answered questions in, across all submitted tests (weakest first). */
   chapters: DashboardChapter[];
+  /** Accuracy and attempt rate per subject across submitted tests, in first-seen order. */
+  subjects: DashboardSubject[];
 }
 
 export interface DashboardChapter {

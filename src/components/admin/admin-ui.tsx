@@ -66,7 +66,7 @@ export function Notice({ tone, children }: { tone: "ok" | "error"; children: Rea
 }
 
 /** Clear "liquid glass" panel (globals.css). Add your own radius and padding. */
-export const glass = "lg-glass";
+export const glass = "ix-glass";
 export const tableWrap = cn(glass, "overflow-x-auto rounded-[26px]");
 export const th = "px-4 py-3 font-medium";
 export const td = "px-4 py-3 align-top";

@@ -1,7 +1,7 @@
 import "server-only";
 import { courseLabel } from "@/lib/auth";
 import { getCartCatalogue } from "@/lib/data";
-import type { DashboardChapter, DashboardData, DashboardProgress, DashboardTest } from "@/lib/dashboard-types";
+import type { DashboardChapter, DashboardData, DashboardProgress, DashboardSubject, DashboardTest } from "@/lib/dashboard-types";
 import { getDb, type StudentDoc } from "./db";
 import { listOrders } from "./orders";
 import { demoTestsEnabled, finalizeExpired } from "./test-engine";
@@ -10,7 +10,11 @@ import type { AttemptDoc, TestDoc } from "./test-models";
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 type AttemptLite = Pick<AttemptDoc, "_id" | "testCode" | "status" | "deadlineAt" | "submittedAt" | "examSlug"> & {
-  result: { overall: { marks: number; percentage: number }; totalMarks: number } | null;
+  result: {
+    overall: { marks: number; percentage: number; correct: number; wrong: number; skipped: number; accuracy: number };
+    totalMarks: number;
+    subjects: { subject: string; totalQuestions: number; attempted: number; correct: number }[];
+  } | null;
 };
 
 /** Everything the student dashboard shows, read in a few queries. */
@@ -32,7 +36,7 @@ export async function buildDashboard(student: StudentDoc): Promise<DashboardData
     attempts
       .find(
         { studentId: student._id },
-        { projection: { testCode: 1, status: 1, deadlineAt: 1, submittedAt: 1, examSlug: 1, "result.overall.marks": 1, "result.overall.percentage": 1, "result.totalMarks": 1 } },
+        { projection: { testCode: 1, status: 1, deadlineAt: 1, submittedAt: 1, examSlug: 1, "result.overall": 1, "result.totalMarks": 1, "result.subjects": 1 } },
       )
       .sort({ startedAt: 1 })
       .toArray() as Promise<AttemptLite[]>,
@@ -85,7 +89,27 @@ export async function buildDashboard(student: StudentDoc): Promise<DashboardData
       marks: round2(a.result!.overall.marks),
       totalMarks: a.result!.totalMarks,
       percentage: round2(a.result!.overall.percentage),
+      correct: a.result!.overall.correct ?? 0,
+      wrong: a.result!.overall.wrong ?? 0,
+      skipped: a.result!.overall.skipped ?? 0,
+      accuracy: round2(a.result!.overall.accuracy ?? 0),
     }));
+
+  const subjectMap = new Map<string, DashboardSubject>();
+  for (const a of submittedList) {
+    for (const s of a.result!.subjects ?? []) {
+      const x = subjectMap.get(s.subject) ?? { subject: s.subject, questions: 0, attempted: 0, correct: 0, accuracy: 0, attemptRate: 0 };
+      x.questions += s.totalQuestions;
+      x.attempted += s.attempted;
+      x.correct += s.correct;
+      subjectMap.set(s.subject, x);
+    }
+  }
+  const subjects = [...subjectMap.values()].map((x) => ({
+    ...x,
+    accuracy: x.attempted ? round2((x.correct / x.attempted) * 100) : 0,
+    attemptRate: x.questions ? round2((x.attempted / x.questions) * 100) : 0,
+  }));
 
   // One chart per exam and paper size, oldest first.
   const groups = new Map<string, DashboardProgress>();
@@ -113,6 +137,7 @@ export async function buildDashboard(student: StudentDoc): Promise<DashboardData
     progress: [...groups.values()],
     orders: await listOrders(student._id),
     chapters: await chapterSummary(student),
+    subjects,
   };
 }
 

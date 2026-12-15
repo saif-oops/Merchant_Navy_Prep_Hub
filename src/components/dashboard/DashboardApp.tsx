@@ -37,7 +37,7 @@ const dateText = (iso: string) =>
 
 function Section({ icon: Icon, title, action, children, testId }: { icon: typeof BookOpen; title: string; action?: ReactNode; children: ReactNode; testId: string }) {
   return (
-    <section className="lg-glass rounded-[28px] p-5 sm:p-7" data-testid={testId}>
+    <section className="ix-glass rounded-[28px] p-5 sm:p-7" data-testid={testId}>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <span className="inline-flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand ring-1 ring-brand/15 ring-inset">
           <Icon className="size-5" strokeWidth={1.9} aria-hidden />

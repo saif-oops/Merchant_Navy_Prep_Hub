@@ -1,0 +1,552 @@
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { cn } from "@/lib/format";
+
+/*
+ * Building blocks for the insight dashboards (student and admin), in the
+ * "liquid glass insights" style: glass cards, a pill tab bar, stat tiles with a
+ * change chip, a thick ring, gradient bars, a radar and stacked capsule bars.
+ * Colours are the site's blues; green and red only mean good and bad.
+ */
+
+export const IX = {
+  ink: "#0e1f2a",
+  muted: "rgba(14,31,42,.64)",
+  faint: "rgba(14,31,42,.46)",
+  grid: "rgba(14,31,42,.08)",
+  blue: "#0172c3",
+  bright: "#2b93de",
+  light: "#7cc6ff",
+  deep: "#0a5fae",
+  navy: "#021e4e",
+  sky: "#72a6cb",
+  good: "#0b7d66",
+  bad: "#b8401f",
+  green: "#10b981",
+  red: "#ef4444",
+  amber: "#f2a600",
+  slate: "#b8c7d6",
+};
+
+/* ------------------------------------------------------------------ */
+/* Frame                                                               */
+/* ------------------------------------------------------------------ */
+
+export function IxCard({
+  title,
+  sub,
+  aside,
+  className,
+  children,
+}: {
+  title?: ReactNode;
+  sub?: ReactNode;
+  aside?: ReactNode;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className={cn("ix-glass ix-card flex min-w-0 flex-col", className)}>
+      {(title || aside) && (
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            {title && <h2 className="text-[17px] font-bold text-[#0e1f2a]">{title}</h2>}
+            {sub && <p className="ix-muted mt-1 text-[13px]">{sub}</p>}
+          </div>
+          {aside}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** Pill tab bar with a raised white pill on the chosen tab. Scrolls sideways on phones. */
+export function IxTabs<K extends string>({
+  items,
+  value,
+  onChange,
+  label,
+}: {
+  items: { key: K; label: string; icon?: typeof ArrowUp }[];
+  value: K;
+  onChange: (k: K) => void;
+  label: string;
+}) {
+  return (
+    <nav aria-label={label} className="ix-glass max-w-full overflow-x-auto rounded-full p-1 [scrollbar-width:none]">
+      <div className="flex w-max gap-0.5">
+        {items.map(({ key, label: l, icon: Icon }) => {
+          const on = key === value;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onChange(key)}
+              aria-current={on ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-full px-[18px] py-2.5 text-sm font-semibold whitespace-nowrap transition-colors",
+                on ? "ix-pill text-[#0e1f2a]" : "ix-muted hover:text-[#0e1f2a]",
+              )}
+              data-testid={`ix-tab-${key}`}
+            >
+              {Icon && <Icon className="size-4" strokeWidth={1.9} aria-hidden />}
+              {l}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/** Small segmented control (for example a period picker). */
+export function IxSeg<K extends string>({ items, value, onChange, label }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="ix-glass inline-flex rounded-full p-1">
+      {items.map((i) => (
+        <button
+          key={i.key}
+          type="button"
+          onClick={() => onChange(i.key)}
+          aria-pressed={i.key === value}
+          className={cn("rounded-full px-4 py-2 text-[13px] font-semibold whitespace-nowrap", i.key === value ? "ix-pill text-[#0e1f2a]" : "ix-muted hover:text-[#0e1f2a]")}
+        >
+          {i.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** "↑ 9%" chip in green or red, with optional "vs …" text after it. */
+export function IxDelta({ pct, vs, invert = false, suffix = "%" }: { pct: number | null; vs?: string; invert?: boolean; suffix?: string }) {
+  if (pct === null || !Number.isFinite(pct)) return vs ? <p className="ix-muted mt-2 text-xs">{vs}</p> : null;
+  const up = pct >= 0;
+  const good = invert ? !up : up;
+  const Arrow = up ? ArrowUp : ArrowDown;
+  const shown = Math.abs(Math.round(pct * 10) / 10).toLocaleString("en-IN");
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+      <span className="ix-chip" style={{ color: good ? IX.good : IX.bad }}>
+        <Arrow className="size-3" strokeWidth={2.6} aria-hidden />
+        {shown}
+        {suffix}
+      </span>
+      {vs && <span className="ix-muted font-medium">{vs}</span>}
+    </p>
+  );
+}
+
+/** Stat tile: label, small icon in the corner, big number and a change chip. */
+export function IxStat({
+  label,
+  value,
+  icon: Icon,
+  delta,
+  note,
+  testId,
+}: {
+  label: string;
+  value: string;
+  icon: typeof ArrowUp;
+  delta?: { pct: number | null; vs?: string; invert?: boolean; suffix?: string };
+  note?: string;
+  testId?: string;
+}) {
+  return (
+    <div className="ix-glass flex min-w-0 flex-col rounded-[28px] px-5 py-[18px]" data-testid={testId}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="ix-muted text-[13px] font-medium">{label}</p>
+        <span className="ix-glass flex size-8 shrink-0 items-center justify-center rounded-[10px] text-[#0172c3]">
+          <Icon className="size-4" strokeWidth={1.9} aria-hidden />
+        </span>
+      </div>
+      <p className="mt-1.5 truncate text-[32px] leading-tight font-bold tracking-[-0.02em] text-[#0e1f2a] tabular-nums">{value}</p>
+      {delta ? <IxDelta {...delta} /> : note ? <p className="ix-muted mt-2 truncate text-xs">{note}</p> : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Ring                                                                */
+/* ------------------------------------------------------------------ */
+
+/** Thick ring with a ghost ring under it for depth, and the figure in the middle. */
+export function IxRing({ fraction, center, centerSub, label }: { fraction: number; center: string; centerSub: string; label: string }) {
+  const id = useId().replace(/:/g, "");
+  const r = 50;
+  const c = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(1, fraction));
+  return (
+    <svg viewBox="0 0 124 132" className="mx-auto w-[184px] max-w-full" role="img" aria-label={label}>
+      <defs>
+        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={IX.bright} />
+          <stop offset="1" stopColor={IX.deep} />
+        </linearGradient>
+      </defs>
+      <circle cx="62" cy="68" r={r} fill="none" strokeWidth="13" stroke={IX.blue} opacity=".1" />
+      <circle cx="62" cy="62" r={r} fill="none" strokeWidth="13" stroke={IX.blue} opacity=".14" />
+      {f > 0 && (
+        <circle
+          cx="62"
+          cy="62"
+          r={r}
+          fill="none"
+          strokeWidth="13"
+          stroke={`url(#${id}g)`}
+          strokeLinecap="round"
+          strokeDasharray={`${Math.max(f * c - 0.01, 0.01)} ${c}`}
+          transform="rotate(-90 62 62)"
+          style={{ filter: "drop-shadow(0 4px 6px rgb(2 45 95 / .25))" }}
+        />
+      )}
+      <circle cx="62" cy="62" r="38" fill="#fff" fillOpacity=".35" />
+      <text x="62" y="64" textAnchor="middle" fontSize="20" fontWeight="700" fill={IX.ink} letterSpacing="-.5">
+        {center}
+      </text>
+      <text x="62" y="79" textAnchor="middle" fontSize="8.5" fill={IX.muted}>
+        {centerSub}
+      </text>
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Bars                                                                */
+/* ------------------------------------------------------------------ */
+
+export interface IxBar {
+  label: string;
+  value: number;
+  /** Lines shown in the hover tip. */
+  tip: string[];
+  /** Optional colour for this bar (for example green or red against a cut-off). */
+  tone?: "good" | "bad";
+}
+
+/** Vertical gradient bars with rounded tops, gridlines, an optional dashed line, and a glass tip on hover. */
+export function IxBars({
+  bars,
+  max,
+  format,
+  line,
+  height = 210,
+  label,
+  everyNthLabel,
+}: {
+  bars: IxBar[];
+  max?: number;
+  format: (v: number) => string;
+  line?: { value: number; label: string };
+  height?: number;
+  label: string;
+  everyNthLabel?: number;
+}) {
+  const id = useId().replace(/:/g, "");
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 640;
+  const H = height;
+  const left = 46;
+  const right = 8;
+  const top = 14;
+  const bottom = 26;
+  const top0 = Math.max(max ?? 0, line?.value ?? 0, ...bars.map((b) => b.value), 1);
+  const step = niceStep(top0 / 4);
+  const yMax = step * Math.ceil(top0 / step);
+  const ticks = Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step);
+  const n = Math.max(bars.length, 1);
+  const slot = (W - left - right) / n;
+  const bw = Math.min(26, slot * 0.62);
+  const x = (i: number) => left + slot * i + slot / 2;
+  const y = (v: number) => top + (1 - v / yMax) * (H - top - bottom);
+  const nth = everyNthLabel ?? Math.max(1, Math.ceil(n / 8));
+  const h = hover !== null ? bars[hover] : null;
+
+  return (
+    <div className="relative mt-3" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
+        <defs>
+          <linearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={IX.bright} />
+            <stop offset="1" stopColor={IX.bright} stopOpacity=".35" />
+          </linearGradient>
+          <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={IX.green} />
+            <stop offset="1" stopColor={IX.green} stopOpacity=".35" />
+          </linearGradient>
+          <linearGradient id={`${id}r`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={IX.red} />
+            <stop offset="1" stopColor={IX.red} stopOpacity=".35" />
+          </linearGradient>
+          <linearGradient id={`${id}s`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#fff" stopOpacity=".45" />
+            <stop offset=".5" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={left} x2={W - right} y1={y(t)} y2={y(t)} stroke={IX.grid} shapeRendering="crispEdges" />
+            <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fontWeight="500" fill={IX.faint}>
+              {format(t)}
+            </text>
+          </g>
+        ))}
+        {line && (
+          <g>
+            <line x1={left} x2={W - right} y1={y(line.value)} y2={y(line.value)} stroke={IX.amber} strokeWidth="1.5" strokeDasharray="5 5" />
+            <text x={W - right} y={y(line.value) - 6} textAnchor="end" fontSize="11" fontWeight="600" fill="#b45309">
+              {line.label}
+            </text>
+          </g>
+        )}
+        {bars.map((b, i) => {
+          const yy = y(b.value);
+          const hh = Math.max(H - bottom - yy, 3);
+          const fill = b.tone === "good" ? `url(#${id}g)` : b.tone === "bad" ? `url(#${id}r)` : `url(#${id}b)`;
+          const dim = hover !== null && hover !== i;
+          return (
+            <g key={i} opacity={dim ? 0.38 : 1} style={{ transition: "opacity .25s" }}>
+              <rect x={x(i) - bw / 2} y={H - bottom - hh} width={bw} height={hh} rx={Math.min(bw / 2, 7)} fill={fill} />
+              <rect x={x(i) - bw / 2} y={H - bottom - hh} width={bw} height={hh} rx={Math.min(bw / 2, 7)} fill={`url(#${id}s)`} />
+              <rect x={x(i) - slot / 2} y={top} width={slot} height={H - top - bottom} fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={-1} />
+              {(i % nth === 0 || (i === n - 1 && (n - 1) % nth >= nth / 2)) && (
+                <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fontWeight="500" fill={IX.faint}>
+                  {b.label}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      {h && hover !== null && (
+        <div
+          className="ix-glass pointer-events-none absolute z-10 min-w-[150px] rounded-[14px] px-3 py-2.5 text-xs"
+          style={{ left: `${(x(hover) / W) * 100}%`, top: 0, transform: `translateX(${x(hover) / W > 0.65 ? "-105%" : "8%"})`, background: "rgb(255 255 255 / .86)" }}
+        >
+          {h.tip.map((t, k) => (
+            <p key={k} className={k === 0 ? "ix-muted mb-1 font-semibold" : "font-semibold text-[#0e1f2a]"}>
+              {t}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function niceStep(raw: number) {
+  if (raw <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p;
+  return 10 * p;
+}
+
+/* ------------------------------------------------------------------ */
+/* Radar                                                               */
+/* ------------------------------------------------------------------ */
+
+export interface IxRadarSeries {
+  key: string;
+  label: string;
+  color: string;
+  /** One value per axis, 0..max. */
+  values: number[];
+  format?: (v: number) => string;
+}
+
+/** Radar (spider) chart with a tab per series; the chosen series is drawn bold and the others faint. */
+export function IxRadar({ axes, series, max = 100, label, footer }: { axes: string[]; series: IxRadarSeries[]; max?: number; label: string; footer?: (s: IxRadarSeries) => ReactNode }) {
+  const [pick, setPick] = useState(series[0]?.key ?? "");
+  const [fill, setFill] = useState(true);
+  const chosen = series.find((s) => s.key === pick) ?? series[0];
+  const W = 330;
+  const H = 280;
+  const cx = W / 2;
+  const cy = 142;
+  const R = 88;
+  const n = Math.max(axes.length, 3);
+  const pt = (i: number, v: number) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    const r = (Math.max(0, Math.min(max, v)) / max) * R;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
+  };
+  const poly = (vals: number[]) => vals.map((v, i) => pt(i, v).map((q) => q.toFixed(1)).join(",")).join(" ");
+
+  if (!chosen || axes.length < 3) {
+    return <p className="ix-muted mt-6 rounded-2xl bg-white/40 p-6 text-center text-sm">The radar appears once there are answers in at least three subjects.</p>;
+  }
+
+  return (
+    <div className="mt-4 flex flex-1 flex-col">
+      {series.length > 1 && (
+        <div className="flex rounded-full bg-white/35 p-1 shadow-[inset_0_1px_1px_#fff]">
+          {series.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => setPick(s.key)}
+              aria-pressed={s.key === chosen.key}
+              className={cn("flex-1 rounded-full px-3 py-2 text-[13px] font-semibold", s.key === chosen.key ? "ix-pill text-[#0e1f2a]" : "ix-muted hover:text-[#0e1f2a]")}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs">
+        {series.map((s) => (
+          <span key={s.key} className="ix-muted flex items-center gap-1.5">
+            <span className="size-2 rounded-full" style={{ background: s.color }} aria-hidden />
+            {s.label}
+          </span>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto mt-1 h-auto w-full max-w-[380px]" role="img" aria-label={label}>
+        {[0.25, 0.5, 0.75, 1].map((k) => (
+          <polygon key={k} points={poly(axes.map(() => max * k))} fill={k === 1 ? IX.blue : "none"} fillOpacity=".04" stroke={IX.blue} strokeOpacity=".14" />
+        ))}
+        {axes.map((a, i) => {
+          const [x1, y1] = pt(i, max);
+          const [lx, ly0] = pt(i, max * 1.14);
+          // Labels above the centre sit higher, below it lower, so lines and dots never cross them.
+          const ly = ly0 < cy - 8 ? ly0 - 6 : ly0 > cy + 8 ? ly0 + 14 : ly0 + 4;
+          return (
+            <g key={a}>
+              <line x1={cx} y1={cy} x2={x1} y2={y1} stroke={IX.blue} strokeOpacity=".12" />
+              <text x={lx} y={ly} textAnchor={Math.abs(lx - cx) < 4 ? "middle" : lx > cx ? "start" : "end"} fontSize="11" fontWeight={i === 0 ? 600 : 500} fill={i === 0 ? IX.ink : IX.muted}>
+                {a}
+              </text>
+            </g>
+          );
+        })}
+        {series
+          .filter((s) => s.key !== chosen.key)
+          .map((s) => (
+            <g key={s.key} opacity=".46">
+              <polygon points={poly(s.values)} fill="none" stroke={s.color} strokeWidth="1.5" strokeLinejoin="round" />
+              {s.values.map((v, i) => {
+                const [px, py] = pt(i, v);
+                return <circle key={i} cx={px} cy={py} r="2.2" fill={s.color} />;
+              })}
+            </g>
+          ))}
+        <polygon points={poly(chosen.values)} fill={chosen.color} fillOpacity={fill ? 0.18 : 0} stroke={chosen.color} strokeWidth="2.5" strokeLinejoin="round" />
+        {chosen.values.map((v, i) => {
+          const [px, py] = pt(i, v);
+          return <circle key={i} cx={px} cy={py} r="4" fill={chosen.color} stroke="#fff" strokeWidth="2" />;
+        })}
+      </svg>
+      <div className="mt-auto flex items-center justify-between border-t border-[rgba(14,31,42,.08)] pt-3 text-[13px]">
+        <span className="ix-muted">{footer ? footer(chosen) : chosen.label}</span>
+        <label className="ix-muted flex cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} className="size-4 accent-[#0172c3]" />
+          Fill area
+        </label>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Stacked capsule bars                                                */
+/* ------------------------------------------------------------------ */
+
+/** Columns made of separate rounded capsules, one per part, with a summary of the chosen column below. */
+export function IxStacked({
+  columns,
+  keys,
+  label,
+  format = (v) => v.toLocaleString("en-IN"),
+  height = 220,
+}: {
+  columns: { label: string; sub?: string; parts: number[] }[];
+  keys: { name: string; color: string }[];
+  label: string;
+  format?: (v: number) => string;
+  height?: number;
+}) {
+  const [sel, setSel] = useState(columns.length - 1);
+  const W = 560;
+  const H = height;
+  const left = 34;
+  const right = 6;
+  const top = 10;
+  const bottom = 26;
+  const totals = columns.map((c) => c.parts.reduce((t, v) => t + v, 0));
+  const top0 = Math.max(...totals, 1);
+  const step = niceStep(top0 / 2);
+  const yMax = step * Math.ceil(top0 / step);
+  const n = Math.max(columns.length, 1);
+  const slot = (W - left - right) / n;
+  const bw = Math.min(22, slot * 0.5);
+  const x = (i: number) => left + slot * i + slot / 2;
+  const scale = (v: number) => (v / yMax) * (H - top - bottom);
+  const gap = 3;
+  const chosen = columns[Math.min(sel, columns.length - 1)];
+
+  return (
+    <div className="mt-3 flex flex-1 flex-col">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
+        {[0, yMax / 2, yMax].map((t) => (
+          <g key={t}>
+            <line x1={left} x2={W - right} y1={H - bottom - scale(t)} y2={H - bottom - scale(t)} stroke={IX.grid} shapeRendering="crispEdges" />
+            <text x={left - 8} y={H - bottom - scale(t) + 4} textAnchor="end" fontSize="11" fontWeight="500" fill={IX.faint}>
+              {format(t)}
+            </text>
+          </g>
+        ))}
+        {columns.map((c, i) => {
+          const on = i === sel;
+          // Height of each capsule, then where it starts: stacked upwards from the baseline.
+          const heights = c.parts.map((v) => (v > 0 ? Math.max(scale(v) - gap, bw * 0.6) : 0));
+          const tops = heights.map((_, k) => H - bottom - heights.slice(0, k + 1).reduce((t, hgt) => t + hgt + (hgt ? gap : 0), 0) + gap);
+          return (
+            <g key={i} opacity={on ? 1 : 0.62} style={{ cursor: "pointer", transition: "opacity .25s" }} onMouseEnter={() => setSel(i)} onClick={() => setSel(i)}>
+              <rect x={x(i) - slot / 2} y={top} width={slot} height={H - top - bottom} fill="transparent" />
+              {c.parts.map((v, k) => {
+                if (v <= 0) return null;
+                const hh = heights[k];
+                const yy = tops[k];
+                return (
+                  <g key={k}>
+                    <rect x={x(i) - bw / 2} y={yy} width={bw} height={hh} rx={bw / 2} fill={keys[k].color} />
+                    <rect x={x(i) - bw / 2 + 2} y={yy + 2} width={bw * 0.38} height={Math.max(hh - 4, 2)} rx={bw * 0.2} fill="#fff" fillOpacity=".28" />
+                  </g>
+                );
+              })}
+              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fontWeight={on ? 700 : 500} fill={on ? IX.ink : IX.faint}>
+                {c.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="mt-2 flex flex-wrap justify-center gap-4 text-xs">
+        {keys.map((k) => (
+          <span key={k.name} className="ix-muted flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full" style={{ background: k.color }} aria-hidden />
+            {k.name}
+          </span>
+        ))}
+      </div>
+      {chosen && (
+        <div className="mt-auto grid grid-cols-[1.3fr_repeat(3,1fr)] gap-3 border-t border-[rgba(14,31,42,.08)] pt-3 text-[13px]" style={{ gridTemplateColumns: `1.3fr repeat(${keys.length}, 1fr)` }}>
+          <div className="min-w-0">
+            <p className="truncate font-bold text-[#0e1f2a]">{chosen.label}</p>
+            {chosen.sub && <p className="ix-muted truncate text-xs">{chosen.sub}</p>}
+          </div>
+          {keys.map((k, idx) => (
+            <div key={k.name} className="min-w-0">
+              <p className="ix-muted truncate text-xs">{k.name}</p>
+              <p className="font-bold text-[#0e1f2a] tabular-nums">{format(chosen.parts[idx] ?? 0)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

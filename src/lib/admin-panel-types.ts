@@ -38,6 +38,14 @@ export interface AdminOverview {
   latestStudents: { name: string; phone: string; course: string; bought: string[]; createdAt: string }[];
   attention: AdminAttention[];
   tests: { live: number; total: number };
+  /** All-time totals, for the "students who bought" ring. */
+  totals: { students: number; buyers: number };
+  /** Earnings per day for the last 30 days (India time), oldest first. */
+  daily: { day: string; label: string; earningsInr: number; orders: number }[];
+  /** The last 7 days (India time) matching the kpis' spark arrays, oldest first, e.g. "12 Dec". */
+  sparkDays: string[];
+  /** Registered students per course, largest first. */
+  byCourse: { course: string; students: number }[];
 }
 
 export interface AdminStudentRow {
