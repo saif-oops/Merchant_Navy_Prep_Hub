@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
-  ExternalLink,
+  House,
   FileSpreadsheet,
   IndianRupee,
   LayoutDashboard,
@@ -242,14 +242,9 @@ export function AdminShell() {
                   <Link
                     role="menuitem"
                     href="/"
-                    target="_blank"
                     className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#0e1f2a] hover:bg-white/80"
                   >
-                    <ExternalLink
-                      className="size-4 text-[#0172c3]"
-                      aria-hidden
-                    />{" "}
-                    View website
+                    <House className="size-4 text-[#0172c3]" aria-hidden /> Home
                   </Link>
                   <button
                     role="menuitem"
