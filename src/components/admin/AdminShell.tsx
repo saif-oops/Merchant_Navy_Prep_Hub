@@ -169,7 +169,7 @@ export function AdminShell() {
 
   return (
     <div
-      className="ix-page relative overflow-clip"
+      className="ix-page relative"
       style={{ ["--frost" as string]: frost }}
     >
       <div className="ix-bg" aria-hidden />
