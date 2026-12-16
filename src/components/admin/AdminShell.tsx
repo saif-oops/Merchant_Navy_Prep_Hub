@@ -198,9 +198,9 @@ export function AdminShell() {
             <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#0e1f2a] sm:text-[26px]">{tab === "overview" ? `Welcome back, ${first}` : TITLES[tab]}</h1>
             <p className="ix-muted mt-0.5 text-[13px]">{today()}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
             <form
-              className="ix-glass flex w-[min(280px,100%)] items-center gap-2 rounded-full px-4 py-2.5"
+              className="ix-glass flex h-[46px] w-full items-center gap-2 rounded-full px-4 md:w-[250px] md:shrink-0"
               onSubmit={(e) => {
                 e.preventDefault();
                 go("students", { q: search.trim() });
