@@ -478,8 +478,7 @@
     z-index: 0;
     pointer-events: none;
     background: #cfe5f8 url("/images/dashboard-bg.webp") center / cover no-repeat;
-    /* A little more contrast than the photo itself, so the waves read clearly around the panel. */
-    filter: saturate(1.15) contrast(1.18) brightness(0.97);
+    filter: saturate(0.92) brightness(1.03);
   }
   @media (max-width: 640px) {
     .ix-bg {

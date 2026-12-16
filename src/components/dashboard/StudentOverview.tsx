@@ -199,9 +199,9 @@ export function StudentOverview({ data, onGo }: { data: DashboardData; onGo: (t:
                 parts: [r.correct, r.wrong, r.skipped],
               }))}
               keys={[
-                { name: "Right", color: IX.green },
-                { name: "Wrong", color: IX.red },
-                { name: "Skipped", color: IX.slate },
+                { name: "Right", color: "#059669", edge: "#047857" },
+                { name: "Wrong", color: "#dc2626", edge: "#b91c1c" },
+                { name: "Skipped", color: "#94a3b8", edge: "#64748b" },
               ]}
               label="Right, wrong and skipped answers in each of your recent tests."
             />

@@ -636,10 +636,10 @@ export function IxStacked({
   keys,
   label,
   format = (v) => v.toLocaleString("en-IN"),
-  height = 220,
+  height = 270,
 }: {
   columns: { label: string; sub?: string; parts: number[] }[];
-  keys: { name: string; color: string }[];
+  keys: { name: string; color: string; edge?: string }[];
   label: string;
   format?: (v: number) => string;
   height?: number;
@@ -688,8 +688,9 @@ export function IxStacked({
                 const yy = tops[k];
                 return (
                   <g key={k} className="ix-grow" style={{ ["--i" as string]: i * 2 + k }}>
-                    <rect x={x(i) - bw / 2} y={yy} width={bw} height={hh} rx={bw / 2} fill={keys[k].color} />
-                    <rect x={x(i) - bw / 2 + 2} y={yy + 2} width={bw * 0.38} height={Math.max(hh - 4, 2)} rx={bw * 0.2} fill="#fff" fillOpacity=".28" />
+                    {/* Solid colour with a darker edge, so each capsule stands out from the glass */}
+                    <rect x={x(i) - bw / 2} y={yy} width={bw} height={hh} rx={bw / 2} fill={keys[k].color} stroke={keys[k].edge ?? keys[k].color} strokeWidth="1.5" />
+                    <rect x={x(i) - bw / 2 + 3} y={yy + 3} width={bw * 0.3} height={Math.max(hh - 6, 2)} rx={bw * 0.15} fill="#fff" fillOpacity=".22" />
                   </g>
                 );
               })}
