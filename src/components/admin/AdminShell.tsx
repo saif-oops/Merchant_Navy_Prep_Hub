@@ -89,7 +89,7 @@ export function AdminShell() {
   const [loading, setLoading] = useState(false);
   const [loadNo, setLoadNo] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [frost, setFrost] = useState(0.5);
+  const [frost, setFrost] = useState(0.35);
   const [search, setSearch] = useState(studentQuery);
 
   useEffect(() => {

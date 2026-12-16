@@ -58,7 +58,7 @@ export function StudentShell({
   const router = useRouter();
   const { signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [frost, setFrost] = useState(0.5);
+  const [frost, setFrost] = useState(0.35);
   const menuRef = useRef<HTMLDivElement>(null);
   const initials = name
     .split(/\s+/)
