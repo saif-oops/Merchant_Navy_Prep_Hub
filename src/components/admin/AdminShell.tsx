@@ -51,7 +51,6 @@ const GROUPS = [
 ] as const;
 type Tab = (typeof GROUPS)[number]["tabs"][number]["key"];
 const TAB_KEYS = GROUPS.flatMap((g) => g.tabs.map((t) => t.key)) as Tab[];
-const TITLES: Record<Tab, string> = { overview: "Dashboard", tests: "Mock tests", results: "Results", students: "Students", orders: "Orders", articles: "Updates & blog" };
 
 const RANGES: { key: AdminRange; label: string }[] = [
   { key: "today", label: "Today" },
@@ -193,9 +192,10 @@ export function AdminShell() {
           </div>
         </div>
 
+        {tab === "overview" ? (
         <div className="mt-7 mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#0e1f2a] sm:text-[26px]">{tab === "overview" ? `Welcome back, ${first}` : TITLES[tab]}</h1>
+            <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#0e1f2a] sm:text-[26px]">Welcome back, {first}</h1>
             <p className="ix-muted mt-0.5 text-[13px]">{today()}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
@@ -216,9 +216,12 @@ export function AdminShell() {
                 className="w-full bg-transparent text-sm text-[#0e1f2a] outline-none placeholder:text-[rgba(14,31,42,.46)]"
               />
             </form>
-            {tab === "overview" && <IxSeg items={RANGES} value={range} onChange={setRange} label="Period" className="h-12 shrink-0" />}
+            <IxSeg items={RANGES} value={range} onChange={setRange} label="Period" className="h-12 shrink-0" />
           </div>
         </div>
+        ) : (
+          <div className="h-6" aria-hidden />
+        )}
 
         <div className="flex flex-col gap-4">
           {tab === "overview" && overview && <OverviewPanel data={overview} onGo={(t) => go(t)} />}
