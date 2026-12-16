@@ -126,17 +126,16 @@ export function OverviewPanel({ data, onGo }: { data: AdminOverview; onGo: Go })
         <IxCard title="Students by course" aside={<span className="ix-muted text-[13px]">Share of the largest</span>}>
           <IxRadar
             axes={courses.map((c) => c.course)}
-            series={[{ key: "students", label: "Students", color: IX.blue, values: courses.map((c) => (c.students / courseMax) * 100) }]}
+            series={[
+              {
+                key: "students",
+                label: "Students",
+                color: IX.blue,
+                values: courses.map((c) => (c.students / courseMax) * 100),
+                display: (i) => `${(courses[i]?.students ?? 0).toLocaleString("en-IN")} students`,
+              },
+            ]}
             label={`Students per course: ${courses.map((c) => `${c.course} ${c.students}`).join(", ")}.`}
-            footer={() =>
-              courses[0] ? (
-                <>
-                  Largest <b className="text-[#0e1f2a]">{courses[0].course} {courses[0].students}</b>
-                </>
-              ) : (
-                "No students yet"
-              )
-            }
           />
         </IxCard>
 

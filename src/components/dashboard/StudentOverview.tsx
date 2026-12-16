@@ -183,20 +183,10 @@ export function StudentOverview({ data, onGo }: { data: DashboardData; onGo: (t:
           <IxRadar
             axes={radarSubjects.map((s) => shortSubject(s.subject))}
             series={[
-              { key: "accuracy", label: "Accuracy", color: IX.blue, values: radarSubjects.map((s) => s.accuracy) },
-              { key: "attempt", label: "Attempt rate", color: IX.green, values: radarSubjects.map((s) => s.attemptRate) },
+              { key: "accuracy", label: "Accuracy", color: IX.blue, values: radarSubjects.map((s) => s.accuracy), display: (i) => `${Math.round(radarSubjects[i]?.accuracy ?? 0)}%` },
+              { key: "attempt", label: "Attempt rate", color: IX.green, values: radarSubjects.map((s) => s.attemptRate), display: (i) => `${Math.round(radarSubjects[i]?.attemptRate ?? 0)}%` },
             ]}
             label={`Accuracy by subject: ${radarSubjects.map((s) => `${s.subject} ${Math.round(s.accuracy)}%`).join(", ")}.`}
-            footer={(s) => {
-              const vals = s.values;
-              const lo = vals.length ? Math.min(...vals) : 0;
-              const weakest = radarSubjects[vals.indexOf(lo)];
-              return (
-                <>
-                  Weakest <b className="text-[#0e1f2a]">{weakest ? `${shortSubject(weakest.subject)} ${Math.round(lo)}` : "—"}</b>
-                </>
-              );
-            }}
           />
         </IxCard>
 

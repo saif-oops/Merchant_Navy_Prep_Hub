@@ -470,18 +470,42 @@
  */
 @layer components {
   .ix-page {
-    background:
-      radial-gradient(60% 45% at 85% 0%, rgb(43 147 222 / 0.28), transparent 70%),
-      radial-gradient(50% 40% at 0% 60%, rgb(114 166 203 / 0.3), transparent 70%),
-      linear-gradient(180deg, #d9eaf8 0%, #cfe5f8 45%, #d6e8f7 100%);
     color: #0e1f2a;
+    --frost: 0.5;
+  }
+  /* The wave photo behind the dashboards, fixed while the page scrolls. */
+  .ix-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: #cfe5f8 url("/images/dashboard-bg.webp") center / cover no-repeat;
+    filter: saturate(0.92) brightness(1.03);
+  }
+  @media (max-width: 640px) {
+    .ix-bg {
+      background-image: url("/images/dashboard-bg-sm.webp");
+    }
+  }
+  /* The big glass sheet that holds the title and every card. */
+  .ix-panel {
+    border-radius: 36px;
+    padding: 28px;
+    background: rgb(255 255 255 / 0.24) !important;
+  }
+  @media (max-width: 640px) {
+    .ix-panel {
+      border-radius: 26px;
+      padding: 16px;
+    }
   }
   .ix-glass {
     position: relative;
     background: rgb(255 255 255 / 0.42);
     border: 1px solid rgb(255 255 255 / 0.6);
-    backdrop-filter: blur(14px) saturate(1.75);
-    -webkit-backdrop-filter: blur(14px) saturate(1.75);
+    /* --frost (0 to 1) comes from the glass slider on the dashboards. */
+    backdrop-filter: blur(calc(2px + var(--frost, 0.5) * 24px)) saturate(calc(1.25 + var(--frost, 0.5) * 1));
+    -webkit-backdrop-filter: blur(calc(2px + var(--frost, 0.5) * 24px)) saturate(calc(1.25 + var(--frost, 0.5) * 1));
     box-shadow:
       0 40px 90px -40px rgb(2 45 95 / 0.42),
       0 12px 32px -16px rgb(2 45 95 / 0.24),
@@ -527,5 +551,101 @@
   }
   .ix-muted {
     color: rgb(14 31 42 / 0.64);
+  }
+  /* Soft light that follows the mouse across a card (--mx and --my are set on mouse move). */
+  .ix-spot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.32), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .ix-spot:hover::before {
+    opacity: 1;
+  }
+
+  /* Entrance: each row of the dashboard rises in turn, and cards in a row one after another. */
+  .ix-stagger > :not(.grid),
+  .ix-stagger > .grid > * {
+    animation: ix-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--r, 0) * 110ms + var(--c, 0) * 70ms);
+  }
+  .ix-stagger > :nth-child(2) { --r: 1; }
+  .ix-stagger > :nth-child(3) { --r: 2; }
+  .ix-stagger > :nth-child(4) { --r: 3; }
+  .ix-stagger > :nth-child(5) { --r: 4; }
+  .ix-stagger > :nth-child(6) { --r: 5; }
+  .ix-stagger > :nth-child(n + 7) { --r: 6; }
+  .ix-stagger > .grid > :nth-child(2) { --c: 1; }
+  .ix-stagger > .grid > :nth-child(3) { --c: 2; }
+  .ix-stagger > .grid > :nth-child(n + 4) { --c: 3; }
+
+  /* Bars and capsules grow up from the baseline. */
+  .ix-grow {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: ix-grow 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(250ms + var(--i, 0) * 28ms);
+  }
+  /* Ring arc sweeps round from the top. */
+  .ix-sweep {
+    animation: ix-sweep 1.2s cubic-bezier(0.3, 0.7, 0.2, 1) 0.2s both;
+  }
+  /* Radar shape grows out from the centre. */
+  .ix-pop {
+    transform-box: view-box;
+    animation: ix-pop 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both;
+  }
+  .ix-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ix-pulse 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ix-stagger > :not(.grid),
+    .ix-stagger > .grid > *,
+    .ix-grow,
+    .ix-sweep,
+    .ix-pop,
+    .ix-pulse {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ix-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+}
+@keyframes ix-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes ix-sweep {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+}
+@keyframes ix-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+@keyframes ix-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(3);
+    opacity: 0;
   }
 }
