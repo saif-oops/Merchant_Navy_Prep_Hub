@@ -337,8 +337,10 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-navy/50 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <div ref={ref} className={cn("glass my-8 w-full rounded-3xl bg-white/95 p-6 sm:p-8", wide ? "max-w-4xl" : "max-w-2xl")}>
+    <div className="fixed inset-0 z-[80] overflow-y-auto bg-navy/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title}>
+      {/* min-h-full + centring: short windows sit in the middle, tall ones start at the top and scroll, never cut off. */}
+      <div className="flex min-h-full items-start justify-center p-4 sm:items-center sm:p-8">
+      <div ref={ref} className={cn("w-full rounded-3xl bg-white p-6 shadow-[0_40px_90px_-30px_rgb(2_30_78/0.6)] ring-1 ring-white sm:p-8", wide ? "max-w-4xl" : "max-w-2xl")}>
         <div className="flex items-start justify-between gap-4">
           <h2 className="font-display text-2xl font-semibold text-ink">{title}</h2>
           <button type="button" onClick={onClose} className="rounded-full p-1.5 text-ink-muted hover:bg-ice" aria-label="Close">
@@ -346,6 +348,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
           </button>
         </div>
         {children}
+      </div>
       </div>
     </div>
   );
