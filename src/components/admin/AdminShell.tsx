@@ -200,7 +200,7 @@ export function AdminShell() {
           </div>
           <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
             <form
-              className="ix-glass flex h-[46px] w-full items-center gap-2 rounded-full px-4 md:w-[250px] md:shrink-0"
+              className="ix-glass flex h-12 w-full items-center gap-2 rounded-full px-4 md:w-[270px] md:shrink-0"
               onSubmit={(e) => {
                 e.preventDefault();
                 go("students", { q: search.trim() });
@@ -212,11 +212,11 @@ export function AdminShell() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Search students by name, phone or email"
-                placeholder="Search student, phone or email"
+                placeholder="Search students"
                 className="w-full bg-transparent text-sm text-[#0e1f2a] outline-none placeholder:text-[rgba(14,31,42,.46)]"
               />
             </form>
-            {tab === "overview" && <IxSeg items={RANGES} value={range} onChange={setRange} label="Period" />}
+            {tab === "overview" && <IxSeg items={RANGES} value={range} onChange={setRange} label="Period" className="h-12 shrink-0" />}
           </div>
         </div>
 

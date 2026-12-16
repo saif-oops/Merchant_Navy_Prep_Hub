@@ -103,16 +103,28 @@ export function IxTabs<K extends string>({
 }
 
 /** Small segmented control (for example a period picker). */
-export function IxSeg<K extends string>({ items, value, onChange, label }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; label: string }) {
+export function IxSeg<K extends string>({
+  items,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  items: { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+  label: string;
+  className?: string;
+}) {
   return (
-    <div role="group" aria-label={label} className="ix-glass inline-flex rounded-full p-1">
+    <div role="group" aria-label={label} className={cn("ix-glass inline-flex items-stretch rounded-full p-1", className)}>
       {items.map((i) => (
         <button
           key={i.key}
           type="button"
           onClick={() => onChange(i.key)}
           aria-pressed={i.key === value}
-          className={cn("rounded-full px-4 py-2 text-[13px] font-semibold whitespace-nowrap", i.key === value ? "ix-pill text-[#0e1f2a]" : "ix-muted hover:text-[#0e1f2a]")}
+          className={cn("flex items-center rounded-full px-4 py-2 text-[13px] font-semibold whitespace-nowrap", i.key === value ? "ix-pill text-[#0e1f2a]" : "ix-muted hover:text-[#0e1f2a]")}
         >
           {i.label}
         </button>
