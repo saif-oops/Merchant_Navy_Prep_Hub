@@ -680,7 +680,7 @@ export function IxStacked({
           const heights = c.parts.map((v) => (v > 0 ? Math.max(scale(v) - gap, bw * 0.6) : 0));
           const tops = heights.map((_, k) => H - bottom - heights.slice(0, k + 1).reduce((t, hgt) => t + hgt + (hgt ? gap : 0), 0) + gap);
           return (
-            <g key={i} opacity={on ? 1 : 0.62} style={{ cursor: "pointer", transition: "opacity .25s" }} onMouseEnter={() => setSel(i)} onClick={() => setSel(i)}>
+            <g key={i} style={{ cursor: "pointer" }} onMouseEnter={() => setSel(i)} onClick={() => setSel(i)}>
               <rect x={x(i) - slot / 2} y={top} width={slot} height={H - top - bottom} fill="transparent" />
               {c.parts.map((v, k) => {
                 if (v <= 0) return null;
