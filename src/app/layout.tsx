@@ -4,6 +4,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { ScrollReveal } from "@/components/layout/ScrollReveal";
+import { HideOnDashboards } from "@/components/layout/HideOnDashboards";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getCartCatalogue } from "@/lib/data";
@@ -40,7 +41,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </a>
         <AuthProvider>
         <CartProvider catalogue={catalogue}>
-        <SiteHeader />
+        <HideOnDashboards>
+          <SiteHeader />
+        </HideOnDashboards>
         <main id="main" className="flex-1">
           {children}
         </main>

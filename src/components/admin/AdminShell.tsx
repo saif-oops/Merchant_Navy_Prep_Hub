@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
-  ChartNoAxesColumn,
   ExternalLink,
   FileSpreadsheet,
   IndianRupee,
@@ -140,14 +140,11 @@ export function AdminShell() {
 
   return (
     <div className="ix-page relative overflow-clip">
-      <div className="relative mx-auto max-w-[1240px] px-4 pt-28 pb-16 sm:px-6 sm:pt-32">
+      <div className="relative mx-auto max-w-[1240px] px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-[30px] items-center justify-center rounded-[10px] bg-gradient-to-br from-[#2b93de] to-[#0a5fae] text-white shadow-[inset_0_1px_1px_rgb(255_255_255/.6),0_8px_18px_-8px_#0172c3]">
-              <ChartNoAxesColumn className="size-4" strokeWidth={2.2} aria-hidden />
-            </span>
-            <span className="text-[15px] font-extrabold tracking-[-0.01em] text-[#0e1f2a]">Admin</span>
-          </div>
+          <Link href="/" aria-label="Merchant Navy Prep Hub home" className="ix-glass flex items-center rounded-full py-1.5 pr-4 pl-2">
+            <Image src="/brand/logo.png" alt="Merchant Navy Prep Hub" width={142} height={40} sizes="142px" priority className="h-10 w-auto" />
+          </Link>
 
           <div className="order-3 w-full min-w-0 lg:order-none lg:w-auto">
             <IxTabs items={tabItems} value={tab} onChange={(k) => go(k)} label="Admin sections" />

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BarChart3, BookOpen, ChartNoAxesColumn, FileText, Gift, LayoutDashboard, LogOut, Receipt, ShoppingBag, UserRound } from "lucide-react";
+import { BarChart3, BookOpen, FileText, Gift, LayoutDashboard, LogOut, Receipt, ShoppingBag, UserRound } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { IxTabs } from "@/components/insights/Insights";
 import type { StudentTab } from "./StudentOverview";
@@ -65,14 +66,11 @@ export function StudentShell({
 
   return (
     <div className="ix-page relative overflow-clip">
-      <div className="relative mx-auto max-w-[1180px] px-4 pt-28 pb-16 sm:px-6 sm:pt-32">
+      <div className="relative mx-auto max-w-[1180px] px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-[30px] items-center justify-center rounded-[10px] bg-gradient-to-br from-[#2b93de] to-[#0a5fae] text-white shadow-[inset_0_1px_1px_rgb(255_255_255/.6),0_8px_18px_-8px_#0172c3]">
-              <ChartNoAxesColumn className="size-4" strokeWidth={2.2} aria-hidden />
-            </span>
-            <span className="text-[15px] font-extrabold tracking-[-0.01em] text-[#0e1f2a]">My dashboard</span>
-          </div>
+          <Link href="/" aria-label="Merchant Navy Prep Hub home" className="ix-glass flex items-center rounded-full py-1.5 pr-4 pl-2">
+            <Image src="/brand/logo.png" alt="Merchant Navy Prep Hub" width={142} height={40} sizes="142px" priority className="h-10 w-auto" />
+          </Link>
 
           <div className="order-3 w-full min-w-0 md:order-none md:w-auto">
             <IxTabs items={TABS} value={tab} onChange={onTab} label="Dashboard sections" />
