@@ -63,7 +63,8 @@ export interface DashboardData {
   freeTests: DashboardTest[];
   reports: DashboardReport[];
   progress: DashboardProgress[];
-  orders: OrderSummary[];
+  /** Orders, each with the logos of the exams/companies it covers (for quick recognition). */
+  orders: (OrderSummary & { logos: { src: string; alt: string }[] })[];
   /** Every chapter the student has answered questions in, across all submitted tests (weakest first). */
   chapters: DashboardChapter[];
   /** Accuracy and attempt rate per subject across submitted tests, in first-seen order. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
@@ -399,15 +400,36 @@ export function DashboardApp() {
           ) : (
             <ul className="space-y-2.5" data-testid="dash-order-list">
               {data.orders.map((o) => (
-                <li key={o.id} className="flex items-start gap-3 rounded-xl bg-white/80 p-3 ring-1 ring-line">
-                  <span
-                    className={cn(
-                      "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-white",
-                      o.status === "paid" ? "bg-gradient-to-br from-emerald-400 to-green-700" : "bg-slate-400",
-                    )}
-                  >
-                    <Receipt className="size-4" aria-hidden />
-                  </span>
+                <li key={o.id} className="flex items-center gap-3.5 rounded-2xl bg-white/80 p-3 ring-1 ring-line">
+                  {o.logos.length ? (
+                    <span className="flex shrink-0 items-center" aria-hidden>
+                      {o.logos.slice(0, 3).map((l, k) => (
+                        <span
+                          key={l.src}
+                          className={cn("relative flex size-11 items-center justify-center rounded-xl bg-white p-1 shadow-[0_4px_10px_-4px_rgb(2_30_78/.35)] ring-1 ring-line", k > 0 && "-ml-3")}
+                          style={{ zIndex: 3 - k }}
+                        >
+                          <span className="relative size-full">
+                            <Image src={l.src} alt="" fill sizes="44px" className="object-contain" />
+                          </span>
+                        </span>
+                      ))}
+                      {o.logos.length > 3 && (
+                        <span className="-ml-3 flex size-11 items-center justify-center rounded-xl bg-[#eaf3fb] text-xs font-bold text-[#0172c3] ring-1 ring-line">
+                          +{o.logos.length - 3}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span
+                      className={cn(
+                        "inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-white",
+                        o.status === "paid" ? "bg-gradient-to-br from-emerald-400 to-green-700" : "bg-slate-400",
+                      )}
+                    >
+                      <Receipt className="size-4" aria-hidden />
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-ink">{o.items.map((i) => i.title).join(", ")}</p>
                     <p className="text-xs text-ink-muted">

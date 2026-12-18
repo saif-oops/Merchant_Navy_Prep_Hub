@@ -1,6 +1,6 @@
 import "server-only";
 import { courseLabel } from "@/lib/auth";
-import { getCartCatalogue } from "@/lib/data";
+import { getCartCatalogue, getProducts } from "@/lib/data";
 import type { DashboardChapter, DashboardData, DashboardProgress, DashboardSubject, DashboardTest } from "@/lib/dashboard-types";
 import { getDb, type StudentDoc } from "./db";
 import { listOrders } from "./orders";
@@ -135,7 +135,7 @@ export async function buildDashboard(student: StudentDoc): Promise<DashboardData
     freeTests,
     reports,
     progress: [...groups.values()],
-    orders: await listOrders(student._id),
+    orders: await ordersWithLogos(student),
     chapters: await chapterSummary(student),
     subjects,
   };
@@ -169,4 +169,17 @@ async function chapterSummary(student: StudentDoc): Promise<DashboardChapter[]> 
   return [...by.values()]
     .map((c) => ({ ...c, accuracy: Math.round((c.correct / c.attempted) * 100) }))
     .sort((x, y) => x.accuracy - y.accuracy || y.attempted - x.attempted);
+}
+
+/** The student's orders with the logos of everything each order covers (a package shows all its companies). */
+async function ordersWithLogos(student: StudentDoc) {
+  const [orders, products] = await Promise.all([listOrders(student._id), getProducts()]);
+  const logosOf = new Map(products.map((p) => [p.slug, p.logos]));
+  return orders.map((o) => {
+    const seen = new Set<string>();
+    const logos = o.items
+      .flatMap((i) => logosOf.get(i.slug) ?? [])
+      .filter((l) => (seen.has(l.src) ? false : (seen.add(l.src), true)));
+    return { ...o, logos };
+  });
 }
