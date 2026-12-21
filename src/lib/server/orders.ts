@@ -60,7 +60,7 @@ async function startInstamojoOrder(student: StudentDoc, slugs: unknown, origin: 
     console.error("[pay] instamojo request not created:", err instanceof Error ? err.message : err);
     if (err instanceof InstamojoError && err.kind === "auth") return { ok: false, status: 401, error: "Payment setup problem. Please contact support." };
     // 403: the Instamojo account cannot take payments yet (not activated / payment requests not enabled).
-    if (err instanceof InstamojoError && err.message.includes("→ 403")) return { ok: false, status: 503, error: PAYMENTS_OFF };
+    if (err instanceof InstamojoError && /→ 403 /.test(err.message)) return { ok: false, status: 503, error: PAYMENTS_OFF };
     return { ok: false, status: 500, error: "Could not start the payment. Please try again." };
   }
   if (!pr.id || !pr.longurl || rupeesToPaise(pr.amount) !== plan.amountPaise) {
