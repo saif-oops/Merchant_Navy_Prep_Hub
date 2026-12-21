@@ -22,6 +22,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useCart } from "@/components/cart/CartProvider";
 import { LineChart } from "@/components/report/charts";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Container, panel } from "@/components/ui/primitives";
@@ -212,17 +213,27 @@ export function DashboardApp() {
   const [failed, setFailed] = useState(false);
   /** Bumped by "Try again" to load the dashboard again. */
   const [loadNo, setLoadNo] = useState(0);
-  /** Set after Razorpay checkout sends the student here with ?paid=1. */
+  const { clear: clearCart } = useCart();
+  /** Set after checkout sends the student here with ?paid=1. */
   // Read once in the browser; the server render shows the loading screen, so there is nothing to mismatch.
   const [justPaid] = useState(() => typeof window !== "undefined" && new URL(window.location.href).searchParams.get("paid") === "1");
+  /** After Instamojo: ?payment=failed (did not go through) or ?payment=pending (still being confirmed). */
+  const [payNote] = useState<"failed" | "pending" | null>(() => {
+    if (typeof window === "undefined") return null;
+    const v = new URL(window.location.href).searchParams.get("payment");
+    return v === "failed" || v === "pending" ? v : null;
+  });
 
-  // Drop ?paid=1 from the address so a refresh does not show the banner again.
+  // Drop ?paid=1 / ?payment=… from the address so a refresh does not show the banner again.
+  // A paid order also empties the cart (Instamojo payments finish on another site, away from the cart).
   useEffect(() => {
-    if (!justPaid) return;
+    if (!justPaid && !payNote) return;
+    if (justPaid) clearCart();
     const url = new URL(window.location.href);
     url.searchParams.delete("paid");
+    url.searchParams.delete("payment");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-  }, [justPaid]);
+  }, [justPaid, payNote, clearCart]);
 
   useEffect(() => {
     let cancelled = false;
@@ -491,6 +502,27 @@ export function DashboardApp() {
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-semibold text-emerald-950">Payment successful. Your test series is unlocked.</p>
             <p className="text-sm text-emerald-900/75">Open My tests in the menu to start it. The receipt is in Orders.</p>
+          </div>
+        </div>
+      )}
+      {payNote && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-4 rounded-3xl p-5 ring-1 ring-inset",
+            payNote === "failed" ? "bg-rose-50 ring-rose-200" : "bg-amber-50 ring-amber-200",
+          )}
+          role="status"
+          data-testid="dash-payment-note"
+        >
+          <div className="min-w-0 flex-1">
+            <p className={cn("font-display text-lg font-semibold", payNote === "failed" ? "text-rose-950" : "text-amber-950")}>
+              {payNote === "failed" ? "Payment did not go through" : "Payment is being confirmed"}
+            </p>
+            <p className={cn("text-sm", payNote === "failed" ? "text-rose-900/80" : "text-amber-900/80")}>
+              {payNote === "failed"
+                ? "Your cart is saved, so you can try again from the cart. If money left your account, write to us from the Contact page with the time of payment."
+                : "Your bank has sent the payment. Your tests unlock here within a few minutes; refresh this page to check."}
+            </p>
           </div>
         </div>
       )}

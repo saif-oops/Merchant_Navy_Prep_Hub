@@ -34,7 +34,7 @@ export function OrdersPanel() {
     <div className="space-y-6">
       <div>
         <h2 className="font-display text-2xl font-semibold text-ink">Orders &amp; earnings</h2>
-        <p className="mt-1 text-sm text-ink-muted">Earnings count real payments only (live Razorpay and series given with an amount). Test-mode payments are listed apart.</p>
+        <p className="mt-1 text-sm text-ink-muted">Earnings count real payments only (live online payments and series given with an amount). Test-mode payments are listed apart.</p>
       </div>
 
       {r && (

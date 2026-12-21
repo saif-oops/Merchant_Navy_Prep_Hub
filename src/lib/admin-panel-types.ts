@@ -75,7 +75,7 @@ export interface AdminOrderRow {
   items: { slug: string; title: string; priceInr: number }[];
   amountInr: number;
   status: "created" | "paid";
-  source: "razorpay" | "manual";
+  source: "razorpay" | "instamojo" | "manual";
   testMode: boolean;
   receipt: string;
   paymentId: string | null;

@@ -26,7 +26,7 @@ export interface Policy {
 export type PolicySlug = "privacy" | "terms" | "refund-policy" | "shipping-policy" | "disclaimer" | "grievance";
 
 /** Date the policy text was last changed. Update it whenever a policy changes. */
-export const POLICIES_UPDATED = "10 December 2026";
+export const POLICIES_UPDATED = "21 December 2026";
 
 export const REFUND_DAYS = 7;
 export const ACCESS_MONTHS = 12;
@@ -137,7 +137,7 @@ export const policies: Record<PolicySlug, Policy> = {
           "We share only what each service needs to do its job for us. Each of them is bound to keep your data safe and use it only for that job.",
           {
             list: [
-              "Razorpay, our payment gateway, to process payments and refunds.",
+              "Our payment gateway (Instamojo, or Razorpay if we change gateway), to process payments and refunds.",
               "Our hosting and cloud database providers, which store the site and its data on secure servers.",
               "Our email provider (Google), to send login codes and receipts.",
               "Google Workspace, where our team keeps a copy of each registration (name, phone, email, course) to answer queries.",
@@ -290,7 +290,7 @@ export const policies: Record<PolicySlug, Policy> = {
           {
             list: [
               "Prices are in Indian rupees and include applicable taxes unless the page says otherwise.",
-              "Payments are made through Razorpay, a secure payment gateway regulated by the Reserve Bank of India. Access starts once the payment is confirmed, usually within minutes.",
+              "Payments are made through a secure, RBI-authorised payment gateway (currently Instamojo). We never see or store your card or bank details. Access starts once the payment is confirmed, usually within minutes.",
               `Access to a test series or package lasts ${ACCESS_MONTHS} months from the date of purchase. Tests marked "coming soon" are added as they are ready.`,
               "We may change prices or offers at any time. This does not affect anything you have already bought.",
               "If a price was shown wrongly because of an obvious error, we may cancel that order and refund you in full.",

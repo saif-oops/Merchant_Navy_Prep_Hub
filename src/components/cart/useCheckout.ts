@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import type { StudentProfile } from "@/lib/auth";
@@ -52,8 +52,10 @@ async function postJson<T>(url: string, body: unknown): Promise<{ value?: T; err
 export type CheckoutStage = "idle" | "starting" | "paying" | "confirming";
 
 /**
- * Razorpay Standard Checkout for the cart: the server prices the cart and makes the order,
- * Razorpay takes the payment, the server checks the signature and unlocks the products.
+ * Checkout for the cart. The server prices the cart and opens an order with the active gateway:
+ * - Instamojo: the browser goes to Instamojo's payment page; Instamojo sends the student back to
+ *   /api/payments/instamojo/return, where the server checks the payment and unlocks the products.
+ * - Razorpay: Standard Checkout opens here; the server checks the signature and unlocks the products.
  */
 export function useCheckout({ onPaid }: { onPaid: () => void }) {
   const { signIn } = useAuth();
@@ -61,23 +63,36 @@ export function useCheckout({ onPaid }: { onPaid: () => void }) {
   const [stage, setStage] = useState<CheckoutStage>("idle");
   const [error, setError] = useState<string | null>(null);
 
+  // Back from Instamojo's page: the browser may restore this page as it was ("Opening payment…"), so reset it.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setStage("idle");
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   const pay = useCallback(
     async (slugs: string[]) => {
       setError(null);
       setStage("starting");
-      const [Razorpay, order] = await Promise.all([
-        loadRazorpay().catch(() => null),
-        postJson<CheckoutOrder>("/api/payments/order", { slugs }),
-      ]);
+      const order = await postJson<CheckoutOrder>("/api/payments/order", { slugs });
       if (!order.value) {
         setStage("idle");
         return setError(order.error ?? "Could not start the payment.");
       }
+      const o = order.value;
+      if (o.provider === "instamojo") {
+        // Leave the site for Instamojo's secure page; the cart is cleared once the order is paid.
+        setStage("paying");
+        window.location.assign(o.paymentUrl);
+        return;
+      }
+      const Razorpay = await loadRazorpay().catch(() => null);
       if (!Razorpay) {
         setStage("idle");
         return setError("The payment window could not load. Check your internet or turn off any ad blocker, then try again.");
       }
-      const o = order.value;
       const rzp = new Razorpay({
         key: o.keyId,
         order_id: o.razorpayOrderId,

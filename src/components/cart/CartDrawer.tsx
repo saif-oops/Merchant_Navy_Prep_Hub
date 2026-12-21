@@ -151,7 +151,7 @@ export function CartDrawer() {
               )}
               <p className="mt-3 flex items-start gap-1.5 text-xs text-ink-muted">
                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                Secure payment by Razorpay: UPI, cards, net banking and wallets. Your tests unlock right after payment.
+                Secure payment by UPI, cards, net banking or wallets. Your tests unlock right after payment.
               </p>
             </footer>
           </>

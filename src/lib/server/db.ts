@@ -104,7 +104,13 @@ export interface SheetQueueDoc {
 export interface OrderDoc {
   _id?: ObjectId;
   studentId: ObjectId;
+  /**
+   * Unique gateway order key (the collection has a unique index on it): the Razorpay order ID,
+   * "instamojo_<payment request id>" for Instamojo, or "manual_…" for orders given from /admin.
+   */
   razorpayOrderId: string;
+  /** Instamojo payment request ID, for Instamojo orders. */
+  instamojoRequestId?: string;
   receipt: string;
   items: { slug: string; title: string; priceInr: number }[];
   amountPaise: number;
@@ -114,7 +120,7 @@ export interface OrderDoc {
   /** Made with rzp_test_ keys: no real money. */
   testMode: boolean;
   /** "manual": given from /admin (offline payment or free access). Missing means Razorpay. */
-  source?: "razorpay" | "manual";
+  source?: "razorpay" | "instamojo" | "manual";
   /** Admin's note for a manual order. */
   note?: string;
   createdAt: Date;
@@ -224,6 +230,7 @@ async function connect(): Promise<Collections> {
     c.attempts.createIndex({ status: 1, deadlineAt: 1 }),
     c.media.createIndex({ testCode: 1, file: 1 }, { unique: true }),
     c.orders.createIndex({ razorpayOrderId: 1 }, { unique: true }),
+    c.orders.createIndex({ instamojoRequestId: 1 }, { sparse: true }),
     c.orders.createIndex({ studentId: 1, createdAt: -1 }),
     c.orders.createIndex({ status: 1, createdAt: -1 }),
     c.articles.createIndex({ kind: 1, slug: 1 }, { unique: true }),

@@ -15,13 +15,103 @@ import {
   RazorpayError,
   type RazorpayPayment,
 } from "./razorpay";
+import { createPaymentRequest, getPaymentRequest, InstamojoError, instamojoKeys, rupeesToPaise } from "./instamojo";
 
 export type PayResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
 const PAYMENTS_OFF = "Online payment is not open yet. Please try again later.";
 
-/** Price the cart on the server and open a Razorpay order for it. */
-export async function startOrder(student: StudentDoc, slugs: unknown): Promise<PayResult<CheckoutOrder>> {
+export type PaymentProvider = "instamojo" | "razorpay";
+
+/** Which gateway takes payments: PAYMENT_PROVIDER=razorpay switches back to Razorpay; anything else is Instamojo. */
+export function paymentProvider(): PaymentProvider {
+  return process.env.PAYMENT_PROVIDER?.trim().toLowerCase() === "razorpay" ? "razorpay" : "instamojo";
+}
+
+/**
+ * Price the cart on the server and open an order with the active gateway.
+ * `origin` is the site's public address, for Instamojo's return and webhook links.
+ */
+export async function startOrder(student: StudentDoc, slugs: unknown, origin: string): Promise<PayResult<CheckoutOrder>> {
+  return paymentProvider() === "razorpay" ? startRazorpayOrder(student, slugs) : startInstamojoOrder(student, slugs, origin);
+}
+
+/** Instamojo: make a payment request for the cart and send the student to its payment page. */
+async function startInstamojoOrder(student: StudentDoc, slugs: unknown, origin: string): Promise<PayResult<CheckoutOrder>> {
+  const keys = instamojoKeys();
+  if (!keys) return { ok: false, status: 503, error: PAYMENTS_OFF };
+  const plan = planCart(slugs, await getCartCatalogue(), student.purchases);
+  if (!plan.ok) return { ok: false, status: 400, error: plan.error };
+
+  const receipt = `mnph_${Date.now().toString(36)}_${randomBytes(4).toString("hex")}`;
+  let pr;
+  try {
+    pr = await createPaymentRequest(keys, {
+      amountPaise: plan.amountPaise,
+      purpose: "Merchant Navy Prep Hub",
+      buyerName: student.name,
+      email: student.email,
+      phone: student.phone,
+      redirectUrl: `${origin}/api/payments/instamojo/return`,
+      // Instamojo can only reach a public https address; on localhost the return page alone confirms payments.
+      webhookUrl: origin.startsWith("https://") && keys.salt ? `${origin}/api/payments/instamojo/webhook` : null,
+    });
+  } catch (err) {
+    console.error("[pay] instamojo request not created:", err instanceof Error ? err.message : err);
+    if (err instanceof InstamojoError && err.kind === "auth") return { ok: false, status: 401, error: "Payment setup problem. Please contact support." };
+    return { ok: false, status: 500, error: "Could not start the payment. Please try again." };
+  }
+  if (!pr.id || !pr.longurl || rupeesToPaise(pr.amount) !== plan.amountPaise) {
+    return { ok: false, status: 500, error: "Could not start the payment. Please try again." };
+  }
+
+  const { orders } = await getDb();
+  await orders.insertOne({
+    studentId: student._id,
+    razorpayOrderId: `instamojo_${pr.id}`,
+    instamojoRequestId: pr.id,
+    source: "instamojo",
+    receipt,
+    items: plan.items,
+    amountPaise: plan.amountPaise,
+    currency: "INR",
+    status: "created",
+    paymentId: null,
+    testMode: keys.test,
+    createdAt: new Date(),
+    paidAt: null,
+  });
+  return { ok: true, value: { provider: "instamojo", paymentUrl: pr.longurl, amountPaise: plan.amountPaise, items: plan.items, testMode: keys.test } };
+}
+
+/**
+ * Confirm an Instamojo payment request (from the return page or the webhook): ask Instamojo itself,
+ * and unlock only if the request is Completed for exactly the order's amount.
+ */
+export async function confirmInstamojo(requestId: string, paymentId: string): Promise<"paid" | "pending" | "failed" | "unknown"> {
+  const keys = instamojoKeys();
+  if (!keys || !requestId) return "unknown";
+  const { orders } = await getDb();
+  const order = await orders.findOne({ instamojoRequestId: requestId });
+  if (!order) return "unknown";
+  if (order.status === "paid") return "paid";
+  let pr;
+  try {
+    pr = await getPaymentRequest(keys, requestId);
+  } catch (err) {
+    console.error("[pay] instamojo check failed:", err instanceof Error ? err.message : err);
+    return "pending";
+  }
+  if (pr.status === "Completed" && rupeesToPaise(pr.amount) === order.amountPaise) {
+    const safeId = /^[A-Za-z0-9_-]{4,64}$/.test(paymentId) ? paymentId : requestId;
+    await markPaid(order, safeId);
+    return "paid";
+  }
+  return pr.status === "Pending" ? "pending" : "failed";
+}
+
+/** Razorpay: price the cart on the server and open a Razorpay order for it. */
+async function startRazorpayOrder(student: StudentDoc, slugs: unknown): Promise<PayResult<CheckoutOrder>> {
   const keys = razorpayKeys();
   if (!keys) return { ok: false, status: 503, error: PAYMENTS_OFF };
   const plan = planCart(slugs, await getCartCatalogue(), student.purchases);
@@ -58,6 +148,7 @@ export async function startOrder(student: StudentDoc, slugs: unknown): Promise<P
   return {
     ok: true,
     value: {
+      provider: "razorpay",
       keyId: keys.keyId,
       razorpayOrderId: rzp.id,
       amountPaise: plan.amountPaise,

@@ -28,3 +28,12 @@ export const str = (v: unknown): string => (typeof v === "string" ? v : "");
 export function fail(error: string, status: number, code?: string) {
   return NextResponse.json(code ? { ok: false, error, code } : { ok: false, error }, { status });
 }
+
+/**
+ * The site's public address (https://… in production): NEXT_PUBLIC_SITE_URL when set, else the request's own origin.
+ * Used for links a payment gateway sends the student back to.
+ */
+export function publicOrigin(req: NextRequest): string {
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  return fromEnv && /^https?:\/\//.test(fromEnv) ? fromEnv : req.nextUrl.origin;
+}
