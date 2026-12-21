@@ -62,6 +62,7 @@ async function startInstamojoOrder(student: StudentDoc, slugs: unknown, origin: 
     return { ok: false, status: 500, error: "Could not start the payment. Please try again." };
   }
   if (!pr.id || !pr.longurl || rupeesToPaise(pr.amount) !== plan.amountPaise) {
+    console.error("[pay] instamojo reply not usable:", JSON.stringify({ id: pr.id, longurl: Boolean(pr.longurl), amount: pr.amount, status: pr.status }));
     return { ok: false, status: 500, error: "Could not start the payment. Please try again." };
   }
 

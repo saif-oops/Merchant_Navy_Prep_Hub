@@ -34,6 +34,13 @@ export function instamojoKeys(): InstamojoKeys | null {
 const apiBase = (k: InstamojoKeys) => (k.test ? "https://test.instamojo.com" : "https://api.instamojo.com");
 const authUrl = (k: InstamojoKeys) => (k.test ? "https://test.instamojo.com/oauth2/token/" : "https://www.instamojo.com/oauth2/token/");
 
+/** "fetch failed" hides the real reason (DNS, timeout, certificate) in err.cause; show it. */
+function netReason(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const cause = err.cause as { code?: string; message?: string } | undefined;
+  return cause ? `${err.message} (${cause.code ?? ""} ${cause.message ?? ""})`.replace(/\s+\)/, ")") : err.message;
+}
+
 export class InstamojoError extends Error {
   constructor(
     message: string,
@@ -58,7 +65,7 @@ async function accessToken(k: InstamojoKeys): Promise<string> {
       cache: "no-store",
     });
   } catch (err) {
-    throw new InstamojoError(`token request failed: ${err instanceof Error ? err.message : err}`, "network");
+    throw new InstamojoError(`token request failed: ${netReason(err)}`, "network");
   }
   const body = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number };
   if (!res.ok || !body.access_token) throw new InstamojoError(`token refused (${res.status})`, "auth");
@@ -80,7 +87,7 @@ async function call<T>(k: InstamojoKeys, path: string, init?: { form?: Record<st
       cache: "no-store",
     });
   } catch (err) {
-    throw new InstamojoError(`request failed: ${err instanceof Error ? err.message : err}`, "network");
+    throw new InstamojoError(`request failed: ${netReason(err)}`, "network");
   }
   const body = (await res.json().catch(() => ({}))) as T & { message?: unknown };
   if (res.status === 401) {
@@ -130,8 +137,8 @@ export async function getPaymentRequest(k: InstamojoKeys, id: string): Promise<I
 }
 
 /** Rupee text from Instamojo ("444.00") as paise, without floating-point surprises. */
-export function rupeesToPaise(amount: string): number {
-  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount.trim());
+export function rupeesToPaise(amount: string | number | null | undefined): number {
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(amount ?? "").trim());
   if (!m) return NaN;
   return Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
 }
