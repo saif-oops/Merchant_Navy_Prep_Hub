@@ -49,7 +49,7 @@ export function PageTwo({ r, longTest }: { r: ReportData; longTest: boolean }) {
               Key Takeaways
             </p>
             <div className="mt-3">
-              <CheckList items={f.takeaways} icon={CircleCheck} iconClass="text-red-600" />
+              <CheckList items={f.takeaways} icon={CircleCheck} iconClass="text-danger" />
             </div>
           </div>
           <div className="rounded-2xl bg-green-50/70 p-5 ring-1 ring-green-100">

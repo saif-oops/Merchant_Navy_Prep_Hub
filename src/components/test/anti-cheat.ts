@@ -9,6 +9,18 @@ const DEDUPE_MS = 1500;
 const START_GRACE_MS = 2000;
 /** How long the screen stays blurred after PrintScreen. */
 const PRINT_SHIELD_MS = 1500;
+/**
+ * Phones and tablets only: a hide (or blur) shorter than this is not counted.
+ * Pressing the power button turns the screen off and fires the same "hidden" event as switching apps, and the
+ * browser gives no reliable way to tell a screen lock from an app switch. So on touch devices we wait until the
+ * page is shown again and count it only if it was away for at least this long. The first short hide shows a
+ * friendly reminder instead of a warning; later short hides are ignored. Desktop behaviour is unchanged.
+ */
+const TOUCH_AWAY_MIN_MS = 3000;
+
+function isTouchDevice(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+}
 
 /** How long to wait for full screen before treating it as unavailable in this browser. */
 const FULL_SCREEN_TIMEOUT_MS = 1500;
@@ -82,6 +94,9 @@ export interface AntiCheatState {
   /** Full screen is required but not active (left it, or the page was reloaded). */
   needsFullScreen: boolean;
   returnToFullScreen: () => void;
+  /** Friendly reminder (not a warning) shown once on phones after a short screen-off. */
+  notice: string | null;
+  dismissNotice: () => void;
 }
 
 /**
@@ -92,6 +107,7 @@ export interface AntiCheatState {
 export function useAntiCheat({ active, onViolation }: { active: boolean; onViolation: (type: ViolationType) => void }): AntiCheatState {
   const [away, setAway] = useState(false);
   const [shield, setShield] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [requireFs, setRequireFs] = useState(fullScreenRequired);
   const [needsFullScreen, setNeedsFullScreen] = useState(() => requireFs && !document.fullscreenElement);
 
@@ -115,6 +131,12 @@ export function useAntiCheat({ active, onViolation }: { active: boolean; onViola
     const mountedAt = Date.now();
     let lastAt = 0;
     let shieldTimer: ReturnType<typeof setTimeout> | null = null;
+    const touch = isTouchDevice();
+    // Touch devices: when the page was hidden / lost focus (null while present), and whether a hide happened since the blur.
+    let hiddenAt: number | null = null;
+    let blurredAt: number | null = null;
+    let hidSinceBlur = false;
+    let shortHideNoticed = false;
 
     const report = (type: ViolationType) => {
       const now = Date.now();
@@ -123,19 +145,52 @@ export function useAntiCheat({ active, onViolation }: { active: boolean; onViola
       reportRef.current(type);
     };
 
+    /** Touch devices: decide after the student is back whether the time away counts (see TOUCH_AWAY_MIN_MS). */
+    const touchReturn = (since: number | null, type: ViolationType) => {
+      if (since === null) return;
+      if (Date.now() - since >= TOUCH_AWAY_MIN_MS) {
+        report(type);
+      } else if (!shortHideNoticed && activeRef.current) {
+        shortHideNoticed = true;
+        setNotice("Please keep this test open and the screen on until you submit. Leaving the test can count as a warning.");
+      }
+    };
+
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
         setAway(true);
-        report("tab-switch");
-      } else if (document.hasFocus()) {
-        setAway(false);
+        if (touch) {
+          hiddenAt ??= Date.now();
+          hidSinceBlur = true;
+        } else {
+          report("tab-switch");
+        }
+      } else {
+        if (touch) {
+          touchReturn(hiddenAt, "tab-switch");
+          hiddenAt = null;
+        }
+        if (document.hasFocus()) setAway(false);
       }
     };
     const onBlur = () => {
       setAway(true);
-      report("window-blur");
+      if (touch) {
+        blurredAt ??= Date.now();
+        hidSinceBlur = false;
+      } else {
+        report("window-blur");
+      }
     };
-    const onFocus = () => setAway(false);
+    const onFocus = () => {
+      setAway(false);
+      if (touch) {
+        // A hide during the blur is already handled by onVisibility.
+        if (!hidSinceBlur) touchReturn(blurredAt, "window-blur");
+        blurredAt = null;
+        hidSinceBlur = false;
+      }
+    };
 
     const onFullScreenChange = () => {
       if (!requireFs) return;
@@ -227,6 +282,7 @@ export function useAntiCheat({ active, onViolation }: { active: boolean; onViola
   }, []);
 
   const returnToFullScreen = useCallback(() => enterFullScreen(), []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
-  return { away, shield, needsFullScreen, returnToFullScreen };
+  return { away, shield, needsFullScreen, returnToFullScreen, notice, dismissNotice };
 }

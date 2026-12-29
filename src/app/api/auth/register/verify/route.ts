@@ -1,15 +1,18 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { MongoServerError, ObjectId } from "mongodb";
 import { validateEmail } from "@/lib/auth";
-import { HOUR, ipKey, takeLimits } from "@/lib/server/auth-routes";
+import { HOUR, emailFailure, ipConfigRefusal, ipKey, takeLimits } from "@/lib/server/auth-routes";
 import { getDb, type StudentDoc } from "@/lib/server/db";
 import { CODE_ERRORS, checkCode } from "@/lib/server/email-code";
+import { clearTicket, ticketHashFrom } from "@/lib/server/registration-ticket";
 import { fail, readJson, str } from "@/lib/server/request";
 import { createSession, roleFor, toProfile } from "@/lib/server/session";
 import { queueRegistration, syncQueuedRegistrations } from "@/lib/server/sheet-sync";
 
 /** Registration step 2: the emailed code creates the account (email confirmed) and logs the student in. */
 export async function POST(req: NextRequest) {
+  const refused = ipConfigRefusal("Registration");
+  if (refused) return refused;
   const body = await readJson(req);
   const email = str(body.email).trim().toLowerCase();
   const code = str(body.code);
@@ -20,7 +23,12 @@ export async function POST(req: NextRequest) {
   ]);
   if ("response" in limits) return limits.response;
 
-  const check = await checkCode(email, "register", code);
+  let check;
+  try {
+    check = await checkCode(email, "register", code, ticketHashFrom(req));
+  } catch (err) {
+    return emailFailure(err);
+  }
   if (!check.ok) return fail(CODE_ERRORS[check.reason], check.reason === "locked" ? 429 : 400, `code-${check.reason}`);
   const p = check.pending;
   if (!p) return fail("Please start the registration again.", 400);
@@ -53,6 +61,7 @@ export async function POST(req: NextRequest) {
   after(syncQueuedRegistrations);
 
   const res = NextResponse.json({ ok: true, value: toProfile(student) });
+  clearTicket(res);
   await createSession(res, student, req.headers.get("user-agent") ?? "");
   return res;
 }

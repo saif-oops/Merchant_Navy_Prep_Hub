@@ -28,6 +28,12 @@ const EASING = "cubic-bezier(0.2, 0.7, 0.2, 1)";
 /** `translate` (not `transform`), so card hover lifts that use `transform` keep working. */
 const HIDDEN: Keyframe = { opacity: 0, translate: "0 36px" };
 const SHOWN: Keyframe = { opacity: 1, translate: "0 0" };
+/** Page changes are scanned at most this often. */
+const SCAN_DEBOUNCE_MS = 150;
+/** Stop watching the page once nothing is waiting and no new content has appeared for this long. */
+const QUIET_MS = 4000;
+/** Within this many pixels of the bottom counts as "scrolled to the end". */
+const BOTTOM_SLACK_PX = 4;
 
 function shouldSkip(el: HTMLElement) {
   if (el.closest('[aria-roledescription="carousel"], [data-no-reveal]')) return true;
@@ -59,6 +65,12 @@ export function ScrollReveal() {
       el.animate([HIDDEN, SHOWN], { duration: DURATION_MS, delay, easing: EASING, fill: "backwards" });
     };
 
+    /** Reveal everything still waiting, top to bottom, with the usual stagger. */
+    const showWaiting = () => {
+      const waiting = [...held.keys()].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      waiting.forEach((el, i) => show(el, Math.min(i * STEP_MS, MAX_DELAY_MS)));
+    };
+
     const showAll = () => {
       for (const [el, hold] of held) {
         hold.cancel();
@@ -82,29 +94,60 @@ export function ScrollReveal() {
       { rootMargin: "0px 0px -10% 0px", threshold: 0 },
     );
 
+    /** True when something new was found (on or off screen). */
     const scan = () => {
+      let found = false;
       for (const el of main.querySelectorAll<HTMLElement>(TARGETS)) {
         if (seen.has(el)) continue;
         const box = el.getBoundingClientRect();
         // Not laid out yet (e.g. inside a closed panel): look again on the next change.
         if (box.height === 0) continue;
         seen.add(el);
+        found = true;
         // Leave alone anything already on screen (or scrolled past).
         if (box.top < window.innerHeight || shouldSkip(el)) continue;
         held.set(el, el.animate([HIDDEN, HIDDEN], { duration: 1, fill: "forwards" }));
         io.observe(el);
       }
+      return found;
     };
 
-    // Content that streams in later (or appears after a click) is picked up too.
-    let queued = false;
-    const mo = new MutationObserver(() => {
-      if (queued) return;
-      queued = true;
+    // At the very bottom a short last section may never cross the observer's line: show whatever is left.
+    let scrollQueued = false;
+    const atBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - BOTTOM_SLACK_PX;
+    const onScroll = () => {
+      if (scrollQueued || held.size === 0) return;
+      scrollQueued = true;
       requestAnimationFrame(() => {
-        queued = false;
-        scan();
+        scrollQueued = false;
+        if (atBottom()) showWaiting();
       });
+    };
+
+    // Content that streams in later (or appears after a click) is picked up too, with a debounce so a burst of
+    // changes costs one scan. Once the page is quiet and nothing is waiting, stop watching altogether.
+    let scanTimer: ReturnType<typeof setTimeout> | null = null;
+    let quietTimer: ReturnType<typeof setTimeout> | null = null;
+    let watching = true;
+    const stopWatching = () => {
+      watching = false;
+      mo.disconnect();
+      if (scanTimer) clearTimeout(scanTimer);
+      if (quietTimer) clearTimeout(quietTimer);
+    };
+    const armQuiet = () => {
+      if (quietTimer) clearTimeout(quietTimer);
+      quietTimer = setTimeout(() => {
+        if (held.size === 0) stopWatching();
+        else armQuiet();
+      }, QUIET_MS);
+    };
+    const mo = new MutationObserver(() => {
+      if (!watching || scanTimer) return;
+      scanTimer = setTimeout(() => {
+        scanTimer = null;
+        if (scan()) armQuiet();
+      }, SCAN_DEBOUNCE_MS);
     });
 
     // Never keep a focused element invisible: keyboard users see it straight away.
@@ -115,14 +158,17 @@ export function ScrollReveal() {
 
     scan();
     mo.observe(main, { childList: true, subtree: true });
+    armQuiet();
     main.addEventListener("focusin", onFocus);
+    window.addEventListener("scroll", onScroll, { passive: true });
     // Printing shows everything.
     window.addEventListener("beforeprint", showAll);
 
     return () => {
       io.disconnect();
-      mo.disconnect();
+      stopWatching();
       main.removeEventListener("focusin", onFocus);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("beforeprint", showAll);
       showAll();
     };

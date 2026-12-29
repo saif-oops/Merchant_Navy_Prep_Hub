@@ -1,5 +1,6 @@
 import "server-only";
 import { site } from "@/lib/site";
+import { testCodeRefusal } from "./test-code";
 
 /**
  * Sends the 6-digit codes for registration and password reset.
@@ -77,8 +78,8 @@ function resendSender(): EmailSender {
 }
 
 function consoleSender(): EmailSender {
-  if (process.env.SITE_MODE !== "preview") throw new EmailConfigError('EMAIL_PROVIDER="console" needs SITE_MODE=preview.');
-  if (process.env.ALLOW_TEST_OTP !== "true") throw new EmailConfigError('EMAIL_PROVIDER="console" needs ALLOW_TEST_OTP=true.');
+  const refusal = testCodeRefusal();
+  if (refusal) throw new EmailConfigError(`EMAIL_PROVIDER="console": ${refusal}`);
   return {
     testMode: true,
     async send(mail) {

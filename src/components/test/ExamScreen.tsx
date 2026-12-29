@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, Eraser, Expand, Loader2, ShieldAlert, Check, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, Eraser, Expand, Info, Loader2, ShieldAlert, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { cn } from "@/lib/format";
 import { OPTION_KEYS, type AttemptView, type OptionKey, type ResultSummary, type ViolationResponse, type ViolationType } from "@/lib/test-types";
 import { exitFullScreen, useAntiCheat } from "./anti-cheat";
@@ -75,6 +76,19 @@ export function ExamScreen({
   const [violationNote, setViolationNote] = useState<string | null>(null);
   const [watermarkMissing, setWatermarkMissing] = useState(true);
   const endedByViolations = useRef(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(drawerRef, paletteOpen);
+  useEffect(() => {
+    if (!paletteOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setPaletteOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [paletteOpen]);
 
   const groups = useMemo(() => groupsOf(view), [view]);
   const order = useMemo(() => groups.flatMap((g) => g.qNos), [groups]);
@@ -95,7 +109,10 @@ export function ExamScreen({
       } catch (e) {
         // Logged out: AttemptSync has already sent the student to the login page; the server submits at the deadline.
         if (e instanceof SubmitLoggedOutError) return;
-        setSubmitError("Could not submit. Check your internet; we will keep trying.");
+        // Only a time-up submit retries by itself; a manual submit needs the student to press Submit again.
+        setSubmitError(
+          reason === "time-up" ? "Could not submit. Check your internet; we will keep trying." : "Could not submit. Check your internet and press Submit again.",
+        );
         setSubmitting(reason === "time-up" ? "time-up" : null);
         if (reason === "time-up") setTimeout(() => void submitRef.current("time-up"), 5000);
       }
@@ -263,6 +280,16 @@ export function ExamScreen({
           <ShieldAlert className="size-4 shrink-0" aria-hidden />
           {violationNote}
           <button type="button" onClick={() => setViolationNote(null)} className="ml-auto rounded-full p-1 hover:bg-amber-100" aria-label="Dismiss warning">
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
+
+      {guard.notice && (
+        <div role="status" data-testid="away-notice" className="flex items-center gap-2 bg-ice px-4 py-2 text-sm font-semibold text-steel sm:px-6">
+          <Info className="size-4 shrink-0" aria-hidden />
+          {guard.notice}
+          <button type="button" onClick={guard.dismissNotice} className="ml-auto rounded-full p-1 hover:bg-white" aria-label="Dismiss reminder">
             <X className="size-4" />
           </button>
         </div>
@@ -448,7 +475,15 @@ export function ExamScreen({
 
       {paletteOpen && (
         <div className="fixed inset-0 z-[75] flex justify-end bg-navy/40 lg:hidden" onClick={() => setPaletteOpen(false)}>
-          <div className="h-full w-[88%] max-w-sm overflow-y-auto bg-white p-5" onClick={(e) => e.stopPropagation()} data-testid="palette-drawer">
+          <div
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Questions"
+            className="h-full w-[88%] max-w-sm overflow-y-auto bg-white p-5"
+            onClick={(e) => e.stopPropagation()}
+            data-testid="palette-drawer"
+          >
             <div className="mb-4 flex items-center justify-between">
               <p className="font-display text-lg font-semibold text-ink">Questions</p>
               <button type="button" onClick={() => setPaletteOpen(false)} className="rounded-full p-1.5 hover:bg-ice" aria-label="Close palette" data-testid="palette-close-button">

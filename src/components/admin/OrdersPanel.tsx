@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarCheck, IndianRupee, Receipt, Wallet } from "lucide-react";
+import { CalendarCheck, ChevronLeft, ChevronRight, IndianRupee, Receipt, Wallet } from "lucide-react";
 import type { AdminOrdersData } from "@/lib/admin-panel-types";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/format";
 import { api } from "./AdminApp";
 import { chip, field, indiaDateTime, Notice, rupees, StatCard, tableWrap, td, th } from "./admin-ui";
@@ -12,12 +13,14 @@ type Filter = "paid" | "all" | "test";
 /** Orders tab: every payment with the student and what they bought, and earnings so far. */
 export function OrdersPanel() {
   const [filter, setFilter] = useState<Filter>("paid");
+  const [page, setPage] = useState(1);
   const [data, setData] = useState<AdminOrdersData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void api<AdminOrdersData>(`/api/admin/orders?filter=${filter}`).then((r) => {
+    const qs = new URLSearchParams({ filter, page: String(page) });
+    void api<AdminOrdersData>(`/api/admin/orders?${qs}`).then((r) => {
       if (cancelled) return;
       if (r.ok) {
         setData(r.value);
@@ -27,9 +30,10 @@ export function OrdersPanel() {
     return () => {
       cancelled = true;
     };
-  }, [filter]);
+  }, [filter, page]);
 
   const r = data?.revenue;
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   return (
     <div className="space-y-6">
       <div>
@@ -46,7 +50,10 @@ export function OrdersPanel() {
         </div>
       )}
 
-      <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className={field} aria-label="Which orders">
+      <select value={filter} onChange={(e) => {
+          setFilter(e.target.value as Filter);
+          setPage(1);
+        }} className={field} aria-label="Which orders">
         <option value="paid">Paid (real money)</option>
         <option value="all">All, including unfinished</option>
         <option value="test">Test-mode payments</option>
@@ -86,8 +93,17 @@ export function OrdersPanel() {
                 <td className={cn(td, "text-right font-semibold text-ink tabular-nums")}>{rupees(o.amountInr)}</td>
                 <td className={td}>
                   <div className="flex flex-wrap gap-1">
-                    <span className={cn(chip, o.status === "paid" ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-100 text-slate-600 ring-slate-200")}>
-                      {o.status === "paid" ? "Paid" : "Not completed"}
+                    <span
+                      className={cn(
+                        chip,
+                        o.status === "paid"
+                          ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
+                          : o.status === "refunded"
+                            ? "bg-red-50 text-red-800 ring-red-200"
+                            : "bg-slate-100 text-slate-600 ring-slate-200",
+                      )}
+                    >
+                      {o.status === "paid" ? "Paid" : o.status === "refunded" ? "Refunded" : o.status === "failed" ? "Failed to start" : "Not completed"}
                     </span>
                     {o.source === "manual" && <span className={cn(chip, "bg-violet-50 text-violet-800 ring-violet-200")}>Given by admin</span>}
                     {o.testMode && <span className={cn(chip, "bg-amber-50 text-amber-800 ring-amber-200")}>Test</span>}
@@ -109,7 +125,19 @@ export function OrdersPanel() {
           </tbody>
         </table>
       </div>
-      {data && data.rows.length >= 300 && <p className="text-xs text-ink-muted">Showing the newest 300 orders.</p>}
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-3 text-sm">
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <ChevronLeft className="size-4" aria-hidden /> Newer
+          </Button>
+          <span className="text-ink-muted">
+            Page {page} of {pages} · {data?.total} orders
+          </span>
+          <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
+            Older <ChevronRight className="size-4" aria-hidden />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

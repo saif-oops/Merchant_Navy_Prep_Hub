@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { AlertTriangle, Clock, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
@@ -26,6 +26,17 @@ export function SubmitDialog({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   useFocusTrap(boxRef, true);
+  // Escape closes the dialog (not while the submit is in progress).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) {
+        e.preventDefault();
+        onCancel();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [busy, onCancel]);
   const rows = groups.map((g) => ({ label: g.label, total: g.qNos.length, counts: countStatuses(g.qNos, answers) }));
   const all = countStatuses(groups.flatMap((g) => g.qNos), answers);
   const total = rows.reduce((t, r) => t + r.total, 0);

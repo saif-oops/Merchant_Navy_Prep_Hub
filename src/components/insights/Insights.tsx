@@ -419,7 +419,7 @@ export function IxBars({
                 <rect x={x(i) - bw / 2} y={H - bottom - hh} width={bw} height={hh} rx={Math.min(bw / 2, 7)} fill={fill} />
                 <rect x={x(i) - bw / 2} y={H - bottom - hh} width={bw} height={hh} rx={Math.min(bw / 2, 7)} fill={`url(#${id}s)`} />
               </g>
-              <rect x={x(i) - slot / 2} y={top} width={slot} height={H - top - bottom} fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={-1} />
+              <rect x={x(i) - slot / 2} y={top} width={slot} height={H - top - bottom} fill="transparent" onMouseEnter={() => setHover(i)} />
               {(i % nth === 0 || (i === n - 1 && (n - 1) % nth >= nth / 2)) && (
                 <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fontWeight="500" fill={IX.faint}>
                   {b.label}
@@ -701,6 +701,30 @@ export function IxStacked({
           );
         })}
       </svg>
+      {/* The chart is a picture to screen readers (role="img"); this table carries the same numbers for them. */}
+      <table className="sr-only">
+        <caption>{label}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Column</th>
+            {keys.map((k) => (
+              <th key={k.name} scope="col">
+                {k.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {columns.map((c, i) => (
+            <tr key={i}>
+              <th scope="row">{c.sub ? `${c.label} (${c.sub})` : c.label}</th>
+              {keys.map((k, idx) => (
+                <td key={k.name}>{format(c.parts[idx] ?? 0)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <div className="mt-2 flex flex-wrap justify-center gap-4 text-xs">
         {keys.map((k) => (
           <span key={k.name} className="ix-muted flex items-center gap-1.5">

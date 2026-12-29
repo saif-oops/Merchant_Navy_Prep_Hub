@@ -397,7 +397,7 @@ function UploadDialog({ test, onClose, onSaved }: { test: AdminTestRow; onClose:
       const u = r.value.updated;
       onSaved(
         u
-          ? `${test.code}: corrections saved. ${u.attempts} attempt(s) updated, ${u.remarked} marked again, ${u.marksChanged} with changed marks.`
+          ? `${test.code}: corrections saved. ${u.attempts} attempt(s) updated, ${u.remarked} marked again, ${u.marksChanged} with changed marks.${u.skipped ? ` ${u.skipped} attempt(s) were busy and skipped: upload the same file again to finish them.` : ""}`
           : r.value.stillMissing.length
             ? `${test.code}: ${r.value.questionCount} questions saved as a draft. ${r.value.stillMissing.join(" ")}`
             : `${test.code}: all ${r.value.questionCount} questions saved. Preview it, then publish.`,
@@ -478,7 +478,7 @@ function UploadDialog({ test, onClose, onSaved }: { test: AdminTestRow; onClose:
           {busy === "check" ? "Checking..." : "Check file"}
         </Button>
         <Button onClick={() => void send(true)} disabled={!canSave || busy !== null} data-testid="admin-save">
-          {busy === "save" ? "Saving..." : live ? "Save corrections" : "Save questions"}
+          {busy === "save" ? "Saving..." : live || result?.correction ? "Save corrections" : "Save questions"}
         </Button>
       </div>
     </Modal>

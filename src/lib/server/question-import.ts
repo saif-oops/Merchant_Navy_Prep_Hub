@@ -15,6 +15,8 @@ import { OPTION_KEYS, type OptionKey } from "@/lib/test-types";
 export const MAX_XLSX_BYTES = 5 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const MAX_IMAGES = 300;
+/** Hard cap on rows in the question sheet; a test never has this many questions. */
+export const MAX_SHEET_ROWS = 2000;
 export const IMAGE_NAME = /^[\w-]+\.(png|jpe?g|webp|gif|svg)$/i;
 const IMG_TOKEN = /\[img:([^\]\s]+)\]/gi;
 
@@ -92,7 +94,7 @@ export function cellText(v: ExcelJS.CellValue | undefined): string {
 }
 
 /** Rows of the Questions sheet (or the first sheet), keyed by field. */
-export async function readQuestionRows(data: ArrayBuffer): Promise<{ rows: RawRow[]; errors: ImportIssue[] }> {
+export async function readQuestionRows(data: ArrayBuffer, maxRows = MAX_SHEET_ROWS): Promise<{ rows: RawRow[]; errors: ImportIssue[] }> {
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(data as never);
@@ -123,6 +125,15 @@ export async function readQuestionRows(data: ArrayBuffer): Promise<{ rows: RawRo
   const missing = (["q_no", "subject", "text", "A", "B", "C", "D", "answer"] as Field[]).filter((f) => ![...columns.values()].includes(f));
   if (missing.length) {
     return { rows: [], errors: [{ row: headerRow, message: `Missing column(s): ${missing.join(", ")}.` }] };
+  }
+
+  // Junk files with huge row counts are refused before the row-by-row loop (+1 for the EXAMPLE row).
+  const limit = Math.min(Math.max(1, maxRows), MAX_SHEET_ROWS) + 1;
+  if (sheet.rowCount - headerRow > limit) {
+    return {
+      rows: [],
+      errors: [{ row: null, message: `The sheet "${sheet.name}" has ${sheet.rowCount - headerRow} rows below the header; this test needs at most ${limit}. Delete the extra rows and try again.` }],
+    };
   }
 
   const rows: RawRow[] = [];

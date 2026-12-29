@@ -1,6 +1,6 @@
 /** Payment data shared by the API routes, the cart and the dashboard. */
 
-export type OrderStatus = "created" | "paid";
+export type OrderStatus = "created" | "paid" | "failed" | "refunded";
 
 /** What the browser needs to take the student to the payment gateway for one order. */
 export type CheckoutOrder = RazorpayCheckout | InstamojoCheckout;

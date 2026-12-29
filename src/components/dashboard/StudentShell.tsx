@@ -60,6 +60,7 @@ export function StudentShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [frost, setFrost] = useState(0.35);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const initials = name
     .split(/\s+/)
     .map((w) => w[0])
@@ -70,12 +71,13 @@ export function StudentShell({
   useEffect(() => {
     if (!menuOpen) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (
-        e instanceof KeyboardEvent
-          ? e.key === "Escape"
-          : !menuRef.current?.contains(e.target as Node)
-      )
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== "Escape") return;
         setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      } else if (!menuRef.current?.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
@@ -121,11 +123,13 @@ export function StudentShell({
           <div className="flex items-center gap-2">
             <IxFrost value={frost} onChange={setFrost} />
             <div className="relative" ref={menuRef}>
+              {/* A disclosure (button + plain list of links), not an ARIA menu, so Tab moves through the items. */}
               <button
+                ref={menuButtonRef}
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-expanded={menuOpen}
-                aria-haspopup="menu"
+                aria-controls="account-menu"
                 aria-label={`Account menu for ${name}`}
                 className="ix-glass flex size-10 items-center justify-center rounded-full text-sm font-bold text-[#0172c3]"
               >
@@ -133,7 +137,7 @@ export function StudentShell({
               </button>
               {menuOpen && (
                 <div
-                  role="menu"
+                  id="account-menu"
                   className="ix-glass absolute right-0 z-30 mt-2 w-60 rounded-2xl p-1.5"
                   style={{ background: "rgb(255 255 255 / .86)" }}
                 >
@@ -144,7 +148,6 @@ export function StudentShell({
                     <p className="ix-muted truncate text-xs">{course}</p>
                   </div>
                   <Link
-                    role="menuitem"
                     href="/mock-tests"
                     className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#0e1f2a] hover:bg-white/80"
                   >
@@ -152,7 +155,6 @@ export function StudentShell({
                     tests
                   </Link>
                   <Link
-                    role="menuitem"
                     href="/test-series"
                     className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#0e1f2a] hover:bg-white/80"
                   >
@@ -163,7 +165,6 @@ export function StudentShell({
                     Buy test series
                   </Link>
                   <button
-                    role="menuitem"
                     type="button"
                     onClick={() =>
                       void signOut().then((ok) => ok && router.push("/"))

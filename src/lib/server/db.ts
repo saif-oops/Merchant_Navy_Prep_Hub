@@ -35,6 +35,8 @@ export interface PendingRegistration {
   email: string;
   course: CourseValue;
   passwordHash: string;
+  /** SHA-256 of the random ticket in the browser cookie that started this registration. */
+  ticketHash?: string;
 }
 
 export interface EmailCodeDoc {
@@ -109,13 +111,16 @@ export interface OrderDoc {
    * "instamojo_<payment request id>" for Instamojo, or "manual_…" for orders given from /admin.
    */
   razorpayOrderId: string;
-  /** Instamojo payment request ID, for Instamojo orders. */
+  /** Instamojo payment request ID, for Instamojo orders. Missing for a moment while the request is being made. */
   instamojoRequestId?: string;
+  /** Instamojo payment page of this order, so a second click within 30 minutes reuses it. */
+  instamojoLongUrl?: string;
   receipt: string;
   items: { slug: string; title: string; priceInr: number }[];
   amountPaise: number;
   currency: "INR";
-  status: "created" | "paid";
+  /** "failed": the gateway never made the payment page. "refunded": paid, then refunded (access taken back). */
+  status: "created" | "paid" | "failed" | "refunded";
   paymentId: string | null;
   /** Made with rzp_test_ keys: no real money. */
   testMode: boolean;
@@ -125,6 +130,22 @@ export interface OrderDoc {
   note?: string;
   createdAt: Date;
   paidAt: Date | null;
+  refundedAt?: Date;
+  /** Gateway refund ID (Razorpay rfnd_…). */
+  refundId?: string;
+}
+
+/** One admin action (who did what to what), for the audit trail. Never holds passwords. */
+export interface AdminLogDoc {
+  _id?: ObjectId;
+  adminId: ObjectId;
+  adminPhone?: string;
+  /** e.g. "access.give", "access.remove", "password.reset", "test.publish", "test.unpublish", "questions.import", "article.save", "article.delete". */
+  action: string;
+  /** What it was done to: a phone, test code or article id. */
+  target: string;
+  details: Record<string, unknown>;
+  at: Date;
 }
 
 /** An admission update or blog article written in /admin. */
@@ -176,6 +197,7 @@ export interface Collections {
   media: Collection<MediaDoc>;
   orders: Collection<OrderDoc>;
   articles: Collection<ArticleDoc>;
+  adminLog: Collection<AdminLogDoc>;
 }
 
 const g = globalThis as unknown as { __mnphDb?: Promise<Collections>; __mnphDbShape?: string };
@@ -184,7 +206,7 @@ const g = globalThis as unknown as { __mnphDb?: Promise<Collections>; __mnphDbSh
  * Names of the collections this code expects. The dev server keeps the connection across code reloads, so when a
  * collection is added (as "articles" was) an old cached connection without it is replaced instead of failing.
  */
-const SHAPE = "students,otpRequests,emailCodes,rateLimits,sessions,sheetQueue,exams,tests,questions,attempts,media,orders,articles";
+const SHAPE = "students,otpRequests,emailCodes,rateLimits,sessions,sheetQueue,exams,tests,questions,attempts,media,orders,articles,adminLog";
 
 async function connect(): Promise<Collections> {
   const url = process.env.MONGO_URL;
@@ -207,6 +229,7 @@ async function connect(): Promise<Collections> {
     media: db.collection<MediaDoc>("media"),
     orders: db.collection<OrderDoc>("orders"),
     articles: db.collection<ArticleDoc>("articles"),
+    adminLog: db.collection<AdminLogDoc>("admin_log"),
   };
   await Promise.all([
     c.students.createIndex({ phone: 1 }, { unique: true }),
@@ -230,12 +253,14 @@ async function connect(): Promise<Collections> {
     c.attempts.createIndex({ status: 1, deadlineAt: 1 }),
     c.media.createIndex({ testCode: 1, file: 1 }, { unique: true }),
     c.orders.createIndex({ razorpayOrderId: 1 }, { unique: true }),
+    // Sparse: an Instamojo order is saved before its payment request exists, so the field can be missing at first.
     c.orders.createIndex({ instamojoRequestId: 1 }, { sparse: true }),
     c.orders.createIndex({ studentId: 1, createdAt: -1 }),
     c.orders.createIndex({ status: 1, createdAt: -1 }),
     c.articles.createIndex({ kind: 1, slug: 1 }, { unique: true }),
     c.students.createIndex({ createdAt: -1 }),
     c.attempts.createIndex({ testCode: 1, status: 1 }),
+    c.adminLog.createIndex({ at: -1 }),
   ]);
   // Exams, the planned tests and the demo tests are written only when SEED_TESTS=true (local and preview),
   // never as a side effect of the live site starting. Seeding only inserts what is missing.

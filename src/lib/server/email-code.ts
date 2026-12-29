@@ -45,12 +45,22 @@ export async function issueCode(email: string, purpose: CodePurpose, pending: Pe
   return { testMode: sender.testMode };
 }
 
+/**
+ * Check that codes can be issued (email sender and OTP_HASH_SECRET set up) without sending anything.
+ * Throws EmailConfigError like issueCode. Returns whether the fixed test code is in use.
+ */
+export function codeSetup(): { testMode: boolean } {
+  const sender = getEmailSender();
+  if (!process.env.OTP_HASH_SECRET) throw new EmailConfigError("OTP_HASH_SECRET is not set.");
+  return { testMode: sender.testMode };
+}
+
 export type CodeCheck =
   | { ok: true; pending: PendingRegistration | null }
   | { ok: false; reason: "expired" | "locked" | "wrong" | "used" };
 
 /** Check a code once. The try is counted before checking, so parallel guesses cannot pass the limit. */
-export async function checkCode(email: string, purpose: CodePurpose, code: string): Promise<CodeCheck> {
+export async function checkCode(email: string, purpose: CodePurpose, code: string, ticketHash?: string): Promise<CodeCheck> {
   if (!new RegExp(`^\\d{${OTP_LENGTH}}$`).test(code)) return { ok: false, reason: "wrong" };
   const { emailCodes } = await getDb();
   const doc = await emailCodes.findOneAndUpdate(
@@ -65,6 +75,9 @@ export async function checkCode(email: string, purpose: CodePurpose, code: strin
   if (!sameHash(hashCode(email, purpose, code), doc.codeHash)) {
     return { ok: false, reason: doc.attempts >= MAX_CODE_TRIES ? "locked" : "wrong" };
   }
+  // Registration: the code works only in the browser that started this registration (its ticket),
+  // so a second "start" with someone else's email and a different password cannot take over the account.
+  if (ticketHash !== undefined && !sameHash(ticketHash, doc.pending?.ticketHash ?? "")) return { ok: false, reason: "used" };
   // Use exactly once: fails if a parallel request used it or a resend replaced it (new nonce).
   const used = await emailCodes.deleteOne({ _id: doc._id, nonce: doc.nonce });
   if (used.deletedCount !== 1) return { ok: false, reason: "used" };

@@ -654,7 +654,8 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
           {backButton("Back", "forgot", true)}
           <h2 className="mt-2 font-display text-2xl font-semibold text-ink">Choose a new password</h2>
           <p id={ids.codeNote} className="mt-1 text-ink-muted">
-            Enter the {OTP_LENGTH}-digit code sent to <strong className="text-ink">{sentTo}</strong>. Check the spam folder too.
+            If an account uses this phone number or email, we sent a {OTP_LENGTH}-digit code to its registered email
+            {sentTo && <> (<strong className="text-ink">{sentTo}</strong>)</>}. Check the spam folder too.
           </p>
           {testCode && <TestCodeNote />}
           {codeBox}

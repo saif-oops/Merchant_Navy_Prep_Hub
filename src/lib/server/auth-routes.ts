@@ -36,6 +36,28 @@ export function ipKey(prefix: string, req: NextRequest): string | null {
   return ip ? `${prefix}:${ip}` : null;
 }
 
+/**
+ * The live site must know each visitor's real IP (TRUSTED_IP_HEADER), or the per-network limits on
+ * login, codes and password reset are skipped. Returns a 503 response then; null when all is well.
+ */
+export function ipConfigRefusal(what = "Login"): NextResponse | null {
+  if (process.env.SITE_MODE !== "live" || process.env.TRUSTED_IP_HEADER?.trim()) return null;
+  console.error("[auth] refused: SITE_MODE=live needs TRUSTED_IP_HEADER (the hosting platform's client-IP header), or the per-network limits do not work.");
+  return fail(`${what} is not available right now. Please try again later.`, 503, "not-configured");
+}
+
+/**
+ * Wrong-password limits. Counted per network + account (and per network), so someone who only knows a
+ * student's phone or email cannot lock the student out: the student can still log in from their own network.
+ * The per-account limit is only a high backstop against guessing spread over many networks.
+ */
+export function loginLimitKeys(ip: string | null, account: string) {
+  return {
+    pair: `login:${ip ?? "no-ip"}:${account}`,
+    account: `login-acct:${account}`,
+  };
+}
+
 /** The response when sending an email failed. */
 export function emailFailure(err: unknown): NextResponse {
   if (err instanceof EmailConfigError) {

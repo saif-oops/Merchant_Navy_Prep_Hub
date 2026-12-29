@@ -123,8 +123,12 @@ function Countdown({ remaining, totalMs, low }: { remaining: number | null; tota
         />
       </svg>
       <div className="leading-none">
-        <p className="hidden text-[10px] font-medium text-ice/75 sm:block">Time left</p>
-        <p data-testid="exam-countdown" className="font-display text-lg sm:mt-0.5 font-semibold tabular-nums" aria-label="Time left">
+        <p className="hidden text-[10px] font-medium text-ice/75 sm:block" aria-hidden>
+          Time left
+        </p>
+        {/* role="timer" is not announced every second; screen readers read "Time left 12:34" when focused or browsed. */}
+        <p data-testid="exam-countdown" role="timer" className="font-display text-lg sm:mt-0.5 font-semibold tabular-nums">
+          <span className="sr-only">Time left </span>
           {remaining === null ? "--:--" : formatClock(remaining)}
         </p>
       </div>

@@ -74,7 +74,7 @@ export interface AdminOrderRow {
   student: { name: string; phone: string; email: string } | null;
   items: { slug: string; title: string; priceInr: number }[];
   amountInr: number;
-  status: "created" | "paid";
+  status: "created" | "paid" | "failed" | "refunded";
   source: "razorpay" | "instamojo" | "manual";
   testMode: boolean;
   receipt: string;
@@ -87,6 +87,9 @@ export interface AdminOrderRow {
 export interface AdminOrdersData {
   rows: AdminOrderRow[];
   revenue: AdminRevenue;
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface AdminResultRow {

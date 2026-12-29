@@ -6,7 +6,7 @@ import type { Video } from "@/lib/types";
  * YouTube-style cover: a vivid photo, a light fade only behind the text,
  * a small channel name and a solid, heavy two-line headline.
  */
-function Thumbnail({ video }: { video: Video }) {
+function Thumbnail({ video, soon }: { video: Video; soon: boolean }) {
   return (
     <div className="relative aspect-video overflow-hidden rounded-lg bg-navy">
       <Image
@@ -33,6 +33,12 @@ function Thumbnail({ video }: { video: Video }) {
         </span>
       </p>
 
+      {soon && (
+        <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold tracking-wide text-navy uppercase shadow-sm">
+          Coming soon
+        </span>
+      )}
+
       {video.duration && (
         <span className="absolute right-3 bottom-3 rounded bg-deep/85 px-1.5 py-0.5 text-xs font-semibold text-white">
           {video.duration}
@@ -43,12 +49,13 @@ function Thumbnail({ video }: { video: Video }) {
 }
 
 function VideoCard({ video, duplicate }: { video: Video; duplicate: boolean }) {
-  const href = video.status === "published" ? video.youtubeUrl : null;
+  const soon = video.status !== "published";
+  const href = soon ? null : video.youtubeUrl;
   const meta = [video.duration, ...video.tags].filter(Boolean) as string[];
 
   const inner = (
     <>
-      <Thumbnail video={video} />
+      <Thumbnail video={video} soon={soon} />
       <h3 className="mt-5 font-display text-lg leading-snug font-medium text-white sm:text-[1.3rem]">{video.title}</h3>
       <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-ice/75">
         {meta.map((m, i) => (
@@ -63,7 +70,12 @@ function VideoCard({ video, duplicate }: { video: Video; duplicate: boolean }) {
 
   return (
     // The second copy only makes the loop seamless; hide it from assistive tech and the tab order.
-    <li className="video-card mr-8 w-[78vw] shrink-0 sm:w-[460px] lg:w-[560px]" aria-hidden={duplicate || undefined}>
+    // Unpublished videos are not links and get no hover lift (data-soon turns the hover effects off in globals.css).
+    <li
+      className="video-card mr-8 w-[78vw] shrink-0 sm:w-[460px] lg:w-[560px]"
+      data-soon={soon || undefined}
+      aria-hidden={duplicate || undefined}
+    >
       <article className="glass-card h-full rounded-2xl p-5 pb-8 sm:p-7 sm:pb-9">
         {/* Content sits above the card's corner shine so thumbnails stay crisp. */}
         <div className="relative z-[2]">

@@ -55,7 +55,7 @@ export function SiteFooter() {
             <p className="relative font-display text-2xl leading-snug font-semibold text-white sm:text-[1.75rem]">
               Practice with our Test Series.
               <br />
-              Study with our IMU-CET Book.
+              Our IMU-CET book is coming soon.
             </p>
             <div className="relative flex flex-wrap gap-3">
               <ButtonLink href="/test-series" variant="white" size="lg">

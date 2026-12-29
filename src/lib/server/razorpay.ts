@@ -66,6 +66,10 @@ export interface RazorpayPayment {
   currency: string;
   /** created, authorized, captured, refunded or failed. */
   status: string;
+  /** Paise refunded so far. */
+  amount_refunded?: number;
+  /** null, "partial" or "full". */
+  refund_status?: string | null;
 }
 
 export function createRazorpayOrder(amountPaise: number, receipt: string, notes: Record<string, string>): Promise<RazorpayOrder> {

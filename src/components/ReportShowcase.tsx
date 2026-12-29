@@ -28,7 +28,7 @@ function Panel({ icon: Icon, title, note, className, children }: { icon: typeof 
 /** Green / amber / red for a percentage, as in the report. */
 const tone = (p: number) => (p >= 70 ? "emerald" : p >= 50 ? "amber" : "red");
 const BAR = { emerald: "from-emerald-300 to-emerald-600", amber: "from-amber-200 to-amber-500", red: "from-red-300 to-red-600" };
-const TEXT = { emerald: "text-emerald-700", amber: "text-amber-700", red: "text-red-600" };
+const TEXT = { emerald: "text-emerald-700", amber: "text-amber-700", red: "text-danger" };
 
 function GlassBar({ pct, className }: { pct: number; className?: string }) {
   return (
@@ -76,7 +76,7 @@ function ScoreSummary() {
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-[11px] font-semibold text-ink-muted">{k}</dt>
-              <dd className={cn("font-display text-lg font-bold", k === "Negative marks" ? "text-red-600" : "text-ink")}>{v}</dd>
+              <dd className={cn("font-display text-lg font-bold", k === "Negative marks" ? "text-danger" : "text-ink")}>{v}</dd>
             </div>
           ))}
         </dl>
@@ -177,7 +177,7 @@ function ChapterMap() {
         ))}
       </div>
       <p className="mt-3 text-xs text-ink-muted">
-        Negative marking cost you <b className="text-red-600">7 marks</b> on 28 wrong answers.
+        Negative marking cost you <b className="text-danger">7 marks</b> on 28 wrong answers.
       </p>
     </Panel>
   );
@@ -238,7 +238,7 @@ function ActionPlan() {
             <span className="min-w-0 flex-1 truncate">
               <b className="text-ink">{ch}</b> <span className="text-ink-muted">({sub})</span>
             </span>
-            <span className="shrink-0 text-xs font-semibold text-red-600">{m}</span>
+            <span className="shrink-0 text-xs font-semibold text-danger">{m}</span>
           </li>
         ))}
       </ol>

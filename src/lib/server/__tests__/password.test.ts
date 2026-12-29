@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { maskEmail, parseLoginId, validatePassword } from "@/lib/auth";
 import { hashPassword, temporaryPassword, verifyPassword } from "../password";
 
-describe("hashPassword / verifyPassword", () => {
+// scrypt with N=2^17 takes about half a second per hash, more while other test files run in parallel.
+describe("hashPassword / verifyPassword", { timeout: 30_000 }, () => {
   it("accepts the right password and refuses a wrong one", async () => {
     const hash = await hashPassword("Sea-Legs-2027");
     expect(hash.startsWith("scrypt$")).toBe(true);

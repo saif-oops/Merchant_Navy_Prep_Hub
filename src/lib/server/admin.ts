@@ -5,7 +5,7 @@ import type { AdminTestRow } from "@/lib/admin-types";
 import type { OptionKey } from "@/lib/test-types";
 import { getDb, type StudentDoc } from "./db";
 import { checkImages, saveImages, storedImageNames, type UploadImage } from "./media";
-import { completenessProblems, readQuestionRows, validateRows, type ImportIssue } from "./question-import";
+import { completenessProblems, MAX_SHEET_ROWS, readQuestionRows, validateRows, type ImportIssue } from "./question-import";
 import { adminAllowedHere, getSessionStudent, isAdminPhone } from "./session";
 import { scoreAttempt } from "./test-engine";
 import type { AttemptDoc, QuestionDoc, TestDoc } from "./test-models";
@@ -27,6 +27,19 @@ export function isAdminStudent(student: StudentDoc | null): boolean {
 export async function requireAdmin(req: NextRequest): Promise<StudentDoc | null> {
   const student = await getSessionStudent(req);
   return student && isAdminStudent(student) ? student : null;
+}
+
+/**
+ * Write one entry to the admin audit trail (admin_log). Never throws: a logging problem must not undo or block the
+ * action itself. Never pass passwords or codes in `details`.
+ */
+export async function logAdmin(admin: StudentDoc, action: string, target: string, details: Record<string, unknown> = {}): Promise<void> {
+  try {
+    const { adminLog } = await getDb();
+    await adminLog.insertOne({ adminId: admin._id, adminPhone: admin.phone, action, target, details, at: new Date() });
+  } catch (err) {
+    console.error("[admin] audit log not written:", action, target, err instanceof Error ? err.message : err);
+  }
 }
 
 export async function listAdminTests(): Promise<AdminTestRow[]> {
@@ -177,6 +190,8 @@ export interface CorrectionResult {
   attempts: number;
   remarked: number;
   marksChanged: number;
+  /** Attempts not updated because a student kept saving at the same moment (5 tries lost the race). */
+  skipped: number;
 }
 
 const COMPARED: (keyof QuestionDoc)[] = ["text", "image", "options", "marks", "negativeMarks", "solutionText", "solutionImage", "topic", "difficulty"];
@@ -196,28 +211,34 @@ export async function importQuestions(test: TestDoc, file: ArrayBuffer, uploads:
     updated: null,
   });
   const live = test.status === "live";
+  const { questions, tests, attempts } = await getDb();
+  // Once students have taken the test, it takes only corrections, even when unpublished: past attempts are then
+  // marked again with the corrected questions instead of keeping scores from the old answer key.
+  const taken = live ? 0 : await attempts.countDocuments({ testCode: test.code });
+  const correcting = live || taken > 0;
 
   const imageProblems = checkImages(uploads).map((message) => ({ row: null, message }));
-  const { rows, errors: readErrors } = await readQuestionRows(file);
+  // Refuse sheets far longer than the test before reading them row by row.
+  const { rows, errors: readErrors } = await readQuestionRows(file, Math.min(MAX_SHEET_ROWS, test.totalQuestions + 50));
   if (readErrors.length) return empty([...readErrors, ...imageProblems]);
 
   const available = new Set([...(await storedImageNames(test.code)), ...uploads.map((u) => u.name)]);
   const result = validateRows(rows, test, available);
   const errors = [...imageProblems, ...result.errors];
   const stillMissing = completenessProblems(test, result.questions);
-  const { questions, tests, attempts } = await getDb();
 
-  // A live test takes only corrections: the same question numbers with the same subjects.
+  // A live test (or one students have already taken) takes only corrections: the same question numbers with the same subjects.
   let correction: CorrectionPreview | null = null;
-  if (live && !result.errors.length) {
+  if (correcting && !result.errors.length) {
     const current = await questions.find({ testCode: test.code }, { projection: { _id: 0 } }).toArray();
     const byNo = new Map(current.map((q) => [q.qNo, q]));
     const sameSet = current.length === result.questions.length && result.questions.every((q) => byNo.get(q.qNo)?.subject === q.subject);
     if (!sameSet) {
       errors.push({
         row: null,
-        message:
-          "This test is live, so only corrections are allowed: the same question numbers with the same subjects. To change which questions the test has, unpublish it first.",
+        message: live
+          ? "This test is live, so only corrections are allowed: the same question numbers with the same subjects. To change which questions the test has, unpublish it first."
+          : `Students have already taken this test (${taken} attempt${taken === 1 ? "" : "s"}), so only corrections are allowed: the same question numbers with the same subjects. Their attempts are marked again with the corrected questions. For a different set of questions, make a new test.`,
       });
     } else {
       const answerChanges: CorrectionPreview["answerChanges"] = [];
@@ -245,7 +266,7 @@ export async function importQuestions(test: TestDoc, file: ArrayBuffer, uploads:
   if (!save || errors.length) return outcome;
 
   await saveImages(test.code, uploads);
-  if (live) {
+  if (correcting) {
     // Replace each question in place, so a student starting the test at this moment never sees a half-saved set.
     await questions.bulkWrite(result.questions.map((q) => ({ replaceOne: { filter: { testCode: test.code, qNo: q.qNo }, replacement: q } })));
     return { ...outcome, saved: true, updated: await applyCorrections(test) };
@@ -266,17 +287,24 @@ export async function applyCorrections(test: TestDoc): Promise<CorrectionResult>
   const { questions, attempts } = await getDb();
   const current = new Map((await questions.find({ testCode: test.code }, { projection: { _id: 0 } }).toArray()).map((q) => [q.qNo, q]));
   const ids = await attempts.find({ testCode: test.code }, { projection: { _id: 1 } }).toArray();
-  const out: CorrectionResult = { attempts: ids.length, remarked: 0, marksChanged: 0 };
+  const out: CorrectionResult = { attempts: ids.length, remarked: 0, marksChanged: 0, skipped: 0 };
 
   for (const { _id } of ids) {
-    for (let i = 0; i < 5; i++) {
+    let settled = false;
+    for (let i = 0; i < 5 && !settled; i++) {
       const a = await attempts.findOne({ _id });
-      if (!a) break;
+      if (!a) {
+        settled = true;
+        break;
+      }
       const snapshot = a.questionSnapshot.map((q) => {
         const fixed = current.get(q.qNo);
         return fixed && fixed.subject === q.subject ? fixed : q;
       });
-      if (same(snapshot, a.questionSnapshot)) break;
+      if (same(snapshot, a.questionSnapshot)) {
+        settled = true;
+        break;
+      }
       const set: Partial<AttemptDoc> = { questionSnapshot: snapshot };
       let marksChanged = false;
       if (a.status === "submitted" && a.result) {
@@ -288,10 +316,12 @@ export async function applyCorrections(test: TestDoc): Promise<CorrectionResult>
       if (done.modifiedCount === 1) {
         if (set.result) out.remarked++;
         if (marksChanged) out.marksChanged++;
-        break;
+        settled = true;
       }
     }
+    if (!settled) out.skipped++;
   }
+  if (out.skipped) console.error(`[admin] corrections for ${test.code}: ${out.skipped} attempt(s) skipped (busy); upload the same file again to finish them.`);
   return out;
 }
 

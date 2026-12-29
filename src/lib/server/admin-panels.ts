@@ -18,7 +18,6 @@ import { getCartCatalogue } from "@/lib/data";
 import { getDb, type OrderDoc, type StudentDoc } from "./db";
 import { sheetText } from "./sheet-sync";
 import type { OptionKey } from "@/lib/test-types";
-import type { AttemptDoc } from "./test-models";
 
 const IST_MS = 5.5 * 60 * 60 * 1000;
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -311,9 +310,18 @@ export async function adminStudents(query: string, page: number, filter: "all" |
   return { rows: await toRows(list), total, page: p, pageSize: PAGE_SIZE };
 }
 
-const csvCell = (v: string | number) => {
+export const csvCell = (v: string | number) => {
   const s = sheetText(String(v)); // a cell starting with = + - @ would run as a formula in Excel
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/**
+ * Phone for the CSV: digits only ("919876543210"), so it never starts with "+" and never gets the formula-guard
+ * apostrophe ("'+91 …") that csvCell adds to cells starting with = + - @.
+ */
+export const csvPhone = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length === 10 ? `91${digits}` : digits;
 };
 
 /** Every student (or every buyer) as CSV, newest first, for Excel or Google Sheets. */
@@ -325,7 +333,7 @@ export async function studentsCsv(query: string, filter: "all" | "buyers"): Prom
   const india = (iso: string) => new Date(new Date(iso).getTime() + IST_MS).toISOString().slice(0, 16).replace("T", " ");
   const head = ["Name", "Phone", "Email", "Email verified", "Course", "Bought", "Tests taken", "Registered (IST)", "Last login (IST)"];
   const lines = rows.map((r) =>
-    [r.name, `+91 ${r.phone}`, r.email, r.emailVerified ? "Yes" : "No", r.course, r.purchases.map((p) => p.title).join("; "), r.testsTaken, india(r.createdAt), india(r.lastLoginAt)]
+    [r.name, csvPhone(r.phone), r.email, r.emailVerified ? "Yes" : "No", r.course, r.purchases.map((p) => p.title).join("; "), r.testsTaken, india(r.createdAt), india(r.lastLoginAt)]
       .map(csvCell)
       .join(","),
   );
@@ -356,7 +364,11 @@ export async function changeAccess(input: { phone: string; slug: string; action:
     return { ok: true as const, value: { name: student.name, title: product.title, action: "remove" as const } };
   }
 
-  if (student.purchases.includes(product.slug)) return { ok: false as const, status: 400, error: `${student.name} already has ${product.title}.` };
+  const already = { ok: false as const, status: 400, error: `${student.name} already has ${product.title}.` };
+  if (student.purchases.includes(product.slug)) return already;
+  // Atomic: of two clicks at once only one adds the product, and only that one writes the manual order.
+  const added = await students.updateOne({ _id: student._id, purchases: { $ne: product.slug } }, { $addToSet: { purchases: product.slug } });
+  if (added.modifiedCount !== 1) return already;
   const id = new ObjectId();
   const now = new Date();
   const order: OrderDoc = {
@@ -376,16 +388,23 @@ export async function changeAccess(input: { phone: string; slug: string; action:
     paidAt: now,
   };
   await orders.insertOne(order);
-  await students.updateOne({ _id: student._id }, { $addToSet: { purchases: product.slug } });
   return { ok: true as const, value: { name: student.name, title: product.title, action: "give" as const } };
 }
 
 /* ----------------------------------- Orders ----------------------------------- */
 
-export async function adminOrders(filter: "paid" | "all" | "test"): Promise<AdminOrdersData> {
+/**
+ * Orders, newest first, 50 a page. "paid" (and the earnings) never include refunded orders; "all" lists them
+ * marked as refunded; "test" is test-mode payments.
+ */
+export async function adminOrders(filter: "paid" | "all" | "test", page = 1): Promise<AdminOrdersData> {
   const { orders, students } = await getDb();
   const where = filter === "paid" ? { status: "paid" as const, testMode: false } : filter === "test" ? { testMode: true } : {};
-  const list = await orders.find(where).sort({ createdAt: -1 }).limit(300).toArray();
+  const p = Math.max(1, Math.min(10_000, Math.floor(page) || 1));
+  const [total, list] = await Promise.all([
+    orders.countDocuments(where),
+    orders.find(where).sort({ createdAt: -1 }).skip((p - 1) * PAGE_SIZE).limit(PAGE_SIZE).toArray(),
+  ]);
   const people = await students
     .find({ _id: { $in: [...new Set(list.map((o) => String(o.studentId)))].map((s) => new ObjectId(s)) } }, { projection: { name: 1, phone: 1, email: 1 } })
     .toArray();
@@ -407,52 +426,83 @@ export async function adminOrders(filter: "paid" | "all" | "test"): Promise<Admi
       paidAt: o.paidAt ? o.paidAt.toISOString() : null,
     };
   });
-  return { rows, revenue: await revenueSummary() };
+  return { rows, revenue: await revenueSummary(), total, page: p, pageSize: PAGE_SIZE };
 }
 
 /* ---------------------------------- Results ----------------------------------- */
 
-type AttemptLite = Pick<AttemptDoc, "studentId" | "testCode" | "status"> & { result: { overall: { marks: number; percentage: number } } | null };
+interface AttemptTotals {
+  _id: string;
+  submitted: number;
+  inProgress: number;
+  students: number;
+  sumMarks: number;
+  sumPercent: number;
+  maxMarks: number | null;
+}
 
-export async function adminResults(): Promise<AdminResultRow[]> {
-  const { tests, exams, attempts } = await getDb();
-  const [allTests, allExams, list] = await Promise.all([
-    tests.find({}, { projection: { code: 1, title: 1, examSlug: 1, status: 1, totalMarks: 1, isDemo: 1, testNo: 1, access: 1 } }).toArray(),
+/** Per test, counted in the database: submitted attempts (with a result), students, in progress, marks. */
+async function attemptTotals(code?: string): Promise<Map<string, AttemptTotals>> {
+  const { attempts } = await getDb();
+  const done = { $and: [{ $eq: ["$status", "submitted"] }, { $eq: [{ $type: "$result" }, "object"] }] };
+  const rows = await attempts
+    .aggregate<AttemptTotals>([
+      { $match: code ? { testCode: code } : {} },
+      {
+        $group: {
+          _id: "$testCode",
+          submitted: { $sum: { $cond: [done, 1, 0] } },
+          inProgress: { $sum: { $cond: [{ $eq: ["$status", "in-progress"] }, 1, 0] } },
+          students: { $addToSet: { $cond: [done, "$studentId", null] } },
+          sumMarks: { $sum: { $cond: [done, "$result.overall.marks", 0] } },
+          sumPercent: { $sum: { $cond: [done, "$result.overall.percentage", 0] } },
+          maxMarks: { $max: { $cond: [done, "$result.overall.marks", null] } },
+        },
+      },
+      { $project: { submitted: 1, inProgress: 1, sumMarks: 1, sumPercent: 1, maxMarks: 1, students: { $size: { $setDifference: ["$students", [null]] } } } },
+    ])
+    .toArray();
+  return new Map(rows.map((r) => [r._id, r]));
+}
+
+async function resultRows(code?: string): Promise<AdminResultRow[]> {
+  const { tests, exams } = await getDb();
+  const projection = { code: 1, title: 1, examSlug: 1, status: 1, totalMarks: 1, isDemo: 1, testNo: 1, access: 1 };
+  const [allTests, allExams, totals] = await Promise.all([
+    tests.find(code ? { code } : {}, { projection }).toArray(),
     exams.find({}, { projection: { slug: 1, name: 1 } }).toArray(),
-    attempts
-      .find({}, { projection: { studentId: 1, testCode: 1, status: 1, "result.overall.marks": 1, "result.overall.percentage": 1 } })
-      .toArray() as Promise<AttemptLite[]>,
+    attemptTotals(code),
   ]);
   const examName = new Map(allExams.map((e) => [e.slug, e.name]));
-  const byTest = new Map<string, AttemptLite[]>();
-  for (const a of list) byTest.set(a.testCode, [...(byTest.get(a.testCode) ?? []), a]);
-
   return allTests
     .map((t) => {
-      const all = byTest.get(t.code) ?? [];
-      const done = all.filter((a) => a.status === "submitted" && a.result);
-      const marks = done.map((a) => a.result!.overall.marks);
+      const a = totals.get(t.code);
+      const n = a?.submitted ?? 0;
       return {
         code: t.code,
         title: t.title,
         examName: t.isDemo ? "Demo" : (examName.get(t.examSlug) ?? t.examSlug),
         status: t.status,
         totalMarks: t.totalMarks,
-        submitted: done.length,
-        students: new Set(done.map((a) => String(a.studentId))).size,
-        inProgress: all.filter((a) => a.status === "in-progress").length,
-        averageMarks: marks.length ? round2(marks.reduce((x, y) => x + y, 0) / marks.length) : null,
-        averagePercent: done.length ? round2(done.reduce((x, a) => x + a.result!.overall.percentage, 0) / done.length) : null,
-        highestMarks: marks.length ? round2(Math.max(...marks)) : null,
+        submitted: n,
+        students: a?.students ?? 0,
+        inProgress: a?.inProgress ?? 0,
+        averageMarks: n ? round2(a!.sumMarks / n) : null,
+        averagePercent: n ? round2(a!.sumPercent / n) : null,
+        highestMarks: n && a!.maxMarks !== null ? round2(a!.maxMarks) : null,
       };
     })
     .sort((x, y) => y.submitted - x.submitted || x.code.localeCompare(y.code));
 }
 
+export async function adminResults(): Promise<AdminResultRow[]> {
+  return resultRows();
+}
+
 /** Question by question: how many got it right, wrong or skipped, and the wrong option picked most. */
 export async function adminTestResults(code: string): Promise<AdminTestResults | null> {
-  const rows = await adminResults();
-  const test = rows.find((r) => r.code === code);
+  if (!/^[A-Z0-9-]{3,40}$/.test(code)) return null;
+  const [test] = await resultRows(code);
   if (!test) return null;
   const { attempts } = await getDb();
   const done = await attempts

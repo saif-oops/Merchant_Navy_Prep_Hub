@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       // Full screen stays allowed for the test screen; nothing else is needed.
-      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://api.razorpay.com\" \"https://checkout.razorpay.com\"), usb=()" },
       // No other site may show our pages in a frame (clickjacking, screen-capturing the tests).
       { key: "X-Frame-Options", value: "DENY" },
       // Browsers use HTTPS only for this site from now on (ignored over plain http, e.g. localhost).

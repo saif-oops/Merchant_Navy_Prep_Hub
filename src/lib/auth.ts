@@ -186,16 +186,4 @@ export const authService = {
   resetPassword(id: string, code: string, password: string): Promise<Result<StudentProfile>> {
     return call("/api/auth/password/reset", { id: id.trim(), code, password });
   },
-
-
-  /** Step 1: ask for an OTP to be sent to the phone. */
-  /** `testCode` is true only when the server uses the fixed test code (console provider). */
-  requestOtp(phone: string, purpose: OtpPurpose): Promise<Result<{ sentTo: string; testCode: boolean }>> {
-    return call("/api/auth/otp/request", { phone: normalisePhone(phone), purpose });
-  },
-
-  /** Step 2: check the OTP. Registration creates the account; both start a session cookie. */
-  verifyOtp(phone: string, code: string, purpose: OtpPurpose, profile?: StudentProfile): Promise<Result<StudentProfile>> {
-    return call("/api/auth/otp/verify", { phone: normalisePhone(phone), code, purpose, profile });
-  },
 };

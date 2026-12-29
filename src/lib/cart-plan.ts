@@ -39,3 +39,19 @@ export function planCart(slugs: unknown, catalogue: CartProduct[], purchases: st
   if (!Number.isInteger(amountPaise) || amountPaise < 100) return { ok: false, error: "The order total must be at least ₹1." };
   return { ok: true, items, amountPaise };
 }
+
+/** True when two orders hold exactly the same products (order and repeats ignored). */
+export function sameSlugs(a: { slug: string }[], b: { slug: string }[]): boolean {
+  const x = [...new Set(a.map((i) => i.slug))].sort();
+  const y = [...new Set(b.map((i) => i.slug))].sort();
+  return x.length === y.length && x.every((s, i) => s === y[i]);
+}
+
+/**
+ * After a refund: the refunded order's products to take away from the student, keeping any the student
+ * also has through another paid order (for example a series bought again separately, or given by an admin).
+ */
+export function slugsToRevoke(refunded: { slug: string }[], otherPaidOrders: { items: { slug: string }[] }[]): string[] {
+  const keep = new Set(otherPaidOrders.flatMap((o) => o.items.map((i) => i.slug)));
+  return [...new Set(refunded.map((i) => i.slug))].filter((s) => !keep.has(s));
+}

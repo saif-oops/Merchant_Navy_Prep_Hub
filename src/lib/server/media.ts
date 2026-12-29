@@ -37,7 +37,8 @@ export function contentMatches(file: string, bytes: Uint8Array): boolean {
     case "webp":
       return starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8);
     case "svg": {
-      const text = new TextDecoder().decode(bytes.slice(0, 4096)).toLowerCase();
+      // The whole file (images are capped at 2 MB), so a script after the first few KB is still found.
+      const text = new TextDecoder().decode(bytes).toLowerCase();
       // Scripts never run (the media route serves SVG with CSP default-src 'none'), but refuse them anyway.
       return text.includes("<svg") && !text.includes("<script") && !/\son\w+\s*=/.test(text);
     }

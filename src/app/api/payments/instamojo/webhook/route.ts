@@ -20,6 +20,9 @@ export async function POST(req: NextRequest) {
   if (fields.status === "Credit" && fields.payment_request_id) {
     await confirmInstamojo(fields.payment_request_id, fields.payment_id ?? "");
   }
+  // Refunds: Instamojo's payment webhook only reports "Credit" or "Failed" for a payment; it sends nothing when a
+  // payment is refunded later (there is no refund status or field in this payload). So a refund made in the Instamojo
+  // dashboard does NOT take access away here: remove the series from the student in /admin → Students.
   // Always 200 for a valid signature, so Instamojo does not keep retrying.
   return NextResponse.json({ ok: true });
 }

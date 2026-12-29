@@ -1,16 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { findTest, importQuestions, requireAdmin } from "@/lib/server/admin";
+import { findTest, importQuestions, logAdmin, requireAdmin } from "@/lib/server/admin";
 import { MAX_IMAGES, MAX_XLSX_BYTES } from "@/lib/server/question-import";
 import { fail } from "@/lib/server/request";
+
+/** Whole upload (Excel file + images): refused before it is read into memory. */
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 /**
  * Check or save a question file for one test.
  * multipart/form-data: file (.xlsx), images (any number of image files), save ("1" to store; otherwise only checks).
  */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/admin/tests/[code]/import">) {
-  if (!(await requireAdmin(req))) return fail("Not found.", 404);
+  const admin = await requireAdmin(req);
+  if (!admin) return fail("Not found.", 404);
   const test = await findTest((await ctx.params).code);
   if (!test) return fail("Test not found.", 404);
+
+  // A missing length (chunked upload) is let through; the per-file limits below still apply.
+  const length = Number(req.headers.get("content-length") ?? 0);
+  if (length > MAX_UPLOAD_BYTES) return fail("The upload is larger than 50 MB. Send fewer images at a time.", 413);
 
   let form: FormData;
   try {
@@ -32,5 +40,16 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/admin/tests
   const uploads = await Promise.all(images.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
 
   const outcome = await importQuestions(test, data, uploads, form.get("save") === "1");
+  if (outcome.saved) {
+    await logAdmin(admin, outcome.updated ? "questions.correct" : "questions.import", test.code, {
+      file: file.name.slice(0, 120),
+      questions: outcome.questionCount,
+      images: uploads.length,
+      status: outcome.status,
+      answerChanges: outcome.correction?.answerChanges ?? [],
+      otherChanges: outcome.correction?.otherChanges ?? [],
+      updated: outcome.updated,
+    });
+  }
   return NextResponse.json({ ok: true, value: outcome });
 }

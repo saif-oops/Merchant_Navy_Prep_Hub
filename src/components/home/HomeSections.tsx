@@ -176,7 +176,7 @@ function HeroScene({
                   <div key={name}>
                     <div className="flex items-baseline gap-[0.4em] text-[0.72em] font-semibold">
                       <span className="text-[#33506f]">{name}</span>
-                      <span className={good ? "text-emerald-700" : "text-red-600"}>{v}%</span>
+                      <span className={good ? "text-emerald-700" : "text-danger"}>{v}%</span>
                     </div>
                     <div className="mt-[0.2em] h-[0.55em] rounded-full bg-white/70 shadow-[inset_0_1px_2px_rgb(2_30_78/0.12)]">
                       <div
@@ -217,7 +217,7 @@ function HeroScene({
             <Star />
           </p>
           <p className="mt-[0.3em] text-[0.85em] font-medium text-white">
-            Complete package
+            Other things
             <Star />
           </p>
         </div>

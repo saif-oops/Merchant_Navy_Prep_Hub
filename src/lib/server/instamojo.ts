@@ -36,7 +36,6 @@ export function instamojoKeys(): InstamojoKeys | null {
     // For v1 the same two slots carry the API key and auth token.
     clientId: (v1 ? apiKey : clientId) as string,
     clientSecret: (v1 ? authToken : clientSecret) as string,
-    clientSecret,
     salt: process.env.INSTAMOJO_PRIVATE_SALT?.trim() || null,
     test: process.env.INSTAMOJO_MODE?.trim().toLowerCase() !== "live",
   };

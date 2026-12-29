@@ -17,8 +17,8 @@ import {
 } from "@/lib/data";
 
 /**
- * Homepage order: study material and books lead; free mock tests follow as a
- * way to try the study material.
+ * Homepage: hero with "Start free mock test" first, then highlights, exams covered, test series
+ * packages, the book (launching soon), free mock tests, videos, courses, updates and guides.
  */
 export default async function HomePage() {
   const [freeTests, bundles, singles, products, updates, posts, courses, brands, videos, books] = await Promise.all([

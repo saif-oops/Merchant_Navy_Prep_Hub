@@ -1,14 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { maskEmail, normalisePhone, validateCourse, validateEmail, validateName, validatePassword, validatePhone, type CourseValue } from "@/lib/auth";
-import { HOUR, MIN, emailFailure, giveBack, ipKey, takeLimits } from "@/lib/server/auth-routes";
+import { HOUR, MIN, emailFailure, giveBack, ipConfigRefusal, ipKey, takeLimits } from "@/lib/server/auth-routes";
 import { getDb } from "@/lib/server/db";
 import { issueCode } from "@/lib/server/email-code";
 import { hashPassword } from "@/lib/server/password";
+import { newTicket, setTicket } from "@/lib/server/registration-ticket";
 import { clientIp, fail, readJson, str } from "@/lib/server/request";
 import { turnstilePasses } from "@/lib/server/turnstile";
 
 /** Registration step 1: check the details, keep them with a code, and email the code. Nothing is saved as an account yet. */
 export async function POST(req: NextRequest) {
+  const refused = ipConfigRefusal("Registration");
+  if (refused) return refused;
   const body = await readJson(req);
   const name = str(body.name).trim().replace(/\s+/g, " ");
   const phone = normalisePhone(str(body.phone));
@@ -40,9 +43,12 @@ export async function POST(req: NextRequest) {
   if ("response" in limits) return limits.response;
 
   try {
-    const pending = { name, phone, email, course: course as CourseValue, passwordHash: await hashPassword(password) };
+    const { ticket, ticketHash } = newTicket();
+    const pending = { name, phone, email, course: course as CourseValue, passwordHash: await hashPassword(password), ticketHash };
     const { testMode } = await issueCode(email, "register", pending);
-    return NextResponse.json({ ok: true, value: { sentTo: maskEmail(email), testCode: testMode } });
+    const res = NextResponse.json({ ok: true, value: { sentTo: maskEmail(email), testCode: testMode } });
+    setTicket(res, ticket);
+    return res;
   } catch (err) {
     await giveBack(limits.slots);
     return emailFailure(err);

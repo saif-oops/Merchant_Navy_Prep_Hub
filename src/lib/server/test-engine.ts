@@ -320,20 +320,26 @@ export async function applySave(a: AttemptDoc, raw: unknown): Promise<AttemptDoc
   const changes = Array.isArray(body.changes) ? body.changes.slice(0, 500) : [];
   const visits = Array.isArray(body.visits) ? body.visits.slice(0, 500) : [];
 
+  // Times in the payload come from the browser and cannot be trusted on their own. The server's receive time
+  // bounds them: no change can have happened after the server received it, nor before the attempt started.
+  const receivedAt = Date.now();
   for (let i = 0; i < 5; i++) {
     const now = Date.now();
     if (a.status !== "in-progress") return a;
-    if (now > a.deadlineAt.getTime() + SAVE_GRACE_MS) return submitAttempt(a._id, "time-up");
+    // Received after deadline + grace: rejected whatever changedAt the browser claims.
+    if (receivedAt > a.deadlineAt.getTime() + SAVE_GRACE_MS) return submitAttempt(a._id, "time-up");
     const min = a.startedAt.getTime();
-    const max = Math.min(now, a.deadlineAt.getTime());
+    const max = Math.min(receivedAt, a.deadlineAt.getTime());
     const answers = new Map(a.answers.map((x) => [x.qNo, { ...x, visits: [...x.visits] }]));
 
     // A change made after time ran out is ignored (small allowance for clock drift), not moved back to the deadline.
+    // The claimed time is first capped at the receive time, so a browser clock running ahead cannot drop a change
+    // that really arrived before the deadline. A change received after the grace window never gets here (see above).
     const latest = a.deadlineAt.getTime() + CLOCK_DRIFT_MS;
     const sorted = changes
       .filter((c) => {
         const raw = typeof c?.changedAt === "string" ? Date.parse(c.changedAt) : NaN;
-        return Number.isFinite(raw) && raw <= latest;
+        return Number.isFinite(raw) && Math.min(raw, receivedAt) <= latest;
       })
       .map((c) => ({ c, t: parseTime(c?.changedAt, min, max) }))
       .filter((x): x is { c: NonNullable<typeof x.c>; t: number } => x.t !== null)
