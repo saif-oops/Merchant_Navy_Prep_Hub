@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Droplet } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/format";
 
 /*
@@ -166,25 +166,6 @@ export function IxTabs<K extends string>({
         })}
       </div>
     </nav>
-  );
-}
-
-/** Glass strength slider (0 = clear, 1 = heavy frost). The shell puts the value in --frost. */
-export function IxFrost({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  return (
-    <label className="ix-glass hidden h-10 items-center gap-2.5 rounded-full pr-4 pl-3 sm:flex" title="Glass strength">
-      <Droplet className="size-4 text-[#0172c3]" strokeWidth={2} aria-hidden />
-      <span className="sr-only">Glass strength</span>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.05}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="h-1.5 w-20 cursor-pointer accent-[#0172c3]"
-      />
-    </label>
   );
 }
 

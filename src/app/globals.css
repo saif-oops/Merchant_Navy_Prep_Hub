@@ -470,7 +470,7 @@
 @layer components {
   .ix-page {
     color: #0e1f2a;
-    --frost: 0.35;
+    --frost: 1; /* glass at full strength (the slider was removed) */
   }
   /* The wave photo behind the dashboards, fixed while the page scrolls. */
   .ix-bg {
@@ -495,7 +495,7 @@
       linear-gradient(148deg, rgb(255 255 255 / 0.45), transparent 19%, transparent 77%, rgb(255 255 255 / 0.22)),
       rgb(250 253 255 / 0.22) !important;
     /* Blur is capped at 16px: larger radii cost far more and stutter on low-end phones. */
-    backdrop-filter: blur(calc(1px + var(--frost, 0.35) * 15px)) saturate(calc(1.25 + var(--frost, 0.35) * 0.3)) !important;
+    backdrop-filter: blur(calc(1px + var(--frost, 1) * 15px)) saturate(calc(1.25 + var(--frost, 1) * 0.3)) !important;
     box-shadow:
       inset 1px 1px 1px rgb(255 255 255 / 0.86),
       inset -1px -1px 1px rgb(18 48 88 / 0.2),
@@ -526,8 +526,8 @@
     position: relative;
     background: rgb(255 255 255 / 0.42);
     border: 1px solid rgb(255 255 255 / 0.6);
-    /* --frost (0 to 1) comes from the glass slider on the dashboards. Capped at 16px (see .ix-panel). */
-    backdrop-filter: blur(calc(2px + var(--frost, 0.35) * 14px)) saturate(calc(1.25 + var(--frost, 0.35) * 1));
+    /* --frost is fixed at 1 (full glass). Capped at 16px (see .ix-panel). */
+    backdrop-filter: blur(calc(2px + var(--frost, 1) * 14px)) saturate(calc(1.25 + var(--frost, 1) * 1));
     box-shadow:
       0 40px 90px -40px rgb(2 45 95 / 0.42),
       0 12px 32px -16px rgb(2 45 95 / 0.24),

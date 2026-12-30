@@ -16,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { IxFrost, IxTabs } from "@/components/insights/Insights";
+import { IxTabs } from "@/components/insights/Insights";
 import type { StudentTab } from "./StudentOverview";
 
 const TABS: { key: StudentTab; label: string; icon: typeof BookOpen }[] = [
@@ -58,7 +58,6 @@ export function StudentShell({
   const router = useRouter();
   const { signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [frost, setFrost] = useState(0.35);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const initials = name
@@ -90,7 +89,6 @@ export function StudentShell({
   return (
     <div
       className="ix-page relative"
-      style={{ ["--frost" as string]: frost }}
     >
       <div className="ix-bg" aria-hidden />
       <div className="relative z-[1] mx-auto max-w-[1180px] px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
@@ -121,7 +119,6 @@ export function StudentShell({
           </div>
 
           <div className="flex items-center gap-2">
-            <IxFrost value={frost} onChange={setFrost} />
             <div className="relative" ref={menuRef}>
               {/* A disclosure (button + plain list of links), not an ARIA menu, so Tab moves through the items. */}
               <button

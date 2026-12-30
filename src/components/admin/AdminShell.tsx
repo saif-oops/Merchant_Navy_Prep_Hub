@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ButtonLink } from "@/components/ui/Button";
-import { IxFrost, IxSeg, IxTabs } from "@/components/insights/Insights";
+import { IxSeg, IxTabs } from "@/components/insights/Insights";
 import { Container } from "@/components/ui/primitives";
 import { PageLoading } from "@/components/PageLoading";
 import type { AdminOverview, AdminRange } from "@/lib/admin-panel-types";
@@ -89,7 +89,6 @@ export function AdminShell() {
   const [loading, setLoading] = useState(false);
   const [loadNo, setLoadNo] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [frost, setFrost] = useState(0.35);
   const [search, setSearch] = useState(studentQuery);
 
   useEffect(() => {
@@ -170,7 +169,6 @@ export function AdminShell() {
   return (
     <div
       className="ix-page relative"
-      style={{ ["--frost" as string]: frost }}
     >
       <div className="ix-bg" aria-hidden />
       <div className="relative z-[1] mx-auto max-w-[1240px] px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
@@ -201,7 +199,6 @@ export function AdminShell() {
           </div>
 
           <div className="flex items-center gap-2">
-            <IxFrost value={frost} onChange={setFrost} />
             <button
               type="button"
               onClick={() => setLoadNo((n) => n + 1)}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, CreditCard, KeyRound, Mail, MonitorCheck, Phone, ShieldAlert } from "lucide-react";
+import { ArrowUpRight, CreditCard, KeyRound, MonitorCheck, ShieldAlert } from "lucide-react";
+import { ContactWithGlobe } from "@/components/ui/ContactWithGlobe";
 import { Container, PageHero, panel } from "@/components/ui/primitives";
 import { ACK_HOURS, RESOLVE_DAYS } from "@/lib/policies";
-import { mailtoHref, site, telHref } from "@/lib/site";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contact Us",
@@ -36,7 +37,7 @@ const topics = [
 ];
 
 export default function ContactPage() {
-  const { email, phone } = site.contact;
+  const { email, phone, whatsapp } = site.contact;
   return (
     <>
       <PageHero
@@ -44,36 +45,7 @@ export default function ContactPage() {
         intro="Questions about mock tests, purchases or your account? Email us and we will help."
       />
       <Container className="space-y-14 py-16">
-        <div className={`grid gap-5 ${email && phone ? "md:grid-cols-2" : "max-w-xl"}`}>
-          {email && (
-            <a href={mailtoHref(email)} className={`${panel} lift group flex items-start gap-5 p-7`}>
-              <span className="gloss-brand flex size-12 shrink-0 items-center justify-center rounded-2xl text-white">
-                <Mail className="size-6" aria-hidden />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm text-ink-muted">Email us</span>
-                <span className="mt-1 block font-display text-lg font-semibold text-ink group-hover:text-brand sm:text-xl">
-                  {/* Allow a line break only after the @ on narrow cards. */}
-                  {email.split("@")[0]}@<wbr />
-                  {email.split("@")[1]}
-                </span>
-                <span className="mt-2 block text-sm text-ink-muted">Best for refunds, account changes and anything with screenshots.</span>
-              </span>
-            </a>
-          )}
-          {phone && (
-            <a href={telHref(phone)} className={`${panel} lift group flex items-start gap-5 p-7`}>
-              <span className="gloss-brand flex size-12 shrink-0 items-center justify-center rounded-2xl text-white">
-                <Phone className="size-6" aria-hidden />
-              </span>
-              <span>
-                <span className="block text-sm text-ink-muted">Call us</span>
-                <span className="mt-1 block font-display text-lg font-semibold text-ink group-hover:text-brand sm:text-xl">{phone}</span>
-                <span className="mt-2 block text-sm text-ink-muted">For quick questions about tests and packages.</span>
-              </span>
-            </a>
-          )}
-        </div>
+        <ContactWithGlobe email={email} phone={phone} whatsapp={whatsapp} />
 
         <section aria-labelledby="topics-title">
           <h2 id="topics-title" className="font-display text-2xl font-semibold text-ink sm:text-3xl">

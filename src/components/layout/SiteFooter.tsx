@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
-import { Globe } from "@/components/ui/Globe";
+import { WireGlobe } from "@/components/ui/WireGlobe";
 import { Container } from "@/components/ui/primitives";
 import { footerNav, mailtoHref, site, telHref } from "@/lib/site";
 import { Logo } from "./SiteHeader";
@@ -51,7 +51,7 @@ export function SiteFooter() {
       <div className="relative z-10 mt-12 bg-[linear-gradient(180deg,transparent_50%,#c3d8ea_50%)] sm:mt-16">
         <Container>
           <div className="gloss-navy sheen relative mx-auto flex max-w-5xl flex-col items-start justify-between gap-5 overflow-hidden rounded-[1.75rem] px-7 py-7 shadow-[0_28px_60px_-24px_rgb(2_30_78/0.55)] sm:flex-row sm:items-center sm:px-10 sm:py-8">
-            <Globe id="footer-globe" className="absolute -right-10 -bottom-24 size-52 opacity-60" />
+            <WireGlobe tone="dark" interactive={false} speed={0.08} className="absolute -right-12 -bottom-28 size-60 opacity-80" />
             <p className="relative font-display text-2xl leading-snug font-semibold text-white sm:text-[1.75rem]">
               Practice with our Test Series.
               <br />
