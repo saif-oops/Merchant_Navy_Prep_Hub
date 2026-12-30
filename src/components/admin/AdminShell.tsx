@@ -9,6 +9,7 @@ import {
   House,
   FileSpreadsheet,
   IndianRupee,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Newspaper,
@@ -26,6 +27,7 @@ import type { AdminOverview, AdminRange } from "@/lib/admin-panel-types";
 import { cn } from "@/lib/format";
 import { api, TestsPanel } from "./AdminApp";
 import { ArticlesPanel } from "./ArticlesPanel";
+import { MessagesPanel } from "./MessagesPanel";
 import { OrdersPanel } from "./OrdersPanel";
 import { OverviewPanel } from "./OverviewPanel";
 import { ResultsPanel } from "./ResultsPanel";
@@ -45,6 +47,7 @@ const GROUPS = [
     tabs: [
       { key: "students", label: "Students", icon: Users },
       { key: "orders", label: "Orders", icon: IndianRupee },
+      { key: "messages", label: "Messages", icon: Inbox },
     ],
   },
   {
@@ -307,6 +310,7 @@ export function AdminShell() {
               <StudentsPanel key={studentQuery} initialQuery={studentQuery} />
             )}
             {tab === "orders" && <OrdersPanel />}
+            {tab === "messages" && <MessagesPanel />}
             {tab === "results" && <ResultsPanel />}
             {tab === "articles" && <ArticlesPanel />}
           </div>

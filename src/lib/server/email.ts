@@ -19,10 +19,21 @@ export interface CodeEmail {
   purpose: "register" | "reset";
 }
 
+/** Any other email (for example a Contact us message to the site inbox). */
+export interface PlainEmail {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** Where "Reply" goes (the visitor who wrote). */
+  replyTo?: string;
+}
+
 export interface EmailSender {
   /** True when no email is sent and the fixed test code is used. */
   testMode: boolean;
   send(mail: CodeEmail): Promise<void>;
+  deliver(mail: PlainEmail): Promise<void>;
 }
 
 function content({ code, purpose }: CodeEmail) {
@@ -47,14 +58,15 @@ function gmailSender(): EmailSender {
   const user = process.env.GMAIL_USER?.trim();
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
   if (!user || !pass) throw new EmailConfigError("GMAIL_USER and GMAIL_APP_PASSWORD must be set.");
+  async function deliver({ to, subject, text, html, replyTo }: PlainEmail) {
+    const nodemailer = await import("nodemailer");
+    const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+    await transport.sendMail({ from: { name: site.name, address: user }, to, subject, text, html, replyTo });
+  }
   return {
     testMode: false,
-    async send(mail) {
-      const nodemailer = await import("nodemailer");
-      const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
-      const { subject, text, html } = content(mail);
-      await transport.sendMail({ from: { name: site.name, address: user }, to: mail.to, subject, text, html });
-    },
+    send: (mail) => deliver({ to: mail.to, ...content(mail) }),
+    deliver,
   };
 }
 
@@ -62,18 +74,19 @@ function resendSender(): EmailSender {
   const key = process.env.RESEND_API_KEY?.trim();
   const from = process.env.EMAIL_FROM?.trim();
   if (!key || !from) throw new EmailConfigError("RESEND_API_KEY and EMAIL_FROM must be set.");
+  async function deliver({ to, subject, text, html, replyTo }: PlainEmail) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: `${site.name} <${from}>`, to: [to], subject, text, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`Resend returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  }
   return {
     testMode: false,
-    async send(mail) {
-      const { subject, text, html } = content(mail);
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: `${site.name} <${from}>`, to: [mail.to], subject, text, html }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!res.ok) throw new Error(`Resend returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    },
+    send: (mail) => deliver({ to: mail.to, ...content(mail) }),
+    deliver,
   };
 }
 
@@ -84,6 +97,9 @@ function consoleSender(): EmailSender {
     testMode: true,
     async send(mail) {
       console.log(`[email] (console) ${mail.purpose} code for ${mail.to}: ${mail.code}`);
+    },
+    async deliver(mail) {
+      console.log(`[email] (console) to ${mail.to}: ${mail.subject}`);
     },
   };
 }

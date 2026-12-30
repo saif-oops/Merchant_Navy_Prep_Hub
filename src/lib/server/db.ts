@@ -135,6 +135,21 @@ export interface OrderDoc {
   refundId?: string;
 }
 
+/** A message sent from the Contact us form. */
+export interface ContactMessageDoc {
+  _id?: ObjectId;
+  name: string;
+  email: string;
+  mobile: string | null;
+  topic: string;
+  message: string;
+  /** "new" until an admin marks it done. */
+  status: "new" | "done";
+  /** Whether the copy to the site email went out (the message is kept either way). */
+  emailed: boolean;
+  createdAt: Date;
+}
+
 /** One admin action (who did what to what), for the audit trail. Never holds passwords. */
 export interface AdminLogDoc {
   _id?: ObjectId;
@@ -198,6 +213,7 @@ export interface Collections {
   orders: Collection<OrderDoc>;
   articles: Collection<ArticleDoc>;
   adminLog: Collection<AdminLogDoc>;
+  contactMessages: Collection<ContactMessageDoc>;
 }
 
 const g = globalThis as unknown as { __mnphDb?: Promise<Collections>; __mnphDbShape?: string };
@@ -206,7 +222,7 @@ const g = globalThis as unknown as { __mnphDb?: Promise<Collections>; __mnphDbSh
  * Names of the collections this code expects. The dev server keeps the connection across code reloads, so when a
  * collection is added (as "articles" was) an old cached connection without it is replaced instead of failing.
  */
-const SHAPE = "students,otpRequests,emailCodes,rateLimits,sessions,sheetQueue,exams,tests,questions,attempts,media,orders,articles,adminLog";
+const SHAPE = "students,otpRequests,emailCodes,rateLimits,sessions,sheetQueue,exams,tests,questions,attempts,media,orders,articles,adminLog,contactMessages";
 
 async function connect(): Promise<Collections> {
   const url = process.env.MONGO_URL;
@@ -230,6 +246,7 @@ async function connect(): Promise<Collections> {
     orders: db.collection<OrderDoc>("orders"),
     articles: db.collection<ArticleDoc>("articles"),
     adminLog: db.collection<AdminLogDoc>("admin_log"),
+    contactMessages: db.collection<ContactMessageDoc>("contact_messages"),
   };
   await Promise.all([
     c.students.createIndex({ phone: 1 }, { unique: true }),
@@ -261,6 +278,7 @@ async function connect(): Promise<Collections> {
     c.students.createIndex({ createdAt: -1 }),
     c.attempts.createIndex({ testCode: 1, status: 1 }),
     c.adminLog.createIndex({ at: -1 }),
+    c.contactMessages.createIndex({ status: 1, createdAt: -1 }),
   ]);
   // Exams, the planned tests and the demo tests are written only when SEED_TESTS=true (local and preview),
   // never as a side effect of the live site starting. Seeding only inserts what is missing.
