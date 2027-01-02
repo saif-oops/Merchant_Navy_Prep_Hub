@@ -53,7 +53,7 @@ Repo: github.com/saif-oops/Merchant_Navy_Prep_Hub (branch `main`). Last updated:
 - **Exam patterns** in `src/lib/exam-patterns.ts`: IMU-CET, Anglo-Eastern, Synergy, Great Eastern (written test, sectioned), MSC, Fleet, TORM.
 - **Content and site:**
   - IMU-CET Free Mock Test 1 (Sample Paper 01, 200 questions, KaTeX) uploaded locally
-  - full policies, About, Contact: wireframe globe (d3-geo + bundled world-atlas map) and a form that opens the email app; the same globe on the footer banner
+  - full policies, About, Contact: wireframe globe (d3-geo + bundled world-atlas map) and a form that sends through the website (saved in `contact_messages`, emailed to the site address, shown in the admin Messages tab); the same globe on the footer banner
   - security headers, sitemap/robots/OG image, mobile layout checked at 320–375 px and on iPhone
 
 ## Next
